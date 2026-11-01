@@ -5,7 +5,7 @@ channels:
 dependencies:
   - python=3.11
   - pip
-  - cmake
+  - cmake=3.26
   - make
   - cxx-compiler
   - pip:
