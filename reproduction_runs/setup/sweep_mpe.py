@@ -1,47 +1,40 @@
 #!/usr/bin/env python
-"""
-sweep_mpe.py - resumable sweep over PPO epochs / mini-batches for marlbenchmark/on-policy (MPE).
+"""Resumable sweep over PPO epochs / mini-batches for marlbenchmark/on-policy (MPE).
 
-Why this exists: free Colab/Kaggle sessions can die at any time, and the repo cannot resume a run
-half-way. So the unit of work here is ONE finished run. Finished runs leave a DONE.json marker and
-are skipped on re-launch. Seeds are the outermost loop, so a cut-off session still yields every
-configuration for the seeds that did finish.
+A finished run leaves DONE.json and is skipped on re-launch. Seeds are the outer loop.
 
-Usage (from a notebook cell):
-  python sweep_mpe.py --repo /content/on-policy --out /content/drive/MyDrive/rl_runs \
-      --scenarios spread --configs A,B,C,D,E --seeds 1,2,3 --envs 128 --shard 0/4
-  python sweep_mpe.py --out /content/drive/MyDrive/rl_runs --summarize
+Usage:
+  python sweep_mpe.py --repo on-policy --out runs --scenarios spread --configs A,B,C,D,E --seeds 1,2,3
+  python sweep_mpe.py --out runs --summarize
 """
 import argparse, json, os, shutil, statistics, subprocess, sys, time
 from pathlib import Path
 
-# ---- Block 1: the five configurations of the group plan (name -> (ppo_epoch, num_mini_batch)) ----
+# name -> (ppo_epoch, num_mini_batch)
 CONFIGS = {"A": (5, 1), "B": (10, 1), "C": (15, 1), "D": (10, 2), "E": (10, 4)}
 
-# ---- Block 2: per-scenario settings (paper Table 16 + step counts of the shipped train_mpe_*.sh) ----
-# tanh=True      -> we pass --use_ReLU, because that flag is store_false in config.py: passing it SWITCHES TO TANH.
-# separate=True  -> we pass --share_policy, which is also store_false: passing it DISABLES parameter sharing.
-# NOTE: the shipped train_mpe_comm.sh omits --use_ReLU (=> ReLU) while paper Table 16 lists Tanh for Comm.
-#       We follow the paper here; change tanh to False to follow the shipped script. Record the choice.
+# Paper Table 16 + step counts of the shipped train_mpe_*.sh.
+# --use_ReLU and --share_policy are store_false flags: passing them selects Tanh / separate policies.
+# The shipped Comm script uses ReLU; we follow Table 16 (Tanh).
 SCENARIOS = {
     "spread":    dict(name="simple_spread",           agents=3, landmarks=3, steps=20_000_000, tanh=True,  separate=False),
     "reference": dict(name="simple_reference",        agents=2, landmarks=3, steps=3_000_000,  tanh=False, separate=False),
     "comm":      dict(name="simple_speaker_listener", agents=2, landmarks=3, steps=2_000_000,  tanh=True,  separate=True),
 }
-EPISODE_LENGTH = 25  # MPE episode length used in the paper; batch size = envs * 25 per agent
+EPISODE_LENGTH = 25
 
 
 def final_return(summary_json: Path) -> float:
-    """Mean of the last 10% of logged training 'average_episode_rewards' points (robust to curve noise)."""
+    """Mean of the last 10% of logged training 'average_episode_rewards' points."""
     data = json.loads(summary_json.read_text())
-    key = sorted(k for k in data if "average_episode_rewards" in k)[0]   # agent0's key for separate policies
-    values = [point[2] for point in data[key]]                          # point = [wall_time, step, value]
+    key = sorted(k for k in data if "average_episode_rewards" in k)[0]
+    values = [point[2] for point in data[key]]
     tail = values[-max(1, len(values) // 10):]
     return sum(tail) / len(tail)
 
 
 def run_one(repo: Path, out: Path, scen_key: str, cfg_key: str, seed: int, envs: int, scale: float):
-    """Run one (scenario, config, seed) job unless it is already DONE; archive log, curve, models, metadata."""
+    """Train one (scenario, config, seed) unless already done; archive log, curve, models and metadata."""
     scen, (epochs, minibatch) = SCENARIOS[scen_key], CONFIGS[cfg_key]
     tag = f"{scen_key}_{cfg_key}_seed{seed}"
     job_dir = out / tag
@@ -56,7 +49,7 @@ def run_one(repo: Path, out: Path, scen_key: str, cfg_key: str, seed: int, envs:
            "--num_mini_batch", str(minibatch), "--episode_length", str(EPISODE_LENGTH),
            "--num_env_steps", str(steps), "--ppo_epoch", str(epochs),
            "--gain", "0.01", "--lr", "7e-4", "--critic_lr", "7e-4",
-           "--use_wandb"]                      # inverted flag: passing it means "log to TensorBoard, not wandb"
+           "--use_wandb"]                      # store_false: disables wandb, logs to TensorBoard
     if scen["tanh"]:
         cmd.append("--use_ReLU")
     if scen["separate"]:
@@ -68,7 +61,7 @@ def run_one(repo: Path, out: Path, scen_key: str, cfg_key: str, seed: int, envs:
         returncode = subprocess.run(cmd, cwd=repo / "onpolicy" / "scripts", env=env,
                                     stdout=log, stderr=subprocess.STDOUT).returncode
     wall = time.time() - start
-    # The repo writes to onpolicy/scripts/results/MPE/<scenario>/rmappo/<tag>/run<N>/; take the newest run<N>.
+    # train_mpe.py writes to results/MPE/<scenario>/rmappo/<tag>/run<N>/; use the newest run<N>
     runs = sorted((repo / "onpolicy/scripts/results/MPE" / scen["name"] / "rmappo" / tag).glob("run*"),
                   key=os.path.getmtime)
     summary = runs[-1] / "logs" / "summary.json" if runs else None
@@ -77,7 +70,7 @@ def run_one(repo: Path, out: Path, scen_key: str, cfg_key: str, seed: int, envs:
         print(f"[FAIL] {tag} (see {job_dir/'train.log'})"); return
     shutil.copy(summary, job_dir / "summary.json")
     shutil.copytree(runs[-1] / "models", job_dir / "models", dirs_exist_ok=True)
-    import numpy, torch, gym                    # versions go into the metadata for the reproducibility package
+    import numpy, torch, gym
     commit = subprocess.run(["git", "-C", str(repo), "rev-parse", "--short", "HEAD"],
                             capture_output=True, text=True).stdout.strip()
     (job_dir / "DONE.json").write_text(json.dumps({
@@ -90,7 +83,7 @@ def run_one(repo: Path, out: Path, scen_key: str, cfg_key: str, seed: int, envs:
 
 
 def summarize(out: Path):
-    """Print mean +- std (over seeds) of the final return for every scenario x configuration."""
+    """Print mean +- std of the final return over seeds for every scenario x config."""
     table = {}
     for done in out.glob("*/DONE.json"):
         d = json.loads(done.read_text())
@@ -118,7 +111,6 @@ if __name__ == "__main__":
     a.out.mkdir(parents=True, exist_ok=True)
     if a.summarize:
         summarize(a.out); sys.exit()
-    # Block 3: build the job list seed-major, then keep only this member's shard.
     jobs = [(s, c, int(seed)) for seed in a.seeds.split(",") for s in a.scenarios.split(",") for c in a.configs.split(",")]
     i, n = map(int, a.shard.split("/"))
     for scen_key, cfg_key, seed in jobs[i::n]:
