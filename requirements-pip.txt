@@ -1,10 +1,9 @@
-absl-py
+torch
+absl-py==1.4.0
 aiohttp
-aioredis
 astor
 astunparse
 async-timeout
-atari-py
 atomicwrites
 attrs
 beautifulsoup4
@@ -18,7 +17,6 @@ cloudpickle
 colorama
 colorful
 configparser
-contextvars
 cycler
 Cython
 deepdiff
@@ -45,16 +43,14 @@ gpustat
 gql
 graphql-core
 grpcio
-gym
+gym==0.10.5
 h5py
 hiredis
 idna
-idna-ssl
 imageio
 immutables
 importlib-metadata
 joblib
-jsonnet
 jsonpickle
 jsonschema
 Keras-Applications
@@ -66,11 +62,10 @@ matplotlib
 mock
 monotonic
 more-itertools
-mpyq
 msgpack
 multidict
 munch
-numpy
+numpy<1.24
 nvidia-ml-py3
 oauthlib
 opencensus
@@ -99,10 +94,8 @@ pyasn1-modules
 pycparser
 pyglet
 PyOpenGL
-PyOpenGL-accelerate
 pyparsing
 pyrsistent
-PySC2
 pytest
 python-dateutil
 python-utils
@@ -113,8 +106,6 @@ redis
 requests
 requests-oauthlib
 rsa
-s2clientprotocol
-s2protocol
 sacred
 scipy
 seaborn
@@ -126,7 +117,6 @@ sk-video
 smmap
 snakeviz
 soupsieve
-subprocess32
 tabulate
 termcolor
 tensorboardX
@@ -144,7 +134,3 @@ xmltodict
 yarl
 zipp
 zmq
-absl-py==1.4.0
-seaborn
-setproctitle
-gym==0.10.5
