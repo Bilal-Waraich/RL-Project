@@ -9,4 +9,6 @@ dependencies:
   - make
   - cxx-compiler
   - pip:
+      - torch
+      - setuptools<81
       - -r requirements-pip.txt

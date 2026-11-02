@@ -43,7 +43,7 @@ gpustat
 gql
 graphql-core
 grpcio
-gym==0.10.5
+gym
 h5py
 hiredis
 idna
