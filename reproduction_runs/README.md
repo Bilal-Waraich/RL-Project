@@ -29,18 +29,18 @@ scenarios (Yu et al. 2022, Sec. 5.3, Fig. 6). Configs vary only `ppo_epoch` / `n
 - Re-aggregate: `python setup/sweep_mpe.py --out reproduction_runs --summarize`
 
 ## Results so far
-Updated 2026-11-03T10:43:44+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
+Updated 2026-11-03T12:01:43+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
 Paper values read off Fig. 6 by eye (about +-2).
 
 ## Spread
 
 | Config | Epochs | Mini-batches | Seeds done | Final returns | Mean +- std | Paper | Running/pending |
 |---|---|---|---|---|---|---|---|
-| A | 5 | 1 | 6 | -112.46, -112.20, -111.90, -111.90, -112.86, -112.03 | -112.22 +- 0.38 | ~ -112 | pending s7, pending s8, pending s9, pending s10 |
-| B | 10 | 1 | 5 | -112.43, -113.26, -112.99, -112.76, -113.27 | -112.94 +- 0.36 | ~ -112 | running s6, pending s7, pending s8, pending s9, pending s10 |
+| A | 5 | 1 | 6 | -112.46, -112.20, -111.90, -111.90, -112.86, -112.03 | -112.22 +- 0.38 | ~ -112 | running s7, pending s8, pending s9, pending s10 |
+| B | 10 | 1 | 6 | -112.43, -113.26, -112.99, -112.76, -113.27, -112.81 | -112.92 +- 0.32 | ~ -112 | pending s7, pending s8, pending s9, pending s10 |
 | C | 15 | 1 | 4 | -114.60, -115.49, -114.99, -115.47 | -115.14 +- 0.43 | ~ -115 | running s5, running s6, pending s7, pending s8, pending s9, pending s10 |
 | D | 10 | 2 | 5 | -114.41, -115.67, -115.32, -115.69, -115.36 | -115.29 +- 0.52 | ~ -115 | running s6, pending s7, pending s8, pending s9, pending s10 |
-| E | 10 | 4 | 4 | -117.54, -117.41, -117.22, -117.87 | -117.51 +- 0.27 | ~ -118 | running s5, pending s6, pending s7, pending s8, pending s9, pending s10 |
+| E | 10 | 4 | 5 | -117.54, -117.41, -117.22, -117.87, -117.79 | -117.57 +- 0.27 | ~ -118 | running s6, pending s7, pending s8, pending s9, pending s10 |
 
 ## Reference
 
