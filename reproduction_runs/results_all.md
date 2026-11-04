@@ -1,6 +1,6 @@
 # MAPPO reproduction - all results (Kaggle CPU, 128 envs)
 
-Updated 2026-11-04T23:31:02+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
+Updated 2026-11-04T23:43:31+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
 Paper values read off Fig. 6 by eye (about +-2).
 
 ## Spread
@@ -17,7 +17,7 @@ Paper values read off Fig. 6 by eye (about +-2).
 
 | Config | Epochs | Mini-batches | Seeds done | Final returns | Mean +- std | Paper | Running/pending |
 |---|---|---|---|---|---|---|---|
-| A | 5 | 1 | 3 | -9.66, -9.69, -9.42 | -9.59 +- 0.15 | ~ -10 (all configs; 5 epochs slower) | pending s4, pending s5 |
+| A | 5 | 1 | 3 | -9.66, -9.69, -9.42 | -9.59 +- 0.15 | ~ -10 (all configs; 5 epochs slower) | running s4, pending s5 |
 | B | 10 | 1 | 3 | -9.62, -9.65, -9.51 | -9.59 +- 0.07 | ~ -10 (all configs; 5 epochs slower) | pending s4, pending s5 |
 | C | 15 | 1 | 3 | -9.73, -9.83, -9.58 | -9.71 +- 0.13 | ~ -10 (all configs; 5 epochs slower) | pending s4, pending s5 |
 | D | 10 | 2 | 3 | -9.69, -9.85, -9.51 | -9.68 +- 0.17 | ~ -10 (all configs; 5 epochs slower) | pending s4, pending s5 |
@@ -28,7 +28,7 @@ Paper values read off Fig. 6 by eye (about +-2).
 | Config | Epochs | Mini-batches | Seeds done | Final returns | Mean +- std | Paper | Running/pending |
 |---|---|---|---|---|---|---|---|
 | A | 5 | 1 | 3 | -12.52, -12.31, -12.84 | -12.56 +- 0.27 | ~ -12 (all configs; 5 epochs slower) | pending s4, pending s5 |
-| B | 10 | 1 | 2 | -12.15, -12.01 | -12.08 +- 0.10 | ~ -12 (all configs; 5 epochs slower) | running s3, pending s4, pending s5 |
+| B | 10 | 1 | 3 | -12.15, -12.01, -12.38 | -12.18 +- 0.19 | ~ -12 (all configs; 5 epochs slower) | pending s4, pending s5 |
 | C | 15 | 1 | 2 | -12.08, -12.44 | -12.26 +- 0.25 | ~ -12 (all configs; 5 epochs slower) | running s3, pending s4, pending s5 |
 | D | 10 | 2 | 2 | -12.06, -11.98 | -12.02 +- 0.06 | ~ -12 (all configs; 5 epochs slower) | running s3, pending s4, pending s5 |
 | E | 10 | 4 | 2 | -12.59, -12.01 | -12.30 +- 0.41 | ~ -12 (all configs; 5 epochs slower) | running s3, pending s4, pending s5 |
