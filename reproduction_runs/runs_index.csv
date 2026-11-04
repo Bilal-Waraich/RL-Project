@@ -14,7 +14,7 @@ comm,C,15,1,2,pending,,,,https://www.kaggle.com/code/bilalwaraich/mappo-comm-c-s
 comm,C,15,1,3,pending,,,,https://www.kaggle.com/code/bilalwaraich/mappo-comm-c-seed3
 comm,C,15,1,4,pending,,,,https://www.kaggle.com/code/bilalwaraich/mappo-comm-c-seed4
 comm,C,15,1,5,pending,,,,https://www.kaggle.com/code/bilalwaraich/mappo-comm-c-seed5
-comm,D,10,2,1,running,,,,https://www.kaggle.com/code/bilalwaraich/mappo-comm-d-seed1
+comm,D,10,2,1,done,-12.06,0.51,comm_D_seed1,https://www.kaggle.com/code/bilalwaraich/mappo-comm-d-seed1
 comm,D,10,2,2,pending,,,,https://www.kaggle.com/code/bilalwaraich/mappo-comm-d-seed2
 comm,D,10,2,3,pending,,,,https://www.kaggle.com/code/bilalwaraich/mappo-comm-d-seed3
 comm,D,10,2,4,pending,,,,https://www.kaggle.com/code/bilalwaraich/mappo-comm-d-seed4
@@ -25,7 +25,7 @@ comm,E,10,4,3,pending,,,,https://www.kaggle.com/code/bilalwaraich/mappo-comm-e-s
 comm,E,10,4,4,pending,,,,https://www.kaggle.com/code/bilalwaraich/mappo-comm-e-seed4
 comm,E,10,4,5,pending,,,,https://www.kaggle.com/code/bilalwaraich/mappo-comm-e-seed5
 reference,A,5,1,1,done,-9.66,0.41,reference_A_seed1,https://www.kaggle.com/code/bilalwaraich/mappo-reference-a-seed1
-reference,A,5,1,2,pending,,,,https://www.kaggle.com/code/bilalwaraich/mappo-reference-a-seed2
+reference,A,5,1,2,running,,,,https://www.kaggle.com/code/bilalwaraich/mappo-reference-a-seed2
 reference,A,5,1,3,pending,,,,https://www.kaggle.com/code/bilalwaraich/mappo-reference-a-seed3
 reference,A,5,1,4,pending,,,,https://www.kaggle.com/code/bilalwaraich/mappo-reference-a-seed4
 reference,A,5,1,5,pending,,,,https://www.kaggle.com/code/bilalwaraich/mappo-reference-a-seed5
