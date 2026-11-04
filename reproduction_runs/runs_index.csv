@@ -57,7 +57,7 @@ spread,A,5,1,5,done,-112.86,4.71,spread_A_seed5,https://www.kaggle.com/code/bila
 spread,A,5,1,6,done,-112.03,3.35,spread_A_seed6,https://www.kaggle.com/code/bilalwaraich/mappo-spread-a-seed6
 spread,A,5,1,7,done,-112.06,4.72,spread_A_seed7,https://www.kaggle.com/code/bilalwaraich/mappo-spread-a-seed7
 spread,A,5,1,8,done,-111.99,4.87,spread_A_seed8,https://www.kaggle.com/code/bilalwaraich/mappo-spread-a-seed8
-spread,A,5,1,9,running,,,,https://www.kaggle.com/code/bilalwaraich/mappo-spread-a-seed9
+spread,A,5,1,9,done,-112.96,5.24,spread_A_seed9,https://www.kaggle.com/code/bilalwaraich/mappo-spread-a-seed9
 spread,A,5,1,10,pending,,,,https://www.kaggle.com/code/bilalwaraich/mappo-spread-a-seed10
 spread,B,10,1,1,done,-112.43,5.95,spread_B_seed1,https://www.kaggle.com/code/bilalwaraich/reproduction-spread-1-0
 spread,B,10,1,2,done,-113.26,5.71,spread_B_seed2,https://www.kaggle.com/code/bilalwaraich/mappo-spread-b-seed2
@@ -77,7 +77,7 @@ spread,C,15,1,5,done,-114.39,8.47,spread_C_seed5,https://www.kaggle.com/code/bil
 spread,C,15,1,6,done,-114.55,8.44,spread_C_seed6,https://www.kaggle.com/code/bilalwaraich/mappo-spread-c-seed6
 spread,C,15,1,7,done,-115.89,8.44,spread_C_seed7,https://www.kaggle.com/code/bilalwaraich/mappo-spread-c-seed7
 spread,C,15,1,8,running,,,,https://www.kaggle.com/code/bilalwaraich/mappo-spread-c-seed8
-spread,C,15,1,9,pending,,,,https://www.kaggle.com/code/bilalwaraich/mappo-spread-c-seed9
+spread,C,15,1,9,running,,,,https://www.kaggle.com/code/bilalwaraich/mappo-spread-c-seed9
 spread,C,15,1,10,pending,,,,https://www.kaggle.com/code/bilalwaraich/mappo-spread-c-seed10
 spread,D,10,2,1,done,-114.41,7.14,spread_D_seed1,https://www.kaggle.com/code/bilalwaraich/mappo-spread-d-seed1
 spread,D,10,2,2,done,-115.67,7.31,spread_D_seed2,https://www.kaggle.com/code/bilalwaraich/mappo-spread-d-seed2
@@ -87,7 +87,7 @@ spread,D,10,2,5,done,-115.36,5.96,spread_D_seed5,https://www.kaggle.com/code/bil
 spread,D,10,2,6,done,-115.78,7.43,spread_D_seed6,https://www.kaggle.com/code/bilalwaraich/mappo-spread-d-seed6
 spread,D,10,2,7,done,-115.47,6.63,spread_D_seed7,https://www.kaggle.com/code/bilalwaraich/mappo-spread-d-seed7
 spread,D,10,2,8,running,,,,https://www.kaggle.com/code/bilalwaraich/mappo-spread-d-seed8
-spread,D,10,2,9,pending,,,,https://www.kaggle.com/code/bilalwaraich/mappo-spread-d-seed9
+spread,D,10,2,9,running,,,,https://www.kaggle.com/code/bilalwaraich/mappo-spread-d-seed9
 spread,D,10,2,10,pending,,,,https://www.kaggle.com/code/bilalwaraich/mappo-spread-d-seed10
 spread,E,10,4,1,done,-117.54,6.83,spread_E_seed1,https://www.kaggle.com/code/bilalwaraich/mappo-spread-e-seed1
 spread,E,10,4,2,done,-117.41,7.55,spread_E_seed2,https://www.kaggle.com/code/bilalwaraich/mappo-spread-e-seed2
@@ -96,6 +96,6 @@ spread,E,10,4,4,done,-117.87,6.9,spread_E_seed4,https://www.kaggle.com/code/bila
 spread,E,10,4,5,done,-117.79,6.05,spread_E_seed5,https://www.kaggle.com/code/bilalwaraich/mappo-spread-e-seed5
 spread,E,10,4,6,done,-118.31,7.06,spread_E_seed6,https://www.kaggle.com/code/bilalwaraich/mappo-spread-e-seed6
 spread,E,10,4,7,done,-118.01,7.06,spread_E_seed7,https://www.kaggle.com/code/bilalwaraich/mappo-spread-e-seed7
-spread,E,10,4,8,running,,,,https://www.kaggle.com/code/bilalwaraich/mappo-spread-e-seed8
+spread,E,10,4,8,done,-116.58,5.44,spread_E_seed8,https://www.kaggle.com/code/bilalwaraich/mappo-spread-e-seed8
 spread,E,10,4,9,pending,,,,https://www.kaggle.com/code/bilalwaraich/mappo-spread-e-seed9
 spread,E,10,4,10,pending,,,,https://www.kaggle.com/code/bilalwaraich/mappo-spread-e-seed10
