@@ -29,7 +29,7 @@ scenarios (Yu et al. 2022, Sec. 5.3, Fig. 6). Configs vary only `ppo_epoch` / `n
 - Re-aggregate: `python setup/sweep_mpe.py --out reproduction_runs --summarize`
 
 ## Results so far
-Updated 2026-11-04T23:18:21+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
+Updated 2026-11-04T23:31:02+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
 Paper values read off Fig. 6 by eye (about +-2).
 
 ## Spread
@@ -40,7 +40,7 @@ Paper values read off Fig. 6 by eye (about +-2).
 | B | 10 | 1 | 10 | -112.43, -113.26, -112.99, -112.76, -113.27, -112.81, -113.26, -112.18, -112.73, -113.13 | -112.88 +- 0.37 | ~ -112 | - |
 | C | 15 | 1 | 10 | -114.60, -115.49, -114.99, -115.47, -114.39, -114.55, -115.89, -114.28, -115.72, -114.71 | -115.01 +- 0.59 | ~ -115 | - |
 | D | 10 | 2 | 10 | -114.41, -115.67, -115.32, -115.69, -115.36, -115.78, -115.47, -115.57, -115.54, -115.70 | -115.45 +- 0.40 | ~ -115 | - |
-| E | 10 | 4 | 9 | -117.54, -117.41, -117.22, -117.87, -117.79, -118.31, -118.01, -116.58, -117.80 | -117.61 +- 0.51 | ~ -118 | running s10 |
+| E | 10 | 4 | 10 | -117.54, -117.41, -117.22, -117.87, -117.79, -118.31, -118.01, -116.58, -117.80, -116.94 | -117.55 +- 0.52 | ~ -118 | - |
 
 ## Reference
 
@@ -56,9 +56,9 @@ Paper values read off Fig. 6 by eye (about +-2).
 
 | Config | Epochs | Mini-batches | Seeds done | Final returns | Mean +- std | Paper | Running/pending |
 |---|---|---|---|---|---|---|---|
-| A | 5 | 1 | 2 | -12.52, -12.31 | -12.41 +- 0.15 | ~ -12 (all configs; 5 epochs slower) | running s3, pending s4, pending s5 |
+| A | 5 | 1 | 3 | -12.52, -12.31, -12.84 | -12.56 +- 0.27 | ~ -12 (all configs; 5 epochs slower) | pending s4, pending s5 |
 | B | 10 | 1 | 2 | -12.15, -12.01 | -12.08 +- 0.10 | ~ -12 (all configs; 5 epochs slower) | running s3, pending s4, pending s5 |
 | C | 15 | 1 | 2 | -12.08, -12.44 | -12.26 +- 0.25 | ~ -12 (all configs; 5 epochs slower) | running s3, pending s4, pending s5 |
-| D | 10 | 2 | 2 | -12.06, -11.98 | -12.02 +- 0.06 | ~ -12 (all configs; 5 epochs slower) | pending s3, pending s4, pending s5 |
-| E | 10 | 4 | 2 | -12.59, -12.01 | -12.30 +- 0.41 | ~ -12 (all configs; 5 epochs slower) | pending s3, pending s4, pending s5 |
+| D | 10 | 2 | 2 | -12.06, -11.98 | -12.02 +- 0.06 | ~ -12 (all configs; 5 epochs slower) | running s3, pending s4, pending s5 |
+| E | 10 | 4 | 2 | -12.59, -12.01 | -12.30 +- 0.41 | ~ -12 (all configs; 5 epochs slower) | running s3, pending s4, pending s5 |
 
