@@ -1,6 +1,6 @@
 # MAPPO reproduction - all results (Kaggle CPU, 128 envs)
 
-Updated 2026-11-04T20:33:28+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
+Updated 2026-11-04T21:00:21+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
 Paper values read off Fig. 6 by eye (about +-2).
 
 ## Spread
@@ -20,14 +20,14 @@ Paper values read off Fig. 6 by eye (about +-2).
 | A | 5 | 1 | 2 | -9.66, -9.69 | -9.68 +- 0.02 | ~ -10 (all configs; 5 epochs slower) | pending s3, pending s4, pending s5 |
 | B | 10 | 1 | 2 | -9.62, -9.65 | -9.63 +- 0.02 | ~ -10 (all configs; 5 epochs slower) | pending s3, pending s4, pending s5 |
 | C | 15 | 1 | 2 | -9.73, -9.83 | -9.78 +- 0.07 | ~ -10 (all configs; 5 epochs slower) | pending s3, pending s4, pending s5 |
-| D | 10 | 2 | 1 | -9.69 | -9.69 | ~ -10 (all configs; 5 epochs slower) | running s2, pending s3, pending s4, pending s5 |
+| D | 10 | 2 | 2 | -9.69, -9.85 | -9.77 +- 0.11 | ~ -10 (all configs; 5 epochs slower) | pending s3, pending s4, pending s5 |
 | E | 10 | 4 | 1 | -9.89 | -9.89 | ~ -10 (all configs; 5 epochs slower) | running s2, pending s3, pending s4, pending s5 |
 
 ## Comm
 
 | Config | Epochs | Mini-batches | Seeds done | Final returns | Mean +- std | Paper | Running/pending |
 |---|---|---|---|---|---|---|---|
-| A | 5 | 1 | 1 | -12.52 | -12.52 | ~ -12 (all configs; 5 epochs slower) | pending s2, pending s3, pending s4, pending s5 |
+| A | 5 | 1 | 1 | -12.52 | -12.52 | ~ -12 (all configs; 5 epochs slower) | running s2, pending s3, pending s4, pending s5 |
 | B | 10 | 1 | 1 | -12.15 | -12.15 | ~ -12 (all configs; 5 epochs slower) | pending s2, pending s3, pending s4, pending s5 |
 | C | 15 | 1 | 1 | -12.08 | -12.08 | ~ -12 (all configs; 5 epochs slower) | pending s2, pending s3, pending s4, pending s5 |
 | D | 10 | 2 | 1 | -12.06 | -12.06 | ~ -12 (all configs; 5 epochs slower) | pending s2, pending s3, pending s4, pending s5 |
