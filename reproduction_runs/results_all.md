@@ -1,6 +1,6 @@
 # MAPPO reproduction - all results (Kaggle CPU, 128 envs)
 
-Updated 2026-11-04T15:40:00+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
+Updated 2026-11-04T15:52:40+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
 Paper values read off Fig. 6 by eye (about +-2).
 
 ## Spread
@@ -9,7 +9,7 @@ Paper values read off Fig. 6 by eye (about +-2).
 |---|---|---|---|---|---|---|---|
 | A | 5 | 1 | 10 | -112.46, -112.20, -111.90, -111.90, -112.86, -112.03, -112.06, -111.99, -112.96, -112.52 | -112.29 +- 0.39 | ~ -112 | - |
 | B | 10 | 1 | 10 | -112.43, -113.26, -112.99, -112.76, -113.27, -112.81, -113.26, -112.18, -112.73, -113.13 | -112.88 +- 0.37 | ~ -112 | - |
-| C | 15 | 1 | 8 | -114.60, -115.49, -114.99, -115.47, -114.39, -114.55, -115.89, -114.28 | -114.96 +- 0.60 | ~ -115 | running s9, running s10 |
+| C | 15 | 1 | 9 | -114.60, -115.49, -114.99, -115.47, -114.39, -114.55, -115.89, -114.28, -115.72 | -115.04 +- 0.61 | ~ -115 | running s10 |
 | D | 10 | 2 | 9 | -114.41, -115.67, -115.32, -115.69, -115.36, -115.78, -115.47, -115.57, -115.54 | -115.42 +- 0.41 | ~ -115 | running s10 |
 | E | 10 | 4 | 9 | -117.54, -117.41, -117.22, -117.87, -117.79, -118.31, -118.01, -116.58, -117.80 | -117.61 +- 0.51 | ~ -118 | running s10 |
 
@@ -20,7 +20,7 @@ Paper values read off Fig. 6 by eye (about +-2).
 | A | 5 | 1 | 1 | -9.66 | -9.66 | ~ -10 (all configs; 5 epochs slower) | pending s2, pending s3, pending s4, pending s5 |
 | B | 10 | 1 | 1 | -9.62 | -9.62 | ~ -10 (all configs; 5 epochs slower) | pending s2, pending s3, pending s4, pending s5 |
 | C | 15 | 1 | 0 | - | - | ~ -10 (all configs; 5 epochs slower) | running s1, pending s2, pending s3, pending s4, pending s5 |
-| D | 10 | 2 | 0 | - | - | ~ -10 (all configs; 5 epochs slower) | pending s1, pending s2, pending s3, pending s4, pending s5 |
+| D | 10 | 2 | 0 | - | - | ~ -10 (all configs; 5 epochs slower) | running s1, pending s2, pending s3, pending s4, pending s5 |
 | E | 10 | 4 | 0 | - | - | ~ -10 (all configs; 5 epochs slower) | pending s1, pending s2, pending s3, pending s4, pending s5 |
 
 ## Comm
