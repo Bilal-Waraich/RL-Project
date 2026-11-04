@@ -1,6 +1,6 @@
 # MAPPO reproduction - all results (Kaggle CPU, 128 envs)
 
-Updated 2026-11-04T07:09:33+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
+Updated 2026-11-04T08:38:41+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
 Paper values read off Fig. 6 by eye (about +-2).
 
 ## Spread
@@ -10,8 +10,8 @@ Paper values read off Fig. 6 by eye (about +-2).
 | A | 5 | 1 | 9 | -112.46, -112.20, -111.90, -111.90, -112.86, -112.03, -112.06, -111.99, -112.96 | -112.26 +- 0.41 | ~ -112 | pending s10 |
 | B | 10 | 1 | 8 | -112.43, -113.26, -112.99, -112.76, -113.27, -112.81, -113.26, -112.18 | -112.87 +- 0.41 | ~ -112 | running s9, pending s10 |
 | C | 15 | 1 | 7 | -114.60, -115.49, -114.99, -115.47, -114.39, -114.55, -115.89 | -115.05 +- 0.57 | ~ -115 | running s8, running s9, pending s10 |
-| D | 10 | 2 | 7 | -114.41, -115.67, -115.32, -115.69, -115.36, -115.78, -115.47 | -115.39 +- 0.46 | ~ -115 | running s8, running s9, pending s10 |
-| E | 10 | 4 | 8 | -117.54, -117.41, -117.22, -117.87, -117.79, -118.31, -118.01, -116.58 | -117.59 +- 0.54 | ~ -118 | pending s9, pending s10 |
+| D | 10 | 2 | 8 | -114.41, -115.67, -115.32, -115.69, -115.36, -115.78, -115.47, -115.57 | -115.41 +- 0.43 | ~ -115 | running s9, pending s10 |
+| E | 10 | 4 | 8 | -117.54, -117.41, -117.22, -117.87, -117.79, -118.31, -118.01, -116.58 | -117.59 +- 0.54 | ~ -118 | running s9, pending s10 |
 
 ## Reference
 
