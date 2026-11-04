@@ -29,7 +29,7 @@ scenarios (Yu et al. 2022, Sec. 5.3, Fig. 6). Configs vary only `ppo_epoch` / `n
 - Re-aggregate: `python setup/sweep_mpe.py --out reproduction_runs --summarize`
 
 ## Results so far
-Updated 2026-11-04T17:13:04+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
+Updated 2026-11-04T17:41:45+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
 Paper values read off Fig. 6 by eye (about +-2).
 
 ## Spread
@@ -50,7 +50,7 @@ Paper values read off Fig. 6 by eye (about +-2).
 | B | 10 | 1 | 1 | -9.62 | -9.62 | ~ -10 (all configs; 5 epochs slower) | pending s2, pending s3, pending s4, pending s5 |
 | C | 15 | 1 | 1 | -9.73 | -9.73 | ~ -10 (all configs; 5 epochs slower) | pending s2, pending s3, pending s4, pending s5 |
 | D | 10 | 2 | 1 | -9.69 | -9.69 | ~ -10 (all configs; 5 epochs slower) | pending s2, pending s3, pending s4, pending s5 |
-| E | 10 | 4 | 0 | - | - | ~ -10 (all configs; 5 epochs slower) | running s1, pending s2, pending s3, pending s4, pending s5 |
+| E | 10 | 4 | 1 | -9.89 | -9.89 | ~ -10 (all configs; 5 epochs slower) | pending s2, pending s3, pending s4, pending s5 |
 
 ## Comm
 
@@ -58,7 +58,7 @@ Paper values read off Fig. 6 by eye (about +-2).
 |---|---|---|---|---|---|---|---|
 | A | 5 | 1 | 1 | -12.52 | -12.52 | ~ -12 (all configs; 5 epochs slower) | pending s2, pending s3, pending s4, pending s5 |
 | B | 10 | 1 | 0 | - | - | ~ -12 (all configs; 5 epochs slower) | running s1, pending s2, pending s3, pending s4, pending s5 |
-| C | 15 | 1 | 0 | - | - | ~ -12 (all configs; 5 epochs slower) | pending s1, pending s2, pending s3, pending s4, pending s5 |
+| C | 15 | 1 | 0 | - | - | ~ -12 (all configs; 5 epochs slower) | running s1, pending s2, pending s3, pending s4, pending s5 |
 | D | 10 | 2 | 0 | - | - | ~ -12 (all configs; 5 epochs slower) | pending s1, pending s2, pending s3, pending s4, pending s5 |
 | E | 10 | 4 | 0 | - | - | ~ -12 (all configs; 5 epochs slower) | pending s1, pending s2, pending s3, pending s4, pending s5 |
 
