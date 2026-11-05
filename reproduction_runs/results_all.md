@@ -1,6 +1,6 @@
 # MAPPO reproduction - all results (Kaggle CPU, 128 envs)
 
-Updated 2026-11-05T03:17:01+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
+Updated 2026-11-05T03:29:08+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
 Paper values read off Fig. 6 by eye (about +-2).
 
 ## Spread
@@ -31,5 +31,5 @@ Paper values read off Fig. 6 by eye (about +-2).
 | B | 10 | 1 | 5 | -12.15, -12.01, -12.38, -12.81, -12.31 | -12.33 +- 0.30 | ~ -12 (all configs; 5 epochs slower) | - |
 | C | 15 | 1 | 5 | -12.08, -12.44, -12.33, -12.62, -12.20 | -12.33 +- 0.21 | ~ -12 (all configs; 5 epochs slower) | - |
 | D | 10 | 2 | 5 | -12.06, -11.98, -12.28, -12.70, -12.28 | -12.26 +- 0.28 | ~ -12 (all configs; 5 epochs slower) | - |
-| E | 10 | 4 | 4 | -12.59, -12.01, -12.32, -12.72 | -12.41 +- 0.31 | ~ -12 (all configs; 5 epochs slower) | running s5 |
+| E | 10 | 4 | 5 | -12.59, -12.01, -12.32, -12.72, -12.26 | -12.38 +- 0.28 | ~ -12 (all configs; 5 epochs slower) | - |
 
