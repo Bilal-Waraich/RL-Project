@@ -29,7 +29,7 @@ scenarios (Yu et al. 2022, Sec. 5.3, Fig. 6). Configs vary only `ppo_epoch` / `n
 - Re-aggregate: `python setup/sweep_mpe.py --out reproduction_runs --summarize`
 
 ## Results so far
-Updated 2026-11-05T01:40:16+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
+Updated 2026-11-05T01:52:24+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
 Paper values read off Fig. 6 by eye (about +-2).
 
 ## Spread
@@ -46,11 +46,11 @@ Paper values read off Fig. 6 by eye (about +-2).
 
 | Config | Epochs | Mini-batches | Seeds done | Final returns | Mean +- std | Paper | Running/pending |
 |---|---|---|---|---|---|---|---|
-| A | 5 | 1 | 4 | -9.66, -9.69, -9.42, -9.86 | -9.66 +- 0.18 | ~ -10 (all configs; 5 epochs slower) | running s5 |
+| A | 5 | 1 | 5 | -9.66, -9.69, -9.42, -9.86, -9.54 | -9.63 +- 0.17 | ~ -10 (all configs; 5 epochs slower) | - |
 | B | 10 | 1 | 4 | -9.62, -9.65, -9.51, -9.64 | -9.61 +- 0.06 | ~ -10 (all configs; 5 epochs slower) | running s5 |
 | C | 15 | 1 | 4 | -9.73, -9.83, -9.58, -9.75 | -9.72 +- 0.10 | ~ -10 (all configs; 5 epochs slower) | running s5 |
 | D | 10 | 2 | 4 | -9.69, -9.85, -9.51, -9.75 | -9.70 +- 0.14 | ~ -10 (all configs; 5 epochs slower) | running s5 |
-| E | 10 | 4 | 4 | -9.89, -9.89, -9.71, -9.89 | -9.85 +- 0.09 | ~ -10 (all configs; 5 epochs slower) | pending s5 |
+| E | 10 | 4 | 4 | -9.89, -9.89, -9.71, -9.89 | -9.85 +- 0.09 | ~ -10 (all configs; 5 epochs slower) | running s5 |
 
 ## Comm
 
