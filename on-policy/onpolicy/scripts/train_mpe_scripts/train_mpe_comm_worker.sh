@@ -3,6 +3,9 @@
 # sweep. Start as many copies of this script as you want concurrent runs; each
 # worker claims jobs atomically (mkdir), so runs are never duplicated.
 #
+# NOTE: --use_ReLU is inverted in this repo (action='store_false'): passing the
+# flag selects nn.Tanh() in algorithms/utils/mlp.py (the paper's activation).
+#
 #   Configuration | PPO epochs | Mini-batches
 #   A             |  5         |  1
 #   B             | 10         |  1
@@ -11,7 +14,7 @@
 #   E             | 10         |  4
 #
 # All other hyperparameters are identical to train_mpe_comm.sh.
-# Run from this directory:  sh train_mpe_comm_worker.sh
+# Run from this directory:  PYTHON_BIN=<python> sh train_mpe_comm_worker.sh
 #
 # Per-timestep episode reward curves land in ../results/comm_sweep/
 # comm_<CFG>_ep<EPOCHS>_mb<MB>_seed<SEED>.csv  (625 rows: one per PPO update).
@@ -52,7 +55,7 @@ do
         CUDA_VISIBLE_DEVICES= MALLOC_ARENA_MAX=2 ${PYTHON_BIN} ../train/train_mpe.py --env_name ${env} --algorithm_name ${algo} --experiment_name ${exp} \
         --scenario_name ${scenario} --num_agents ${num_agents} --num_landmarks ${num_landmarks} --seed ${seed} \
         --n_training_threads 1 --n_rollout_threads 128 --num_mini_batch ${num_mini_batch} --episode_length 25 --num_env_steps 2000000 \
-        --ppo_epoch ${ppo_epoch} --gain 0.01 --lr 7e-4 --critic_lr 7e-4 --use_wandb --share_policy
+        --ppo_epoch ${ppo_epoch} --use_ReLU --gain 0.01 --lr 7e-4 --critic_lr 7e-4 --use_wandb --share_policy
 
         # collect the per-timestep episode reward curve of this run
         csv=`ls -t ../results/MPE/${scenario}/${algo}/${exp}/run*/learning_curve.csv | head -1`
