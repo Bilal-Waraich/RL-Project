@@ -12,3 +12,5 @@ dependencies:
       - torch
       - setuptools<81
       - -r requirements-pip.txt
+      # BenchMARL stack for onpolicy/scripts/benchmarl_mpe (MPE comm / simple_tag sweeps)
+      - -r onpolicy/scripts/benchmarl_mpe/requirements.txt
