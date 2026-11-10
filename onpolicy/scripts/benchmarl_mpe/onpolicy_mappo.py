@@ -7,6 +7,7 @@ mapping table.
 import argparse
 import itertools
 import os
+from dataclasses import dataclass
 
 import torch
 from benchmarl.algorithms import MappoConfig
@@ -14,6 +15,8 @@ from benchmarl.algorithms.mappo import Mappo
 from benchmarl.environments.pettingzoo.common import PettingZooClass
 from benchmarl.experiment import Callback, Experiment, ExperimentConfig
 from benchmarl.models import GruConfig, MlpConfig, SequenceModelConfig
+from tensordict.nn import TensorDictModule, TensorDictSequential
+from torchrl.objectives import ClipPPOLoss, ValueEstimators
 
 N_ROLLOUT_THREADS = 128
 EPISODE_LENGTH = 25
@@ -22,18 +25,124 @@ HIDDEN = 64
 RESULTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results")
 
 
+class ValueNorm:
+    """Running return statistics, identical to onpolicy/utils/valuenorm.py (beta=0.99999,
+    debiased, var clamped to >= 1e-2). A plain object, not an nn.Module, so the loss's
+    functional parameter copies never include (and freeze) these statistics."""
+
+    def __init__(self, beta=0.99999, epsilon=1e-5):
+        self.beta, self.epsilon = beta, epsilon
+        self.running_mean = torch.zeros(())
+        self.running_mean_sq = torch.zeros(())
+        self.debiasing_term = torch.zeros(())
+
+    def mean_var(self):
+        d = self.debiasing_term.clamp(min=self.epsilon)
+        mean = self.running_mean / d
+        var = (self.running_mean_sq / d - mean ** 2).clamp(min=1e-2)
+        return mean, var
+
+    @torch.no_grad()
+    def update(self, x):
+        x = x.detach().float().cpu()
+        b = self.beta
+        self.running_mean.mul_(b).add_(x.mean() * (1 - b))
+        self.running_mean_sq.mul_(b).add_((x ** 2).mean() * (1 - b))
+        self.debiasing_term.mul_(b).add_(1 - b)
+
+
+class Denormalize(torch.nn.Module):
+    """Critic head: normalised value -> return scale (onpolicy's value_normalizer.denormalize).
+    GAE and the PPO loss therefore see values on the return scale, as in onpolicy."""
+
+    def __init__(self, value_norm):
+        super().__init__()
+        self.__dict__["value_norm"] = value_norm  # not registered as a submodule/buffer
+
+    def forward(self, value):
+        mean, var = self.value_norm.mean_var()
+        return value * var.sqrt().to(value) + mean.to(value)
+
+
+class ValueNormClipPPOLoss(ClipPPOLoss):
+    """ClipPPOLoss whose critic loss is computed in normalised-value space, as onpolicy does.
+
+    onpolicy: v_hat = critic output (normalised), loss = 0.5*(normalize(R) - v_hat)^2, value
+    clip |v_hat - v_hat_old| <= 0.2. With V = sigma*v_hat + mu this equals
+    0.5*(R - V)^2 / sigma^2 with clip |V - V_old| <= 0.2*sigma, which is what this computes
+    (critic_coef 0.5 * l2 loss, divided by var; clip_value set to 0.2*sigma). Statistics
+    are updated with each mini-batch's returns before the loss, like onpolicy's
+    cal_value_loss.
+    """
+
+    def set_value_norm(self, value_norm, clip):
+        self.__dict__["value_norm"] = value_norm
+        self.__dict__["base_clip"] = clip
+
+    def forward(self, tensordict):
+        self.value_norm.update(tensordict.get(self.tensor_keys.value_target))
+        _, var = self.value_norm.mean_var()
+        self.clip_value.fill_(float(self.base_clip * var.sqrt()))
+        out = super().forward(tensordict)
+        out.set("loss_critic", out.get("loss_critic") / var.to(out.get("loss_critic")))
+        return out
+
+
 class OnpolicyMappo(Mappo):
-    """MAPPO with onpolicy's advantage normalisation and clipped value loss."""
+    """MAPPO with onpolicy's advantage normalisation, clipped value loss and (optionally)
+    ValueNorm (onpolicy default: use_valuenorm=True)."""
+
+    def __init__(self, value_norm=True, **kwargs):
+        self.value_norm = value_norm
+        self._value_norms = {}
+        super().__init__(**kwargs)
+
+    def get_critic(self, group):
+        critic = super().get_critic(group)
+        if not self.value_norm:
+            return critic
+        vn = self._value_norms.setdefault(group, ValueNorm())
+        denorm = TensorDictModule(
+            Denormalize(vn),
+            in_keys=[(group, "state_value")],
+            out_keys=[(group, "state_value")],
+        )
+        return TensorDictSequential(critic, denorm)
 
     def _get_loss(self, group, policy_for_loss, continuous):
-        loss_module, flag = super()._get_loss(group, policy_for_loss, continuous)
-        loss_module.normalize_advantage = True
-        del loss_module.clip_value  # plain attribute (None) -> buffer
-        loss_module.register_buffer("clip_value", torch.tensor(self.clip_epsilon))
-        return loss_module, flag
+        loss_cls = ValueNormClipPPOLoss if self.value_norm else ClipPPOLoss
+        loss_module = loss_cls(
+            actor=policy_for_loss,
+            critic=self.get_critic(group),
+            clip_epsilon=self.clip_epsilon,
+            entropy_coeff=self.entropy_coef,
+            critic_coeff=self.critic_coef,
+            loss_critic_type=self.loss_critic_type,
+            normalize_advantage=True,
+            clip_value=float(self.clip_epsilon),
+        )
+        loss_module.set_keys(
+            reward=(group, "reward"),
+            action=(group, "action"),
+            done=(group, "done"),
+            terminated=(group, "terminated"),
+            advantage=(group, "advantage"),
+            value_target=(group, "value_target"),
+            value=(group, "state_value"),
+            sample_log_prob=(group, "log_prob"),
+        )
+        loss_module.make_value_estimator(
+            ValueEstimators.GAE, gamma=self.experiment_config.gamma, lmbda=self.lmbda
+        )
+        if self.value_norm:
+            loss_module.set_value_norm(self._value_norms[group], float(self.clip_epsilon))
+        return loss_module, False
 
 
+@dataclass
 class OnpolicyMappoConfig(MappoConfig):
+    value_norm: bool = True
+
     @staticmethod
     def associated_class():
         return OnpolicyMappo
@@ -78,7 +187,7 @@ ACTIVATIONS = {"relu": torch.nn.ReLU, "tanh": torch.nn.Tanh}
 
 
 def build(task, ppo_epoch, num_mini_batch, seed, max_frames, save_folder, loggers,
-          device, parallel, share_policy, project_name, activation="relu"):
+          device, parallel, share_policy, project_name, activation="relu", value_norm=True):
     assert FRAMES_PER_BATCH % num_mini_batch == 0
     task = PerEnvSeedPettingZoo(name=task.name, config=task.config)
     task.config["max_cycles"] = EPISODE_LENGTH
@@ -91,6 +200,7 @@ def build(task, ppo_epoch, num_mini_batch, seed, max_frames, save_folder, logger
     algo.loss_critic_type = "l2"
     algo.lmbda = 0.95
     algo.minibatch_advantage = False
+    algo.value_norm = value_norm
 
     mlp = MlpConfig(
         num_cells=[HIDDEN],
@@ -158,6 +268,8 @@ def base_parser(default_out):
     p.add_argument("--activation", choices=sorted(ACTIVATIONS), default="relu",
                    help="hidden activation: relu = onpolicy default (train_mpe_comm.sh), "
                         "tanh = onpolicy with --use_ReLU")
+    p.add_argument("--no_value_norm", action="store_true",
+                   help="disable ValueNorm (onpolicy --use_valuenorm off); on by default")
     p.add_argument("--device", type=str, default="cpu")
     p.add_argument("--parallel_collection", action="store_true",
                    help="step the 128 PettingZoo envs in subprocesses")
@@ -169,4 +281,5 @@ def run(task, args, share_policy, project_name):
     os.makedirs(args.save_folder, exist_ok=True)
     build(task, args.ppo_epoch, args.num_mini_batch, args.seed, args.num_env_steps,
           os.path.abspath(args.save_folder), args.loggers, args.device,
-          args.parallel_collection, share_policy, project_name, args.activation).run()
+          args.parallel_collection, share_policy, project_name, args.activation,
+          not args.no_value_norm).run()
