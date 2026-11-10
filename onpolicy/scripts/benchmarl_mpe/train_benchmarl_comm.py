@@ -40,7 +40,7 @@ from onpolicy_mappo import base_parser, run
 
 
 def main():
-    args = base_parser("benchmarl_comm").parse_args()
+    args = base_parser("MPE/simple_speaker_listener/benchmarl_rmappo/single_run").parse_args()
     task = PettingZooTask.SIMPLE_SPEAKER_LISTENER.get_from_yaml()
     # --share_policy in train_mpe_comm.sh disables sharing -> separated policies/critics
     run(task, args, share_policy=False, project_name="benchmarl_mpe_comm")

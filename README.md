@@ -1,5 +1,40 @@
 # MAPPO
 
+## Reproduction with BenchMARL
+
+This repository reproduces the MPE MAPPO experiments of this codebase with
+[BenchMARL](https://github.com/facebookresearch/BenchMARL), using the hyperparameters and
+settings of `onpolicy/scripts/train_mpe_scripts/train_mpe_comm.sh` (rmappo with a GRU policy,
+128 parallel envs x 25-step episodes, 2M env steps, lr 7e-4, clip 0.2, entropy 0.01, GAE 0.95).
+It sweeps PPO epochs and mini-batches on two MPE scenarios, `simple_speaker_listener` (comm)
+and `simple_tag`:
+
+| Configuration | PPO epochs | Mini-batches |
+|---|---|---|
+| A | 5  | 1 |
+| B | 10 | 1 |
+| C | 15 | 1 |
+| D | 10 | 2 |
+| E | 10 | 4 |
+
+**Training logs:** the training logs and results of these runs are available at
+https://drive.switch.ch/index.php/s/rCWRbEaiNkmZzqP
+
+Code: `onpolicy/scripts/benchmarl_mpe/`. Install the dependencies (they are also listed in
+`requirements-pip.txt`) and run the sweep:
+
+```bash
+cd onpolicy/scripts/benchmarl_mpe
+python -m pip install -r requirements.txt
+SEEDS=1 JOBS=5 bash train_benchmarl_tag_comm_sweep.sh
+```
+
+Results are written to `onpolicy/scripts/results/MPE/<scenario>/benchmarl_rmappo/<config>/seed<N>/`
+(`train.log`, per-metric CSVs in `scalars/`, a marl-eval `.json` and the final checkpoint).
+BenchMARL has no equivalent of ValueNorm, input LayerNorm, orthogonal init with gain 0.01 or
+10-step GRU chunks, so results are close to, but not identical with, the original onpolicy runs.
+
+
 ## New Update！！！We support SMAC V2 now～
 
 Chao Yu*, Akash Velu*, Eugene Vinitsky, Jiaxuan Gao, Yu Wang, Alexandre Bayen, and Yi Wu. 

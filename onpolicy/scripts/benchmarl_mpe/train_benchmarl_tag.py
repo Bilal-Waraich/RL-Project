@@ -19,7 +19,7 @@ from onpolicy_mappo import base_parser, run
 
 
 def main():
-    p = base_parser("benchmarl_tag")
+    p = base_parser("MPE/simple_tag/benchmarl_rmappo/single_run")
     p.add_argument("--num_adversaries", type=int, default=3)
     p.add_argument("--num_good_agents", type=int, default=1)
     p.add_argument("--num_landmarks", type=int, default=2, help="obstacles")

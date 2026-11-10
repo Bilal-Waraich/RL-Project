@@ -5,11 +5,13 @@ identical hyperparameters. See train_benchmarl_comm.py for the full onpolicy -> 
 mapping table.
 """
 import argparse
+import itertools
 import os
 
 import torch
 from benchmarl.algorithms import MappoConfig
 from benchmarl.algorithms.mappo import Mappo
+from benchmarl.environments.pettingzoo.common import PettingZooClass
 from benchmarl.experiment import Callback, Experiment, ExperimentConfig
 from benchmarl.models import GruConfig, MlpConfig, SequenceModelConfig
 
@@ -37,6 +39,28 @@ class OnpolicyMappoConfig(MappoConfig):
         return OnpolicyMappo
 
 
+class PerEnvSeedPettingZoo(PettingZooClass):
+    """PettingZoo task whose envs each get their own seed, like onpolicy's
+    make_train_env (env.seed(seed + rank * 1000)).
+
+    BenchMARL builds the 128 training envs as SerialEnv(128, env_func), and env_func creates
+    every env with the *same* seed. MPE draws random numbers only at reset, so all 128 envs
+    then start every episode from the identical state, and each update learns from a single
+    task instead of 128 different ones. Here the n-th env created by a factory gets
+    seed + n * 1000.
+    """
+
+    def get_env_fun(self, num_envs, continuous_actions, seed, device):
+        base = super().get_env_fun
+        rank = itertools.count()
+
+        def make_env():
+            env_seed = None if seed is None else seed + next(rank) * 1000
+            return base(num_envs, continuous_actions, env_seed, device)()
+
+        return make_env
+
+
 class TruncationAsTermination(Callback):
     """onpolicy MPE sets done=True at episode_length and masks the bootstrap value
     (use_proper_time_limits=False). Mirror that: terminated := done."""
@@ -50,9 +74,13 @@ class TruncationAsTermination(Callback):
             nxt.set("terminated", nxt.get("done").clone())
 
 
+ACTIVATIONS = {"relu": torch.nn.ReLU, "tanh": torch.nn.Tanh}
+
+
 def build(task, ppo_epoch, num_mini_batch, seed, max_frames, save_folder, loggers,
-          device, parallel, share_policy, project_name):
+          device, parallel, share_policy, project_name, activation="relu"):
     assert FRAMES_PER_BATCH % num_mini_batch == 0
+    task = PerEnvSeedPettingZoo(name=task.name, config=task.config)
     task.config["max_cycles"] = EPISODE_LENGTH
 
     algo = OnpolicyMappoConfig(**vars(MappoConfig.get_from_yaml()))
@@ -67,14 +95,14 @@ def build(task, ppo_epoch, num_mini_batch, seed, max_frames, save_folder, logger
     mlp = MlpConfig(
         num_cells=[HIDDEN],
         layer_class=torch.nn.Linear,
-        activation_class=torch.nn.ReLU,
+        activation_class=ACTIVATIONS[activation],
         norm_class=torch.nn.LayerNorm,
         norm_kwargs={"normalized_shape": HIDDEN},
     )
     gru = GruConfig(
         hidden_size=HIDDEN, n_layers=1, bias=True, dropout=0.0, compile=False,
         mlp_num_cells=[], mlp_layer_class=torch.nn.Linear,
-        mlp_activation_class=torch.nn.ReLU,
+        mlp_activation_class=ACTIVATIONS[activation],
     )
     model = SequenceModelConfig(model_configs=[mlp, gru], intermediate_sizes=[HIDDEN])
 
@@ -127,6 +155,9 @@ def base_parser(default_out):
                    help="any of csv wandb tensorboard")
     p.add_argument("--n_training_threads", type=int, default=1,
                    help="torch threads, as onpolicy --n_training_threads 1")
+    p.add_argument("--activation", choices=sorted(ACTIVATIONS), default="relu",
+                   help="hidden activation: relu = onpolicy default (train_mpe_comm.sh), "
+                        "tanh = onpolicy with --use_ReLU")
     p.add_argument("--device", type=str, default="cpu")
     p.add_argument("--parallel_collection", action="store_true",
                    help="step the 128 PettingZoo envs in subprocesses")
@@ -138,4 +169,4 @@ def run(task, args, share_policy, project_name):
     os.makedirs(args.save_folder, exist_ok=True)
     build(task, args.ppo_epoch, args.num_mini_batch, args.seed, args.num_env_steps,
           os.path.abspath(args.save_folder), args.loggers, args.device,
-          args.parallel_collection, share_policy, project_name).run()
+          args.parallel_collection, share_policy, project_name, args.activation).run()
