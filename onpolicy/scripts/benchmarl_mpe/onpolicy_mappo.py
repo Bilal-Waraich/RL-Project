@@ -200,6 +200,32 @@ class LNLinear(torch.nn.Module):
         return self.linear(self.norm(x))
 
 
+@torch.no_grad()
+def onpolicy_init_(module, activation, out_gain):
+    """In-place init matching onpolicy (use_orthogonal=True): hidden Linear weights
+    orthogonal with gain calculate_gain(activation), GRU weights orthogonal (gain 1), output
+    layer orthogonal with `out_gain` (actor: --gain 0.01, critic: 1), all biases 0,
+    LayerNorms untouched. BenchMARL's multi-agent layers store weights with a leading agent
+    dim, which is initialised per agent."""
+    hidden_gain = torch.nn.init.calculate_gain(activation)
+    for name, p in module.named_parameters():
+        multi = ".params." in name           # MultiAgentMLP / GRU: leading agent dim
+        core = p.dim() - (1 if multi else 0)
+        if name.endswith("bias") or "bias_" in name:
+            p.zero_()
+            continue
+        if core < 2:                          # LayerNorm weight
+            continue
+        if "grus" in name:
+            gain = 1.0
+        elif ".module.1.mlp." in name:        # head after the GRU = output layer
+            gain = out_gain
+        else:
+            gain = hidden_gain
+        for w in (p if multi else [p]):
+            torch.nn.init.orthogonal_(w, gain=gain)
+
+
 def use_onpolicy_physics():
     """Make PettingZoo's MPE integrate like onpolicy's MPE core: damp, add force, clip
     speed, *then* move with the new velocity. PettingZoo moves first with the old velocity,
@@ -226,7 +252,7 @@ def use_onpolicy_physics():
 
 def build(task, ppo_epoch, num_mini_batch, seed, max_frames, save_folder, loggers,
           device, parallel, share_policy, project_name, activation="relu", value_norm=True,
-          onpolicy_net=False, onpolicy_physics=False):
+          onpolicy_net=False, onpolicy_physics=False, onpolicy_init=False):
     assert FRAMES_PER_BATCH % num_mini_batch == 0
     if onpolicy_physics:
         assert not parallel, "onpolicy_physics patches the class in this process only"
@@ -286,7 +312,7 @@ def build(task, ppo_epoch, num_mini_batch, seed, max_frames, save_folder, logger
     exp.save_folder = save_folder
     exp.checkpoint_at_end = True
 
-    return Experiment(
+    experiment = Experiment(
         task=task,
         algorithm_config=algo,
         model_config=model,
@@ -295,6 +321,13 @@ def build(task, ppo_epoch, num_mini_batch, seed, max_frames, save_folder, logger
         config=exp,
         callbacks=[TruncationAsTermination()],
     )
+    if onpolicy_init:
+        for group in experiment.group_map:
+            # the policy and critic share storage with the loss's parameters and the
+            # collector's policy, so in-place init reaches training and collection
+            onpolicy_init_(experiment.group_policies[group], activation, out_gain=0.01)
+            onpolicy_init_(experiment.losses[group].critic_network, activation, out_gain=1.0)
+    return experiment
 
 
 def base_parser(default_out):
@@ -317,6 +350,8 @@ def base_parser(default_out):
                    help="add onpolicy's input LayerNorm and post-GRU LayerNorm")
     p.add_argument("--onpolicy_physics", action="store_true",
                    help="use onpolicy's MPE integration order (no 1-step action delay)")
+    p.add_argument("--onpolicy_init", action="store_true",
+                   help="onpolicy's orthogonal init (action layer gain 0.01, zero biases)")
     p.add_argument("--device", type=str, default="cpu")
     p.add_argument("--parallel_collection", action="store_true",
                    help="step the 128 PettingZoo envs in subprocesses")
@@ -329,4 +364,5 @@ def run(task, args, share_policy, project_name):
     build(task, args.ppo_epoch, args.num_mini_batch, args.seed, args.num_env_steps,
           os.path.abspath(args.save_folder), args.loggers, args.device,
           args.parallel_collection, share_policy, project_name, args.activation,
-          not args.no_value_norm, args.onpolicy_net, args.onpolicy_physics).run()
+          not args.no_value_norm, args.onpolicy_net, args.onpolicy_physics,
+          args.onpolicy_init).run()
