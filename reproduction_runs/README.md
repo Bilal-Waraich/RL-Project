@@ -29,7 +29,7 @@ scenarios (Yu et al. 2022, Sec. 5.3, Fig. 6). Configs vary only `ppo_epoch` / `n
 - Re-aggregate: `python setup/sweep_mpe.py --out reproduction_runs --summarize`
 
 ## Results so far
-Updated 2026-11-10T16:42:49+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
+Updated 2026-11-10T18:36:00+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
 Paper values read off Fig. 6 by eye (about +-2).
 
 ## Spread
@@ -50,7 +50,7 @@ Paper values read off Fig. 6 by eye (about +-2).
 | B | 10 | 1 | 10 | -9.62, -9.65, -9.51, -9.64, -9.49, -9.32, -9.51, -9.63, -9.65, -9.79 | -9.58 +- 0.13 | ~ -10 (all configs; 5 epochs slower) | - |
 | C | 15 | 1 | 10 | -9.73, -9.83, -9.58, -9.75, -9.46, -9.39, -9.59, -9.77, -9.68, -9.97 | -9.68 +- 0.17 | ~ -10 (all configs; 5 epochs slower) | - |
 | D | 10 | 2 | 10 | -9.69, -9.85, -9.51, -9.75, -9.52, -9.41, -9.62, -9.80, -9.71, -9.92 | -9.68 +- 0.16 | ~ -10 (all configs; 5 epochs slower) | - |
-| E | 10 | 4 | 6 | -9.89, -9.89, -9.71, -9.89, -9.66, -9.54 | -9.76 +- 0.15 | ~ -10 (all configs; 5 epochs slower) | running s7, running s8, running s9, running s10 |
+| E | 10 | 4 | 10 | -9.89, -9.89, -9.71, -9.89, -9.66, -9.54, -9.75, -9.86, -9.88, -10.02 | -9.81 +- 0.14 | ~ -10 (all configs; 5 epochs slower) | - |
 
 ## Comm
 
@@ -60,5 +60,5 @@ Paper values read off Fig. 6 by eye (about +-2).
 | B | 10 | 1 | 10 | -12.15, -12.01, -12.38, -12.81, -12.31, -12.60, -12.64, -12.36, -13.50, -12.66 | -12.54 +- 0.42 | ~ -12 (all configs; 5 epochs slower) | - |
 | C | 15 | 1 | 10 | -12.08, -12.44, -12.33, -12.62, -12.20, -12.43, -12.65, -12.29, -13.29, -12.56 | -12.49 +- 0.34 | ~ -12 (all configs; 5 epochs slower) | - |
 | D | 10 | 2 | 10 | -12.06, -11.98, -12.28, -12.70, -12.28, -12.47, -12.57, -12.29, -13.36, -12.67 | -12.47 +- 0.40 | ~ -12 (all configs; 5 epochs slower) | - |
-| E | 10 | 4 | 5 | -12.59, -12.01, -12.32, -12.72, -12.26 | -12.38 +- 0.28 | ~ -12 (all configs; 5 epochs slower) | running s6, running s7, running s8, running s9, running s10 |
+| E | 10 | 4 | 10 | -12.59, -12.01, -12.32, -12.72, -12.26, -12.52, -12.63, -12.31, -13.32, -12.66 | -12.53 +- 0.35 | ~ -12 (all configs; 5 epochs slower) | - |
 
