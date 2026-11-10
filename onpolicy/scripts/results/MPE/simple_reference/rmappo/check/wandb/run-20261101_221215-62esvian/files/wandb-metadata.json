@@ -1,0 +1,68 @@
+{
+  "os":  "Linux-5.15.0-1123-azure-x86_64-with-glibc2.39",
+  "python":  "CPython 3.11.16",
+  "startedAt":  "2026-11-01T22:12:15.158201Z",
+  "args":  [
+    "--env_name",
+    "MPE",
+    "--algorithm_name",
+    "rmappo",
+    "--experiment_name",
+    "check",
+    "--scenario_name",
+    "simple_reference",
+    "--num_agents",
+    "2",
+    "--num_landmarks",
+    "3",
+    "--seed",
+    "1",
+    "--n_training_threads",
+    "1",
+    "--n_rollout_threads",
+    "128",
+    "--num_mini_batch",
+    "1",
+    "--episode_length",
+    "25",
+    "--num_env_steps",
+    "3000000",
+    "--ppo_epoch",
+    "15",
+    "--gain",
+    "0.01",
+    "--lr",
+    "7e-4",
+    "--critic_lr",
+    "7e-4",
+    "--wandb_name",
+    "quanxingrun",
+    "--user_name",
+    "quanxingrun-university-of-z-rich"
+  ],
+  "program":  "/home/renku/work/RL-Project/on-policy/onpolicy/scripts/train_mpe_scripts/../train/train_mpe.py",
+  "codePath":  "on-policy/onpolicy/scripts/train/train_mpe.py",
+  "git":  {
+    "remote":  "https://github.com/watashiwastar-yun/RL-Project.git",
+    "commit":  "79315a81149b9eade9f10416bd10ca332c3104a1"
+  },
+  "email":  "quanxingrun@gmail.com",
+  "root":  "/home/renku/work/RL-Project/on-policy/onpolicy/scripts/results/MPE/simple_reference/rmappo/check",
+  "host":  "xingrun-quan-20473cfd8dd5-0",
+  "executable":  "/home/renku/work/.venv/bin/python",
+  "cpu_count":  8,
+  "cpu_count_logical":  16,
+  "disk":  {
+    "/":  {
+      "total":  "532608356352",
+      "used":  "296435724288"
+    }
+  },
+  "memory":  {
+    "total":  "67417956352"
+  },
+  "cpu":  {
+    "model":  "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz"
+  },
+  "writerId":  "01a1992b-9eb9-79f4-b304-9fb92ea33499"
+}

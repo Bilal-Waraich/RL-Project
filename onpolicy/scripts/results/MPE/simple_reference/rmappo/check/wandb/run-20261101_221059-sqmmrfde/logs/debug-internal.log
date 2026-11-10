@@ -1,0 +1,15 @@
+{"time":"2026-11-01T22:10:59.738564535Z","level":"INFO","msg":"wandb-core"}
+{"time":"2026-11-01T22:10:59.738616151Z","level":"INFO","msg":"stream: starting","core version":"0.31.0"}
+{"time":"2026-11-01T22:10:59.738799997Z","level":"INFO","msg":"stream: created new stream","id":"sqmmrfde"}
+{"time":"2026-11-01T22:10:59.738840946Z","level":"INFO","msg":"handler: started"}
+{"time":"2026-11-01T22:10:59.738867518Z","level":"INFO","msg":"stream: started"}
+{"time":"2026-11-01T22:10:59.738903998Z","level":"INFO","msg":"writer: started","stream_id":"sqmmrfde"}
+{"time":"2026-11-01T22:10:59.738920501Z","level":"INFO","msg":"sender: started"}
+{"time":"2026-11-01T22:10:59.926488504Z","level":"ERROR","msg":"api: HTTP error","status":404,"method":"POST","url":"https://api.forge.coreweave.com/graphql"}
+{"time":"2026-11-01T22:10:59.92663404Z","level":"ERROR","msg":"runupserter: failed to init run","error":"returned error 404: {\"data\":{\"upsertBucket\":null},\"errors\":[{\"message\":\"entity quanxingrun not found during upsertBucket\",\"path\":[\"upsertBucket\"]}]}"}
+{"time":"2026-11-01T22:11:00.667308703Z","level":"INFO","msg":"fileTransfer: Close: file transfer manager closed"}
+{"time":"2026-11-01T22:11:00.667335478Z","level":"INFO","msg":"stream: finishing up"}
+{"time":"2026-11-01T22:11:00.667349064Z","level":"INFO","msg":"handler: closed"}
+{"time":"2026-11-01T22:11:00.667382679Z","level":"INFO","msg":"sender: closed"}
+{"time":"2026-11-01T22:11:00.667389887Z","level":"INFO","msg":"stream: all finished"}
+{"time":"2026-11-01T22:11:01.642341315Z","level":"ERROR","msg":"stream: runURL: runhandle: run not yet initialized"}

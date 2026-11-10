@@ -1,0 +1,8 @@
+# BenchMARL stack used for the MPE comm reproduction (tested on Python 3.13, CPU).
+torch
+benchmarl==1.5.2
+torchrl==0.11.1
+tensordict==0.11.0
+# PettingZoo >= 1.25 moved MPE out into `mpe2`; torchrl still imports pettingzoo.mpe.
+pettingzoo==1.24.3
+pygame==2.6.1
