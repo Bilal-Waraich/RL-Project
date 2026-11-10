@@ -252,7 +252,7 @@ def use_onpolicy_physics():
 
 def build(task, ppo_epoch, num_mini_batch, seed, max_frames, save_folder, loggers,
           device, parallel, share_policy, project_name, activation="relu", value_norm=True,
-          onpolicy_net=False, onpolicy_physics=False, onpolicy_init=False):
+          onpolicy_net=True, onpolicy_physics=True, onpolicy_init=True):
     assert FRAMES_PER_BATCH % num_mini_batch == 0
     if onpolicy_physics:
         assert not parallel, "onpolicy_physics patches the class in this process only"
@@ -344,13 +344,15 @@ def base_parser(default_out):
     p.add_argument("--activation", choices=sorted(ACTIVATIONS), default="relu",
                    help="hidden activation: relu = onpolicy default (train_mpe_comm.sh), "
                         "tanh = onpolicy with --use_ReLU")
+    # Each of these matches the onpolicy implementation; all are on by default. Only
+    # together do they reproduce onpolicy's comm learning curve (see README).
     p.add_argument("--no_value_norm", action="store_true",
-                   help="disable ValueNorm (onpolicy --use_valuenorm off); on by default")
-    p.add_argument("--onpolicy_net", action="store_true",
-                   help="add onpolicy's input LayerNorm and post-GRU LayerNorm")
-    p.add_argument("--onpolicy_physics", action="store_true",
-                   help="use onpolicy's MPE integration order (no 1-step action delay)")
-    p.add_argument("--onpolicy_init", action="store_true",
+                   help="disable ValueNorm (onpolicy use_valuenorm); on by default")
+    p.add_argument("--onpolicy_net", action=argparse.BooleanOptionalAction, default=True,
+                   help="input LayerNorm and post-GRU LayerNorm as in onpolicy")
+    p.add_argument("--onpolicy_physics", action=argparse.BooleanOptionalAction, default=True,
+                   help="onpolicy's MPE integration order (no 1-step action delay)")
+    p.add_argument("--onpolicy_init", action=argparse.BooleanOptionalAction, default=True,
                    help="onpolicy's orthogonal init (action layer gain 0.01, zero biases)")
     p.add_argument("--device", type=str, default="cpu")
     p.add_argument("--parallel_collection", action="store_true",

@@ -31,8 +31,27 @@ SEEDS=1 JOBS=5 bash train_benchmarl_tag_comm_sweep.sh
 
 Results are written to `onpolicy/scripts/results/MPE/<scenario>/benchmarl_rmappo/<config>/seed<N>/`
 (`train.log`, per-metric CSVs in `scalars/`, a marl-eval `.json` and the final checkpoint).
-BenchMARL has no equivalent of ValueNorm, input LayerNorm, orthogonal init with gain 0.01 or
-10-step GRU chunks, so results are close to, but not identical with, the original onpolicy runs.
+
+**Matching the original implementation.** Out of the box, BenchMARL differs from onpolicy in
+ways that stop the comm task from learning to communicate (the speaker's policy collapses
+early and the return plateaus). `onpolicy_mappo.py` therefore adds, all on by default:
+
+- per-env seeds `seed + rank * 1000` (BenchMARL gave all 128 envs the same seed, so every batch
+  had a single start state);
+- onpolicy's ValueNorm, with the value clip and critic loss computed on normalised values;
+- onpolicy's MPE integration order (PettingZoo applies each action one step later);
+- onpolicy's network: LayerNorm on the inputs and after the GRU;
+- onpolicy's orthogonal init (action layer gain 0.01, zero biases).
+
+Only all of these together reproduce onpolicy's learning curve (config A, seed 1: −12.75 vs
+−12.26 for the original at 410k frames, on BenchMARL's scale). Each can be switched off
+(`--no_value_norm`, `--no-onpolicy_physics`, `--no-onpolicy_net`, `--no-onpolicy_init`).
+Remaining differences: the GRU is trained on full 25-step episodes instead of 10-step chunks,
+and advantages are normalised per mini-batch instead of per batch (identical for 1 mini-batch).
+
+**Reward scale.** The onpolicy MPE env gives each agent the *sum* of both agents' rewards, so
+its logged comm returns are exactly 2× BenchMARL's for the same behaviour. Halve onpolicy's
+numbers (or double BenchMARL's) before comparing.
 
 
 ## New Update！！！We support SMAC V2 now～
