@@ -1,7 +1,7 @@
 #!/bin/bash
 # Run BOTH BenchMARL MPE sweeps with identical settings (see onpolicy_mappo.py):
-#   simple_speaker_listener (comm)  -> ../results/benchmarl_comm
-#   simple_tag                      -> ../results/benchmarl_tag
+#   simple_speaker_listener (comm)  -> ../results/MPE/simple_speaker_listener/benchmarl_rmappo
+#   simple_tag                      -> ../results/MPE/simple_tag/benchmarl_rmappo
 # each over 5 PPO settings x 3 seeds = 15 runs per scenario, 30 runs total:
 #
 #   config  ppo_epoch  num_mini_batch

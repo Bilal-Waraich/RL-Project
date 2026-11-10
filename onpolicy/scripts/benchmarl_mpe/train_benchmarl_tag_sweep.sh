@@ -26,7 +26,7 @@ LOGGERS=${LOGGERS:-"csv"}
 DEVICE=${DEVICE:-"cpu"}
 JOBS=${JOBS:-1}
 PYTHON=${PYTHON:-python}
-OUT=${OUT:-"../results/benchmarl_tag"}
+OUT=${OUT:-"../results/MPE/simple_tag/benchmarl_rmappo"}
 EXTRA=${EXTRA:-""}
 
 # Fail fast if the BenchMARL stack is missing from this python (see requirements.txt).
