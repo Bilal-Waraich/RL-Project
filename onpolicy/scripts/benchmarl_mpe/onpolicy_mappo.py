@@ -5,11 +5,13 @@ identical hyperparameters. See train_benchmarl_comm.py for the full onpolicy -> 
 mapping table.
 """
 import argparse
+import itertools
 import os
 
 import torch
 from benchmarl.algorithms import MappoConfig
 from benchmarl.algorithms.mappo import Mappo
+from benchmarl.environments.pettingzoo.common import PettingZooClass
 from benchmarl.experiment import Callback, Experiment, ExperimentConfig
 from benchmarl.models import GruConfig, MlpConfig, SequenceModelConfig
 
@@ -37,6 +39,28 @@ class OnpolicyMappoConfig(MappoConfig):
         return OnpolicyMappo
 
 
+class PerEnvSeedPettingZoo(PettingZooClass):
+    """PettingZoo task whose envs each get their own seed, like onpolicy's
+    make_train_env (env.seed(seed + rank * 1000)).
+
+    BenchMARL builds the 128 training envs as SerialEnv(128, env_func), and env_func creates
+    every env with the *same* seed. MPE draws random numbers only at reset, so all 128 envs
+    then start every episode from the identical state, and each update learns from a single
+    task instead of 128 different ones. Here the n-th env created by a factory gets
+    seed + n * 1000.
+    """
+
+    def get_env_fun(self, num_envs, continuous_actions, seed, device):
+        base = super().get_env_fun
+        rank = itertools.count()
+
+        def make_env():
+            env_seed = None if seed is None else seed + next(rank) * 1000
+            return base(num_envs, continuous_actions, env_seed, device)()
+
+        return make_env
+
+
 class TruncationAsTermination(Callback):
     """onpolicy MPE sets done=True at episode_length and masks the bootstrap value
     (use_proper_time_limits=False). Mirror that: terminated := done."""
@@ -53,6 +77,7 @@ class TruncationAsTermination(Callback):
 def build(task, ppo_epoch, num_mini_batch, seed, max_frames, save_folder, loggers,
           device, parallel, share_policy, project_name):
     assert FRAMES_PER_BATCH % num_mini_batch == 0
+    task = PerEnvSeedPettingZoo(name=task.name, config=task.config)
     task.config["max_cycles"] = EPISODE_LENGTH
 
     algo = OnpolicyMappoConfig(**vars(MappoConfig.get_from_yaml()))
