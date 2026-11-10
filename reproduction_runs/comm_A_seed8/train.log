@@ -1,0 +1,384 @@
+Gym has been unmaintained since 2022 and does not support NumPy 2.0 amongst other critical functionality.
+Please upgrade to Gymnasium, the maintained drop-in replacement of Gym, or contact the authors of your software and request that they upgrade.
+Users of this version of Gym should be able to simply replace 'import gym' with 'import gymnasium as gym' in the vast majority of cases.
+See the migration guide at https://gymnasium.farama.org/introduction/migration_guide/ for additional information.
+u are choosing to use rmappo, we set use_recurrent_policy to be True
+choose to use cpu...
+share_observation_space:  [Box(-inf, inf, (14,), float32), Box(-inf, inf, (14,), float32)]
+observation_space:  [Box(-inf, inf, (3,), float32), Box(-inf, inf, (11,), float32)]
+action_space:  [Discrete(3), Discrete(5)]
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 0/625 episodes, total num timesteps 3200/2000000, FPS 2081.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 5/625 episodes, total num timesteps 19200/2000000, FPS 2051.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 10/625 episodes, total num timesteps 35200/2000000, FPS 2048.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 15/625 episodes, total num timesteps 51200/2000000, FPS 2038.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 20/625 episodes, total num timesteps 67200/2000000, FPS 2036.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 25/625 episodes, total num timesteps 83200/2000000, FPS 2036.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 30/625 episodes, total num timesteps 99200/2000000, FPS 2034.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 35/625 episodes, total num timesteps 115200/2000000, FPS 2036.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 40/625 episodes, total num timesteps 131200/2000000, FPS 2035.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 45/625 episodes, total num timesteps 147200/2000000, FPS 2034.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 50/625 episodes, total num timesteps 163200/2000000, FPS 2034.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 55/625 episodes, total num timesteps 179200/2000000, FPS 2034.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 60/625 episodes, total num timesteps 195200/2000000, FPS 2036.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 65/625 episodes, total num timesteps 211200/2000000, FPS 2038.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 70/625 episodes, total num timesteps 227200/2000000, FPS 2040.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 75/625 episodes, total num timesteps 243200/2000000, FPS 2042.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 80/625 episodes, total num timesteps 259200/2000000, FPS 2046.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 85/625 episodes, total num timesteps 275200/2000000, FPS 2048.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 90/625 episodes, total num timesteps 291200/2000000, FPS 2049.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 95/625 episodes, total num timesteps 307200/2000000, FPS 2050.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 100/625 episodes, total num timesteps 323200/2000000, FPS 2051.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 105/625 episodes, total num timesteps 339200/2000000, FPS 2053.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 110/625 episodes, total num timesteps 355200/2000000, FPS 2053.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 115/625 episodes, total num timesteps 371200/2000000, FPS 2054.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 120/625 episodes, total num timesteps 387200/2000000, FPS 2053.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 125/625 episodes, total num timesteps 403200/2000000, FPS 2054.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 130/625 episodes, total num timesteps 419200/2000000, FPS 2054.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 135/625 episodes, total num timesteps 435200/2000000, FPS 2054.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 140/625 episodes, total num timesteps 451200/2000000, FPS 2054.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 145/625 episodes, total num timesteps 467200/2000000, FPS 2054.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 150/625 episodes, total num timesteps 483200/2000000, FPS 2054.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 155/625 episodes, total num timesteps 499200/2000000, FPS 2055.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 160/625 episodes, total num timesteps 515200/2000000, FPS 2055.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 165/625 episodes, total num timesteps 531200/2000000, FPS 2056.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 170/625 episodes, total num timesteps 547200/2000000, FPS 2056.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 175/625 episodes, total num timesteps 563200/2000000, FPS 2056.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 180/625 episodes, total num timesteps 579200/2000000, FPS 2056.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 185/625 episodes, total num timesteps 595200/2000000, FPS 2056.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 190/625 episodes, total num timesteps 611200/2000000, FPS 2056.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 195/625 episodes, total num timesteps 627200/2000000, FPS 2057.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 200/625 episodes, total num timesteps 643200/2000000, FPS 2057.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 205/625 episodes, total num timesteps 659200/2000000, FPS 2057.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 210/625 episodes, total num timesteps 675200/2000000, FPS 2057.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 215/625 episodes, total num timesteps 691200/2000000, FPS 2057.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 220/625 episodes, total num timesteps 707200/2000000, FPS 2057.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 225/625 episodes, total num timesteps 723200/2000000, FPS 2057.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 230/625 episodes, total num timesteps 739200/2000000, FPS 2057.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 235/625 episodes, total num timesteps 755200/2000000, FPS 2056.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 240/625 episodes, total num timesteps 771200/2000000, FPS 2056.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 245/625 episodes, total num timesteps 787200/2000000, FPS 2056.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 250/625 episodes, total num timesteps 803200/2000000, FPS 2056.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 255/625 episodes, total num timesteps 819200/2000000, FPS 2056.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 260/625 episodes, total num timesteps 835200/2000000, FPS 2056.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 265/625 episodes, total num timesteps 851200/2000000, FPS 2056.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 270/625 episodes, total num timesteps 867200/2000000, FPS 2057.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 275/625 episodes, total num timesteps 883200/2000000, FPS 2056.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 280/625 episodes, total num timesteps 899200/2000000, FPS 2057.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 285/625 episodes, total num timesteps 915200/2000000, FPS 2057.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 290/625 episodes, total num timesteps 931200/2000000, FPS 2057.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 295/625 episodes, total num timesteps 947200/2000000, FPS 2057.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 300/625 episodes, total num timesteps 963200/2000000, FPS 2057.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 305/625 episodes, total num timesteps 979200/2000000, FPS 2057.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 310/625 episodes, total num timesteps 995200/2000000, FPS 2057.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 315/625 episodes, total num timesteps 1011200/2000000, FPS 2055.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 320/625 episodes, total num timesteps 1027200/2000000, FPS 2055.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 325/625 episodes, total num timesteps 1043200/2000000, FPS 2056.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 330/625 episodes, total num timesteps 1059200/2000000, FPS 2056.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 335/625 episodes, total num timesteps 1075200/2000000, FPS 2055.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 340/625 episodes, total num timesteps 1091200/2000000, FPS 2056.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 345/625 episodes, total num timesteps 1107200/2000000, FPS 2055.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 350/625 episodes, total num timesteps 1123200/2000000, FPS 2056.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 355/625 episodes, total num timesteps 1139200/2000000, FPS 2056.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 360/625 episodes, total num timesteps 1155200/2000000, FPS 2056.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 365/625 episodes, total num timesteps 1171200/2000000, FPS 2056.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 370/625 episodes, total num timesteps 1187200/2000000, FPS 2056.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 375/625 episodes, total num timesteps 1203200/2000000, FPS 2056.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 380/625 episodes, total num timesteps 1219200/2000000, FPS 2056.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 385/625 episodes, total num timesteps 1235200/2000000, FPS 2056.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 390/625 episodes, total num timesteps 1251200/2000000, FPS 2056.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 395/625 episodes, total num timesteps 1267200/2000000, FPS 2054.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 400/625 episodes, total num timesteps 1283200/2000000, FPS 2054.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 405/625 episodes, total num timesteps 1299200/2000000, FPS 2054.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 410/625 episodes, total num timesteps 1315200/2000000, FPS 2054.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 415/625 episodes, total num timesteps 1331200/2000000, FPS 2053.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 420/625 episodes, total num timesteps 1347200/2000000, FPS 2053.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 425/625 episodes, total num timesteps 1363200/2000000, FPS 2053.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 430/625 episodes, total num timesteps 1379200/2000000, FPS 2053.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 435/625 episodes, total num timesteps 1395200/2000000, FPS 2053.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 440/625 episodes, total num timesteps 1411200/2000000, FPS 2054.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 445/625 episodes, total num timesteps 1427200/2000000, FPS 2053.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 450/625 episodes, total num timesteps 1443200/2000000, FPS 2053.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 455/625 episodes, total num timesteps 1459200/2000000, FPS 2053.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 460/625 episodes, total num timesteps 1475200/2000000, FPS 2053.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 465/625 episodes, total num timesteps 1491200/2000000, FPS 2053.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 470/625 episodes, total num timesteps 1507200/2000000, FPS 2051.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 475/625 episodes, total num timesteps 1523200/2000000, FPS 2051.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 480/625 episodes, total num timesteps 1539200/2000000, FPS 2051.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 485/625 episodes, total num timesteps 1555200/2000000, FPS 2051.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 490/625 episodes, total num timesteps 1571200/2000000, FPS 2051.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 495/625 episodes, total num timesteps 1587200/2000000, FPS 2051.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 500/625 episodes, total num timesteps 1603200/2000000, FPS 2051.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 505/625 episodes, total num timesteps 1619200/2000000, FPS 2051.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 510/625 episodes, total num timesteps 1635200/2000000, FPS 2051.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 515/625 episodes, total num timesteps 1651200/2000000, FPS 2051.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 520/625 episodes, total num timesteps 1667200/2000000, FPS 2051.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 525/625 episodes, total num timesteps 1683200/2000000, FPS 2051.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 530/625 episodes, total num timesteps 1699200/2000000, FPS 2051.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 535/625 episodes, total num timesteps 1715200/2000000, FPS 2051.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 540/625 episodes, total num timesteps 1731200/2000000, FPS 2051.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 545/625 episodes, total num timesteps 1747200/2000000, FPS 2051.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 550/625 episodes, total num timesteps 1763200/2000000, FPS 2050.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 555/625 episodes, total num timesteps 1779200/2000000, FPS 2050.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 560/625 episodes, total num timesteps 1795200/2000000, FPS 2050.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 565/625 episodes, total num timesteps 1811200/2000000, FPS 2050.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 570/625 episodes, total num timesteps 1827200/2000000, FPS 2050.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 575/625 episodes, total num timesteps 1843200/2000000, FPS 2050.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 580/625 episodes, total num timesteps 1859200/2000000, FPS 2050.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 585/625 episodes, total num timesteps 1875200/2000000, FPS 2050.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 590/625 episodes, total num timesteps 1891200/2000000, FPS 2050.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 595/625 episodes, total num timesteps 1907200/2000000, FPS 2050.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 600/625 episodes, total num timesteps 1923200/2000000, FPS 2050.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 605/625 episodes, total num timesteps 1939200/2000000, FPS 2050.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 610/625 episodes, total num timesteps 1955200/2000000, FPS 2050.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 615/625 episodes, total num timesteps 1971200/2000000, FPS 2050.
+
+
+ Scenario simple_speaker_listener Algo rmappo Exp comm_A_seed8 updates 620/625 episodes, total num timesteps 1987200/2000000, FPS 2050.
+
