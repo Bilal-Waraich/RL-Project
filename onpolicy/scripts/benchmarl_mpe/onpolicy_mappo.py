@@ -186,9 +186,51 @@ class TruncationAsTermination(Callback):
 ACTIVATIONS = {"relu": torch.nn.ReLU, "tanh": torch.nn.Tanh}
 
 
+class LNLinear(torch.nn.Module):
+    """LayerNorm on the input, then Linear. Used as the MLP layer class it reproduces
+    onpolicy's input feature normalisation (use_feature_normalization) and, as the GRU's
+    output head, the LayerNorm onpolicy's RNNLayer applies after the GRU."""
+
+    def __init__(self, in_features, out_features, device=None, **kwargs):
+        super().__init__()
+        self.norm = torch.nn.LayerNorm(in_features, device=device)
+        self.linear = torch.nn.Linear(in_features, out_features, device=device, **kwargs)
+
+    def forward(self, x):
+        return self.linear(self.norm(x))
+
+
+def use_onpolicy_physics():
+    """Make PettingZoo's MPE integrate like onpolicy's MPE core: damp, add force, clip
+    speed, *then* move with the new velocity. PettingZoo moves first with the old velocity,
+    so every action takes effect one step later than in onpolicy. Patches the class, so
+    it applies to all envs in this process (SerialEnv; not ParallelEnv subprocesses)."""
+    import numpy as np
+    from pettingzoo.mpe._mpe_utils.core import World
+
+    def integrate_state(self, p_force):
+        for i, entity in enumerate(self.entities):
+            if not entity.movable:
+                continue
+            entity.state.p_vel = entity.state.p_vel * (1 - self.damping)
+            if p_force[i] is not None:
+                entity.state.p_vel += (p_force[i] / entity.mass) * self.dt
+            if entity.max_speed is not None:
+                speed = np.sqrt(np.square(entity.state.p_vel[0]) + np.square(entity.state.p_vel[1]))
+                if speed > entity.max_speed:
+                    entity.state.p_vel = entity.state.p_vel / speed * entity.max_speed
+            entity.state.p_pos += entity.state.p_vel * self.dt
+
+    World.integrate_state = integrate_state
+
+
 def build(task, ppo_epoch, num_mini_batch, seed, max_frames, save_folder, loggers,
-          device, parallel, share_policy, project_name, activation="relu", value_norm=True):
+          device, parallel, share_policy, project_name, activation="relu", value_norm=True,
+          onpolicy_net=False, onpolicy_physics=False):
     assert FRAMES_PER_BATCH % num_mini_batch == 0
+    if onpolicy_physics:
+        assert not parallel, "onpolicy_physics patches the class in this process only"
+        use_onpolicy_physics()
     task = PerEnvSeedPettingZoo(name=task.name, config=task.config)
     task.config["max_cycles"] = EPISODE_LENGTH
 
@@ -202,16 +244,17 @@ def build(task, ppo_epoch, num_mini_batch, seed, max_frames, save_folder, logger
     algo.minibatch_advantage = False
     algo.value_norm = value_norm
 
+    layer = LNLinear if onpolicy_net else torch.nn.Linear
     mlp = MlpConfig(
         num_cells=[HIDDEN],
-        layer_class=torch.nn.Linear,
+        layer_class=layer,
         activation_class=ACTIVATIONS[activation],
         norm_class=torch.nn.LayerNorm,
         norm_kwargs={"normalized_shape": HIDDEN},
     )
     gru = GruConfig(
         hidden_size=HIDDEN, n_layers=1, bias=True, dropout=0.0, compile=False,
-        mlp_num_cells=[], mlp_layer_class=torch.nn.Linear,
+        mlp_num_cells=[], mlp_layer_class=layer,
         mlp_activation_class=ACTIVATIONS[activation],
     )
     model = SequenceModelConfig(model_configs=[mlp, gru], intermediate_sizes=[HIDDEN])
@@ -270,6 +313,10 @@ def base_parser(default_out):
                         "tanh = onpolicy with --use_ReLU")
     p.add_argument("--no_value_norm", action="store_true",
                    help="disable ValueNorm (onpolicy --use_valuenorm off); on by default")
+    p.add_argument("--onpolicy_net", action="store_true",
+                   help="add onpolicy's input LayerNorm and post-GRU LayerNorm")
+    p.add_argument("--onpolicy_physics", action="store_true",
+                   help="use onpolicy's MPE integration order (no 1-step action delay)")
     p.add_argument("--device", type=str, default="cpu")
     p.add_argument("--parallel_collection", action="store_true",
                    help="step the 128 PettingZoo envs in subprocesses")
@@ -282,4 +329,4 @@ def run(task, args, share_policy, project_name):
     build(task, args.ppo_epoch, args.num_mini_batch, args.seed, args.num_env_steps,
           os.path.abspath(args.save_folder), args.loggers, args.device,
           args.parallel_collection, share_policy, project_name, args.activation,
-          not args.no_value_norm).run()
+          not args.no_value_norm, args.onpolicy_net, args.onpolicy_physics).run()
