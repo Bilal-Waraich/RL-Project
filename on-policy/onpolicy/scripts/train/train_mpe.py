@@ -58,6 +58,8 @@ def parse_args(args, parser):
     # simple_tag: num_agents must equal num_adversaries + num_good_agents
     parser.add_argument("--num_adversaries", type=int, default=3, help="simple_tag predators")
     parser.add_argument("--num_good_agents", type=int, default=1, help="simple_tag prey")
+    parser.add_argument("--snapshot_interval", type=int, default=0,
+                        help="keep a copy of all actors every N env steps (0 = off)")
 
     all_args = parser.parse_known_args(args)[0]
 

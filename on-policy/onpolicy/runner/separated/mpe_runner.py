@@ -78,6 +78,15 @@ class MPERunner(Runner):
             if (episode % self.save_interval == 0 or episode == episodes - 1):
                 self.save()
 
+            # keep actor snapshots (models/snapshots/<steps>/) for cross-play over training
+            snap = getattr(self.all_args, 'snapshot_interval', 0)
+            if snap > 0 and (total_num_steps // snap) > ((total_num_steps - self.episode_length * self.n_rollout_threads) // snap):
+                snap_dir = os.path.join(str(self.save_dir), 'snapshots', str(total_num_steps))
+                os.makedirs(snap_dir, exist_ok=True)
+                for agent_id in range(self.num_agents):
+                    torch.save(self.trainer[agent_id].policy.actor.state_dict(),
+                               os.path.join(snap_dir, 'actor_agent%i.pt' % agent_id))
+
             # log information
             if episode % self.log_interval == 0:
                 end = time.time()

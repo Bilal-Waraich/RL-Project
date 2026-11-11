@@ -22,8 +22,12 @@
 # NOTE: --use_ReLU is inverted in this repo: passing it selects nn.Tanh().
 # Run from this directory:  PYTHON_BIN=<python> sh train_mpe_tag_worker.sh
 #
-# Per-update curves land in ../results/tag_sweep/
-# tag_<VARIANT>_<CFG>_ep<EPOCHS>_mb<MB>_seed<SEED>.csv with per-agent returns,
+# STEPS=<env steps> (default 2000000). Other lengths use the prefix tag<N>M,
+# e.g. STEPS=10000000 -> ../results/tag10M_sweep/ and tag10M_ippo_... runs.
+# SNAPSHOT=<env steps> keeps a copy of all actors every N steps (default off).
+#
+# Per-update curves land in ../results/<prefix>_sweep/
+# <prefix>_<VARIANT>_<CFG>_ep<EPOCHS>_mb<MB>_seed<SEED>.csv with per-agent returns,
 # predator_return, prey_return and touches_per_episode. Final models stay in
 # ../results/MPE/simple_tag/rmappo/<exp>/run*/models/ (for cross-play).
 # A job whose curve already exists is skipped; remove its directory under
@@ -39,6 +43,14 @@ algo="rmappo"
 seed_max=${SEED_MAX:-3}
 configs=${CONFIGS:-"A B C D E"}
 variant=${VARIANT:-ippo}
+steps=${STEPS:-2000000}
+snapshot=${SNAPSHOT:-0}
+
+if [ "${steps}" = "2000000" ]; then
+    prefix="tag"
+else
+    prefix="tag$(( steps / 1000000 ))M"
+fi
 
 case "${variant}" in
     ippo)  critic_flag="--use_centralized_V" ;;
@@ -46,7 +58,7 @@ case "${variant}" in
     *) echo "unknown VARIANT ${variant}"; exit 1 ;;
 esac
 
-collect_dir="../results/tag_sweep"
+collect_dir="../results/${prefix}_sweep"
 claim_dir="${collect_dir}/.claims"
 mkdir -p "${claim_dir}"
 
@@ -65,7 +77,7 @@ do
             E) ppo_epoch=10; num_mini_batch=4 ;;
         esac
 
-        exp="tag_${variant}_${cfg}_ep${ppo_epoch}_mb${num_mini_batch}_seed${seed}"
+        exp="${prefix}_${variant}_${cfg}_ep${ppo_epoch}_mb${num_mini_batch}_seed${seed}"
         out_csv="${collect_dir}/${exp}.csv"
 
         # skip if done already, claim atomically otherwise
@@ -77,7 +89,7 @@ do
         CUDA_VISIBLE_DEVICES= MALLOC_ARENA_MAX=2 ${PYTHON_BIN} ../train/train_mpe.py --env_name ${env} --algorithm_name ${algo} --experiment_name ${exp} \
         --scenario_name ${scenario} --num_agents ${num_agents} --num_landmarks ${num_landmarks} \
         --num_adversaries ${num_adversaries} --num_good_agents ${num_good_agents} --seed ${seed} \
-        --n_training_threads 1 --n_rollout_threads 128 --num_mini_batch ${num_mini_batch} --episode_length 25 --num_env_steps 2000000 \
+        --n_training_threads 1 --n_rollout_threads 128 --num_mini_batch ${num_mini_batch} --episode_length 25 --num_env_steps ${steps} --snapshot_interval ${snapshot} \
         --ppo_epoch ${ppo_epoch} --use_ReLU --gain 0.01 --lr 7e-4 --critic_lr 7e-4 --use_wandb --share_policy ${critic_flag} \
         > "${claim_dir}/${exp}/train.log" 2>&1 || { echo "worker $$: ${exp} FAILED, see ${claim_dir}/${exp}/train.log"; continue; }
 

@@ -12,7 +12,8 @@ Writes <results>/tag_sweep/tag_<VARIANT>_sweep_merged.csv  (tidy: one row per ru
        <results>/tag_sweep/tag_<VARIANT>_sweep_epochs.png  (epochs sweep: 5/10/15 @ mb=1)
        <results>/tag_sweep/tag_<VARIANT>_sweep_minibatches.png (mini-batch sweep: 1/2/4 @ ep=10)
 
-Run from this directory:  python plot_tag_sweep.py [ippo|mappo]
+Run from this directory:  python plot_tag_sweep.py [ippo|mappo] [prefix]
+(prefix defaults to "tag"; e.g. "tag10M" for the STEPS=10000000 runs in ../results/tag10M_sweep)
 """
 import glob
 import os
@@ -25,8 +26,9 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
-collect_dir = "../results/tag_sweep"
 variant = sys.argv[1] if len(sys.argv) > 1 else "ippo"
+prefix = sys.argv[2] if len(sys.argv) > 2 else "tag"
+collect_dir = "../results/%s_sweep" % prefix
 
 CFG_LABELS = {
     "A": "epochs=5,  mb=1",
@@ -48,10 +50,10 @@ METRICS = [("touches_per_episode", "Touches per episode"),
 SMOOTH = 10        # rolling mean over PPO updates, for the plots only
 FINAL_FRAC = 0.1   # final value = mean of the last 10% of updates
 
-pattern = re.compile(r"tag_%s_([A-E])_ep(\d+)_mb(\d+)_seed(\d+)\.csv$" % variant)
+pattern = re.compile(r"%s_%s_([A-E])_ep(\d+)_mb(\d+)_seed(\d+)\.csv$" % (prefix, variant))
 
 frames = []
-for path in sorted(glob.glob(os.path.join(collect_dir, "tag_%s_*_seed*.csv" % variant))):
+for path in sorted(glob.glob(os.path.join(collect_dir, "%s_%s_*_seed*.csv" % (prefix, variant)))):
     m = pattern.search(path.replace(os.sep, "/"))
     if m is None:
         continue
@@ -68,7 +70,7 @@ if not frames:
 
 merged = pd.concat(frames, ignore_index=True)
 merged = merged.sort_values(["config", "seed", "total_num_steps"]).reset_index(drop=True)
-merged.to_csv(os.path.join(collect_dir, "tag_%s_sweep_merged.csv" % variant), index=False)
+merged.to_csv(os.path.join(collect_dir, "%s_%s_sweep_merged.csv" % (prefix, variant)), index=False)
 
 
 def final_values(run):
@@ -81,7 +83,7 @@ def final_values(run):
 
 
 final = merged.groupby(["config", "seed"]).apply(final_values).reset_index()
-final.to_csv(os.path.join(collect_dir, "tag_%s_sweep_final.csv" % variant), index=False)
+final.to_csv(os.path.join(collect_dir, "%s_%s_sweep_final.csv" % (prefix, variant)), index=False)
 
 smoothed = merged.copy()
 for name, _ in METRICS:
@@ -111,14 +113,15 @@ def plot_configs(cfgs, title, fname):
 
 name = variant.upper()
 plot_configs(sorted(merged["config"].unique()),
-             "simple_tag (%s, 3 predators vs 1 prey): PPO epochs / mini-batches" % name,
-             "tag_%s_sweep_curves.png" % variant)
+             "simple_tag (%s, 3 predators vs 1 prey%s): PPO epochs / mini-batches"
+             % (name, "" if prefix == "tag" else ", " + prefix[3:] + " steps"),
+             "%s_%s_sweep_curves.png" % (prefix, variant))
 plot_configs(EPOCH_SWEEP,
              "simple_tag (%s): PPO epochs {5, 10, 15} (mini-batches = 1)" % name,
-             "tag_%s_sweep_epochs.png" % variant)
+             "%s_%s_sweep_epochs.png" % (prefix, variant))
 plot_configs(MINIBATCH_SWEEP,
              "simple_tag (%s): mini-batches {1, 2, 4} (PPO epochs = 10)" % name,
-             "tag_%s_sweep_minibatches.png" % variant)
+             "%s_%s_sweep_minibatches.png" % (prefix, variant))
 
 print("runs per config:")
 print(merged.groupby("config")["seed"].nunique().to_string())
@@ -127,4 +130,5 @@ summary = final.groupby("config").agg(["mean", "std"])
 cols = [n for n, _ in METRICS] + ["touches_tail_std", "touches_peak"]
 for cfg, row in summary.iterrows():
     print("  %s  " % cfg + "  ".join("%s %.2f +/- %.2f" % (c, row[(c, "mean")], row[(c, "std")]) for c in cols))
-print("wrote tag_%s_sweep_merged.csv, tag_%s_sweep_final.csv and 3 figures in %s" % (variant, variant, collect_dir))
+print("wrote %s_%s_sweep_merged.csv, %s_%s_sweep_final.csv and 3 figures in %s"
+      % (prefix, variant, prefix, variant, collect_dir))
