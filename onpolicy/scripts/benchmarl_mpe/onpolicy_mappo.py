@@ -219,6 +219,11 @@ class OnpolicyMappo(Mappo):
     @torch.no_grad()
     def process_batch(self, group, batch):
         batch = super().process_batch(group, batch)   # GAE on full 25-step episodes
+        # onpolicy (r_mappo.train) normalises advantages once over the whole batch of each
+        # agent, before splitting it into mini-batches: (A - nanmean) / (nanstd + 1e-5).
+        # torchrl would normalise inside every mini-batch instead (differs for D, E).
+        adv = batch.get((group, "advantage"))
+        batch.set((group, "advantage"), (adv - adv.mean()) / (adv.std(correction=0) + 1e-5))
         if not self._chunking():
             return batch
         L = self.chunk_length
@@ -275,7 +280,7 @@ class OnpolicyMappo(Mappo):
             entropy_coeff=self.entropy_coef,
             critic_coeff=self.critic_coef,
             loss_critic_type=self.loss_critic_type,
-            normalize_advantage=True,
+            normalize_advantage=False,   # done per batch in process_batch, as onpolicy
             clip_value=float(self.clip_epsilon),
         )
         loss_module.set_keys(
