@@ -1,5 +1,62 @@
 # MAPPO
 
+## Reproduction with BenchMARL
+
+This repository reproduces the MPE MAPPO experiments of this codebase with
+[BenchMARL](https://github.com/facebookresearch/BenchMARL), using the hyperparameters and
+settings of `onpolicy/scripts/train_mpe_scripts/train_mpe_comm.sh` (rmappo with a GRU policy,
+128 parallel envs x 25-step episodes, 2M env steps, lr 7e-4, clip 0.2, entropy 0.01, GAE 0.95).
+It sweeps PPO epochs and mini-batches on two MPE scenarios, `simple_speaker_listener` (comm)
+and `simple_tag`:
+
+| Configuration | PPO epochs | Mini-batches |
+|---|---|---|
+| A | 5  | 1 |
+| B | 10 | 1 |
+| C | 15 | 1 |
+| D | 10 | 2 |
+| E | 10 | 4 |
+
+**Training logs:** the training logs and results of these runs are available at
+https://drive.switch.ch/index.php/s/rCWRbEaiNkmZzqP
+
+Code: `onpolicy/scripts/benchmarl_mpe/`. Install the dependencies (they are also listed in
+`requirements-pip.txt`) and run the sweep:
+
+```bash
+cd onpolicy/scripts/benchmarl_mpe
+python -m pip install -r requirements.txt
+SEEDS=1 JOBS=5 bash train_benchmarl_tag_comm_sweep.sh
+```
+
+Results are written to `onpolicy/scripts/results/MPE/<scenario>/benchmarl_rmappo/<config>/seed<N>/`
+(`train.log`, per-metric CSVs in `scalars/`, a marl-eval `.json` and the final checkpoint).
+
+**Matching the original implementation.** Out of the box, BenchMARL differs from onpolicy in
+ways that stop the comm task from learning to communicate (the speaker's policy collapses
+early and the return plateaus). `onpolicy_mappo.py` therefore adds, all on by default:
+
+- per-env seeds `seed + rank * 1000` (BenchMARL gave all 128 envs the same seed, so every batch
+  had a single start state);
+- onpolicy's ValueNorm, with the value clip and critic loss computed on normalised values;
+- onpolicy's MPE integration order (PettingZoo applies each action one step later);
+- onpolicy's network, layer for layer: LN(obs) → [Linear → act → LN] × 2 → GRU → LN → output;
+- onpolicy's orthogonal init (action layer gain 0.01, zero biases);
+- onpolicy's recurrent mini-batches: the GRU is trained on 10-step chunks (`data_chunk_length`)
+  that start from the hidden state the policy had during collection, `320 / num_mini_batch`
+  chunks per mini-batch.
+
+Only all of these together reproduce onpolicy's learning curve (config A, seed 1: −12.75 vs
+−12.26 for the original at 410k frames, on BenchMARL's scale). Each can be switched off
+(`--no_value_norm`, `--no-onpolicy_physics`, `--no-onpolicy_net`, `--no-onpolicy_init`,
+`--data_chunk_length 0`). Remaining difference: advantages are normalised per mini-batch instead
+of per batch (identical for 1 mini-batch).
+
+**Reward scale.** The onpolicy MPE env gives each agent the *sum* of both agents' rewards, so
+its logged comm returns are exactly 2× BenchMARL's for the same behaviour. Halve onpolicy's
+numbers (or double BenchMARL's) before comparing.
+
+
 ## New Update！！！We support SMAC V2 now～
 
 Chao Yu*, Akash Velu*, Eugene Vinitsky, Jiaxuan Gao, Yu Wang, Alexandre Bayen, and Yi Wu. 

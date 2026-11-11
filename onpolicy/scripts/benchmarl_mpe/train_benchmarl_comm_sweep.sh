@@ -24,7 +24,7 @@ LOGGERS=${LOGGERS:-"csv"}
 DEVICE=${DEVICE:-"cpu"}
 JOBS=${JOBS:-1}
 PYTHON=${PYTHON:-python}
-OUT=${OUT:-"../results/benchmarl_comm"}
+OUT=${OUT:-"../results/MPE/simple_speaker_listener/benchmarl_rmappo"}
 
 # Fail fast if the BenchMARL stack is missing from this python (see requirements.txt).
 if ! "${PYTHON}" -c "import benchmarl, torchrl, pygame; from pettingzoo.mpe import simple_speaker_listener_v4" >/dev/null 2>&1; then
