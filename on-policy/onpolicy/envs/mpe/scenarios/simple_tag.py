@@ -142,3 +142,7 @@ class Scenario(BaseScenario):
             if not other.adversary:
                 other_vel.append(other.state.p_vel)
         return np.concatenate([agent.state.p_vel] + [agent.state.p_pos] + entity_pos + other_pos + other_vel)
+
+    def info(self, agent, world):
+        # contacts of this predator with the prey in this step (MADDPG's "touches")
+        return {'collisions': self.benchmark_data(agent, world)}

@@ -55,6 +55,9 @@ def parse_args(args, parser):
     parser.add_argument("--num_landmarks", type=int, default=3)
     parser.add_argument('--num_agents', type=int,
                         default=2, help="number of players")
+    # simple_tag: num_agents must equal num_adversaries + num_good_agents
+    parser.add_argument("--num_adversaries", type=int, default=3, help="simple_tag predators")
+    parser.add_argument("--num_good_agents", type=int, default=1, help="simple_tag prey")
 
     all_args = parser.parse_known_args(args)[0]
 
@@ -90,6 +93,11 @@ def main(args):
         if all_args.cuda_deterministic:
             torch.backends.cudnn.benchmark = False
             torch.backends.cudnn.deterministic = True
+    elif os.environ.get("ONPOLICY_MPS") == "1" and torch.backends.mps.is_available():
+        # opt-in Apple GPU (only used when CUDA is unavailable)
+        print("choose to use mps...")
+        device = torch.device("mps")
+        torch.set_num_threads(all_args.n_training_threads)
     else:
         print("choose to use cpu...")
         device = torch.device("cpu")
