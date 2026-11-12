@@ -37,16 +37,30 @@ if ! "${PYTHON}" -c "import benchmarl, torchrl, pygame; from pettingzoo.mpe impo
   exit 1
 fi
 
+# Python output goes straight into train.log (no buffering), so nothing is lost on exit.
+export PYTHONUNBUFFERED=1
+MARKER="RUN COMPLETE"   # last line train_benchmarl_*.py prints after flushing all results to disk
+
+# A run counts as finished only if its train.log, synced to disk, ends with the marker.
+is_complete() { [ -s "$1/train.log" ] && tail -n 3 "$1/train.log" | grep -q "^${MARKER}"; }
+
 # Run one training job; report success/failure and show the log tail on failure.
 run_one() {
   local dir=$1 tag=$2; shift 2
   local start=$(date +%s)
   rm -f "${dir}/FAILED"
-  if "${PYTHON}" "$@" > "${dir}/train.log" 2>&1; then
+  "${PYTHON}" "$@" > "${dir}/train.log" 2>&1
+  local rc=$?
+  sync "${dir}/train.log" 2>/dev/null || sync     # make sure train.log itself is on disk
+  if [ ${rc} -eq 0 ] && is_complete "${dir}"; then
     echo "[OK]     ${tag} ($(( $(date +%s) - start ))s)"
   else
-    touch "${dir}/FAILED"
-    echo "[FAILED] ${tag} after $(( $(date +%s) - start ))s -- last lines of ${dir}/train.log:" >&2
+    touch "${dir}/FAILED"; sync "${dir}/FAILED" 2>/dev/null || sync
+    if [ ${rc} -eq 0 ]; then
+      echo "[INCOMPLETE] ${tag}: exited without '${MARKER}' in ${dir}/train.log" >&2
+    else
+      echo "[FAILED] ${tag} after $(( $(date +%s) - start ))s (exit ${rc}) -- last lines of ${dir}/train.log:" >&2
+    fi
     tail -n 15 "${dir}/train.log" | sed 's/^/    /' >&2
   fi
 }
@@ -66,10 +80,21 @@ for cfg in ${CONFIGS}; do
     while [ "$(jobs -rp | wc -l)" -ge "${JOBS}" ]; do wait -n; done
   done
 done
-wait
-n_failed=$(find "${OUT}" -name FAILED | wc -l)
-if [ "${n_failed}" -gt 0 ]; then
-  echo "done with ${n_failed} FAILED run(s); see the train.log next to each FAILED marker in ${OUT}" >&2
+wait            # every background run (and its own disk sync) has returned
+sync            # flush anything still cached for the whole results tree
+# Final check: every run of this sweep must have a complete train.log on disk.
+n_bad=0
+for cfg in ${CONFIGS}; do
+  for seed in ${SEEDS}; do
+    dir="${OUT}/${cfg}_ep${EPOCH[$cfg]}_mb${MB[$cfg]}/seed${seed}"
+    if ! is_complete "${dir}"; then
+      echo "NOT COMPLETE on disk: ${dir}/train.log" >&2
+      n_bad=$((n_bad + 1))
+    fi
+  done
+done
+if [ "${n_bad}" -gt 0 ]; then
+  echo "done with ${n_bad} incomplete/FAILED run(s); see the train.log in each listed folder" >&2
   exit 1
 fi
-echo "done. all runs OK, results in ${OUT}"
+echo "done. all runs complete and written to disk, results in ${OUT}"

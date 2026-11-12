@@ -7,6 +7,7 @@ mapping table.
 import argparse
 import itertools
 import os
+import sys
 from dataclasses import dataclass
 
 import torch
@@ -538,11 +539,41 @@ def base_parser(default_out):
     return p
 
 
+COMPLETE_MARKER = "RUN COMPLETE"
+
+
+def flush_to_disk(folder):
+    """Force every file the run wrote (CSV scalars, marl-eval json, checkpoints, logs) out of
+    the OS write cache onto the disk, so nothing is lost or late on network/cloud mounts."""
+    sys.stdout.flush()
+    sys.stderr.flush()
+    n = 0
+    for root, _, files in os.walk(folder):
+        for name in files:
+            try:
+                fd = os.open(os.path.join(root, name), os.O_RDONLY)
+                try:
+                    os.fsync(fd)
+                    n += 1
+                finally:
+                    os.close(fd)
+            except OSError:
+                pass
+    if hasattr(os, "sync"):
+        os.sync()
+    return n
+
+
 def run(task, args, share_policy, project_name):
     torch.set_num_threads(args.n_training_threads)
-    os.makedirs(args.save_folder, exist_ok=True)
-    build(task, args.ppo_epoch, args.num_mini_batch, args.seed, args.num_env_steps,
-          os.path.abspath(args.save_folder), args.loggers, args.device,
-          args.parallel_collection, share_policy, project_name, args.activation,
-          not args.no_value_norm, args.onpolicy_net, args.onpolicy_physics,
-          args.onpolicy_init, args.data_chunk_length).run()
+    save_folder = os.path.abspath(args.save_folder)
+    os.makedirs(save_folder, exist_ok=True)
+    experiment = build(task, args.ppo_epoch, args.num_mini_batch, args.seed, args.num_env_steps,
+                       save_folder, args.loggers, args.device,
+                       args.parallel_collection, share_policy, project_name, args.activation,
+                       not args.no_value_norm, args.onpolicy_net, args.onpolicy_physics,
+                       args.onpolicy_init, args.data_chunk_length)
+    experiment.run()          # also closes the loggers and writes the final checkpoint
+    n = flush_to_disk(save_folder)
+    # last line of train.log; the sweep scripts only count a run as finished if it is there
+    print(f"{COMPLETE_MARKER}: {n} result files flushed to disk in {save_folder}", flush=True)
