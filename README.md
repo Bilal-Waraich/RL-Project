@@ -29,6 +29,16 @@ python -m pip install -r requirements.txt
 SEEDS=1 JOBS=5 bash train_benchmarl_tag_comm_sweep.sh
 ```
 
+`simple_reference` has its own sweep, `train_benchmarl_reference_sweep.sh` (same configs A–E,
+3M steps, shared policy as in `train_mpe_reference.sh`). PettingZoo's reference task differs
+from onpolicy's in two more ways, both removed by `train_benchmarl_reference.py`: the reward is
+patched from −dist to onpolicy's −dist² with `local_ratio=0` (again exactly ½ of onpolicy's
+shared reward), and the 50 joint move×say actions use onpolicy's two-headed MultiDiscrete
+policy (per-head PPO ratios summed, mean-over-heads entropy).
+
+Each run needs about 1.1 GB of RAM and one CPU core; `JOBS=N` runs N at a time. Rerunning a
+sweep skips runs that are already complete.
+
 Results are written to `onpolicy/scripts/results/MPE/<scenario>/benchmarl_rmappo/<config>/seed<N>/`
 (`train.log`, per-metric CSVs in `scalars/`, a marl-eval `.json` and the final checkpoint).
 
