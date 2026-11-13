@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MPE Game Viewer</title>
+<style>
+:root {
+  --bg: #f4f3f0; --surface: #fcfcfb; --surface-2: #f0efec; --border: #dddcd7;
+  --text: #0b0b0b; --text-2: #52514e; --muted: #8a8984; --accent: #2a78d6; --accent-ink: #ffffff;
+  --grid: #e8e7e3; --axis: #c9c8c2; --spawn: #b9b8b1; --danger: #d03b3b; --good: #0ca30c;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111110; --surface: #1a1a19; --surface-2: #232321; --border: #383835;
+    --text: #f0efec; --text-2: #c3c2b7; --muted: #8f8e86; --accent: #3987e5; --accent-ink: #ffffff;
+    --grid: #262624; --axis: #3d3d3a; --spawn: #55554f; --danger: #e66767; --good: #2fbf2f;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif; }
+header { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding: 14px 20px;
+  border-bottom: 1px solid var(--border); background: var(--surface); }
+header h1 { font-size: 16px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+.tabs { display: flex; gap: 4px; background: var(--surface-2); padding: 3px; border-radius: 9px; flex-wrap: wrap; }
+.tabs button { border: 0; background: transparent; color: var(--text-2); padding: 6px 12px; border-radius: 7px;
+  font: inherit; cursor: pointer; }
+.tabs button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.12); font-weight: 600; }
+main { display: grid; grid-template-columns: 340px minmax(0, 1fr) 280px; gap: 16px; padding: 16px 20px; align-items: start; }
+@media (max-width: 1180px) { main { grid-template-columns: 320px minmax(0, 1fr); } #side { grid-column: 1 / -1; } }
+@media (max-width: 760px) { main { grid-template-columns: 1fr; padding: 12px 16px; } }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+.card + .card { margin-top: 12px; }
+.card h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-2); margin: 0 0 10px; font-weight: 650; }
+.blurb { color: var(--text-2); margin: 0; font-size: 13px; }
+label.row { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 8px; margin: 6px 0; color: var(--text-2); font-size: 13px; }
+select, input[type=number], input[type=text] { width: 100%; font: inherit; color: var(--text); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 7px; padding: 5px 7px; }
+select:focus, input:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.role { border-top: 1px solid var(--border); padding-top: 8px; margin-top: 8px; }
+.role:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
+.role .name { font-weight: 600; font-size: 13px; margin-bottom: 2px; }
+.hint { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
+table.ents { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.ents td { padding: 3px 2px; }
+table.ents td:first-child { white-space: nowrap; padding-right: 6px; }
+table.ents input { padding: 4px 5px; font-variant-numeric: tabular-nums; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+button.b { font: inherit; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  padding: 6px 11px; border-radius: 8px; cursor: pointer; }
+button.b:hover { background: var(--surface-2); }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+button.primary:hover { filter: brightness(1.07); background: var(--accent); }
+.seg { display: inline-flex; background: var(--surface-2); border-radius: 8px; padding: 2px; }
+.seg button { border: 0; background: transparent; font: inherit; padding: 4px 10px; border-radius: 6px; cursor: pointer; color: var(--text-2); }
+.seg button.on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+#stage { position: relative; }
+#boardWrap { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+canvas { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; touch-action: none; border-radius: 6px; }
+.transport { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.transport .stepno { font-variant-numeric: tabular-nums; color: var(--text-2); min-width: 92px; }
+.transport input[type=range] { flex: 1; min-width: 140px; accent-color: var(--accent); }
+.status { min-height: 20px; color: var(--text-2); font-size: 13px; margin-top: 6px; }
+.status.err { color: var(--danger); }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 13px; }
+.kv .v { font-variant-numeric: tabular-nums; text-align: right; font-weight: 600; }
+.kv .k { color: var(--text-2); }
+.agentline { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: 13px; padding: 4px 0; border-top: 1px solid var(--border); }
+.agentline:first-child { border-top: 0; }
+.chip { display: inline-block; min-width: 22px; text-align: center; border-radius: 6px; padding: 1px 6px; font-weight: 650;
+  background: var(--surface-2); font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--text-2); margin-top: 8px; }
+.warn { color: var(--s2); }
+</style>
+</head>
+<body>
+<header>
+  <h1>MPE game viewer</h1>
+  <div class="tabs" id="tabs" role="tablist"></div>
+</header>
+<main>
+  <section id="left">
+    <div class="card"><h2 id="gameTitle">Game</h2><p class="blurb" id="blurb"></p></div>
+    <div class="card"><h2>Models</h2><div id="roles"></div>
+      <label class="row" style="margin-top:10px"><span>Actions</span>
+        <span class="seg" id="detSeg"><button data-v="1" class="on">Greedy</button><button data-v="0">Sampled</button></span></label>
+      <label class="row" id="seedRow"><span>Sample seed</span><input type="number" id="sampleSeed" value="0" min="0" step="1"></label>
+      <label class="row"><span>Steps</span><input type="number" id="steps" value="25" min="1" max="200" step="1"></label>
+      <p class="hint" id="stepsHint"></p>
+    </div>
+    <div class="card"><h2>Start state</h2>
+      <table class="ents" id="ents"></table>
+      <div id="goals"></div>
+      <div class="btns"><button class="b" id="randomBtn">Random start</button></div>
+      <p class="hint">Drag agents and landmarks on the board, or type coordinates. The dashed square (±1) is where the game normally places agents.</p>
+    </div>
+  </section>
+
+  <section id="stage">
+    <div id="boardWrap">
+      <canvas id="board" width="800" height="800" aria-label="Game board"></canvas>
+      <div class="transport">
+        <button class="b" id="firstBtn" title="Back to start">⏮</button>
+        <button class="b" id="prevBtn" title="Previous step">◀</button>
+        <button class="b primary" id="playBtn" style="min-width:84px">▶ Play</button>
+        <button class="b" id="nextBtn" title="Next step">▶|</button>
+        <input type="range" id="scrub" min="0" max="25" value="0" aria-label="Step">
+        <span class="stepno" id="stepno">Step 0 / 25</span>
+        <select id="speed" style="width:auto" aria-label="Speed">
+          <option value="2000">2 s / step</option><option value="1000" selected>1 s / step</option>
+          <option value="500">0.5 s / step</option><option value="200">0.2 s / step</option></select>
+        <label style="font-size:13px;color:var(--text-2)"><input type="checkbox" id="trails" checked> trails</label>
+      </div>
+      <div class="status" id="status"></div>
+    </div>
+  </section>
+
+  <section id="side">
+    <div class="card"><h2>Score</h2><div class="kv" id="score"></div></div>
+    <div class="card"><h2>This step</h2><div id="agentsNow"></div></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("mpeviewer:" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("mpeviewer:" + k, JSON.stringify(v)); } catch (e) {} },
+};
+
+let CATALOG = [], G = null;          // all games, current game
+let setup = null, style = null;      // start state and drawing style
+let traj = null, frame = 0, playing = false, timer = null, anim = null;
+let selections = {};                 // role -> {family, config, seed, checkpoint}
+let deterministic = true;
+
+// ---------------------------------------------------------------- api
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body) } : {});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+function status(msg, err) { const s = $("status"); s.textContent = msg || ""; s.className = "status" + (err ? " err" : ""); }
+
+// ---------------------------------------------------------------- game selection
+function buildTabs() {
+  $("tabs").innerHTML = "";
+  for (const g of CATALOG) {
+    const b = document.createElement("button");
+    b.textContent = g.title; b.setAttribute("role", "tab");
+    b.onclick = () => selectGame(g.key);
+    b.dataset.key = g.key;
+    $("tabs").appendChild(b);
+  }
+}
+
+async function selectGame(key) {
+  stop();
+  setup = null; style = null; traj = null;   // nothing from the previous game is drawn meanwhile
+  G = CATALOG.find(g => g.key === key);
+  store.set("game", key);
+  for (const b of $("tabs").children) b.classList.toggle("on", b.dataset.key === key);
+  $("gameTitle").textContent = G.title;
+  $("blurb").textContent = G.blurb;
+  selections = store.get("sel:" + key, {});
+  buildRoles();
+  const saved = store.get("setup:" + key, null);
+  if (validSetup(saved)) {
+    setup = saved; await refreshStyle();
+  } else {
+    await randomStart(1);
+  }
+}
+
+function validSetup(s) {   // a stored start state must fit the current game exactly
+  const pair = p => Array.isArray(p) && p.length === 2 && p.every(v => typeof v === "number" && isFinite(v));
+  if (!s || !Array.isArray(s.agents) || !Array.isArray(s.landmarks)) return false;
+  if (s.agents.length !== G.agents.length || s.landmarks.length !== G.landmarks.length) return false;
+  if (!s.agents.every(pair) || !s.landmarks.every(pair)) return false;
+  if (!s.goals || typeof s.goals !== "object") return false;
+  return G.goals.every(g => Number.isInteger(s.goals[g.key]) && s.goals[g.key] >= 0 && s.goals[g.key] < G.landmarks.length);
+}
+
+// ---------------------------------------------------------------- model pickers
+function familiesOf() {   // complete sweeps first, then partial / extra runs
+  const fams = [...new Set(G.runs.map(r => r.family))];
+  const rank = f => (/sweep/i.test(f) ? 0 : 1);
+  return fams.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+}
+
+function buildRoles() {
+  const box = $("roles"); box.innerHTML = "";
+  if (!G.runs.length) { box.innerHTML = '<p class="hint warn">No trained models found for this game; agents act randomly.</p>'; }
+  const fams = familiesOf();
+  for (const role of G.roles) {
+    const sel = selections[role.key] = Object.assign({ family: fams[0], config: "B", seed: 1, checkpoint: "final" }, selections[role.key] || {});
+    if (!fams.includes(sel.family)) sel.family = fams[0];
+    const div = document.createElement("div"); div.className = "role";
+    div.innerHTML = `<div class="name">${role.label}</div>`;
+    const mk = (label, el) => { const l = document.createElement("label"); l.className = "row";
+      l.innerHTML = `<span>${label}</span>`; l.appendChild(el); div.appendChild(l); return l; };
+    const famSel = document.createElement("select"), cfgSel = document.createElement("select"),
+          seedSel = document.createElement("select"), cpSel = document.createElement("select");
+    const famRow = mk("Training run", famSel), cfgRow = mk("Config", cfgSel), seedRow = mk("Seed", seedSel), cpRow = mk("Checkpoint", cpSel);
+    const note = document.createElement("p"); note.className = "hint"; div.appendChild(note);
+    fams.forEach(f => famSel.add(new Option(f, f)));
+    famRow.style.display = fams.length > 1 ? "" : "none";
+
+    const refresh = () => {
+      const runs = G.runs.filter(r => r.family === sel.family);
+      const cfgs = [...new Set(runs.map(r => r.config))].sort();
+      cfgSel.innerHTML = "";
+      cfgs.forEach(c => cfgSel.add(new Option(G.config_labels[c] || c, c)));
+      cfgSel.add(new Option("Random actions (untrained)", "random"));
+      if (sel.config !== "random" && !cfgs.includes(sel.config)) sel.config = cfgs.includes("B") ? "B" : (cfgs[0] || "random");
+      cfgSel.value = sel.config;
+      const isRandom = sel.config === "random";
+      seedRow.style.display = cpRow.style.display = isRandom ? "none" : "";
+      famSel.value = sel.family;
+      const seeds = runs.filter(r => r.config === sel.config).map(r => r.seed).sort((a, b) => a - b);
+      seedSel.innerHTML = ""; seeds.forEach(s => seedSel.add(new Option("seed " + s, s)));
+      if (!seeds.includes(+sel.seed)) sel.seed = seeds[0];
+      seedSel.value = sel.seed;
+      const run = currentRun(sel);
+      cpSel.innerHTML = "";
+      (run ? run.checkpoints : []).forEach(c => cpSel.add(new Option(c.label, c.id)));
+      if (!run || !run.checkpoints.some(c => c.id === sel.checkpoint)) sel.checkpoint = "final";
+      cpSel.value = sel.checkpoint;
+      cpRow.style.display = (!isRandom && run && run.checkpoints.length > 1) ? "" : "none";
+      note.textContent = run && run.final_return !== undefined ? `training final return ${run.final_return}` : "";
+      store.set("sel:" + G.key, selections);
+      invalidate();
+    };
+    famSel.onchange = () => { sel.family = famSel.value; refresh(); };
+    cfgSel.onchange = () => { sel.config = cfgSel.value; refresh(); };
+    seedSel.onchange = () => { sel.seed = +seedSel.value; refresh(); };
+    cpSel.onchange = () => { sel.checkpoint = cpSel.value; refresh(); };
+    refresh();
+    box.appendChild(div);
+  }
+}
+function currentRun(sel) {
+  return G.runs.find(r => r.family === sel.family && r.config === sel.config && r.seed === +sel.seed);
+}
+function policiesPayload() {
+  const out = {};
+  for (const role of G.roles) {
+    const sel = selections[role.key], run = sel && sel.config !== "random" ? currentRun(sel) : null;
+    out[role.key] = run ? { run: run.id, checkpoint: sel.checkpoint } : { run: "random" };
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- start state
+async function randomStart(seed) {
+  const s = seed !== undefined ? seed : Math.floor(Math.random() * 1e6);
+  const game = G.key;
+  try {
+    const r = await api("/api/random_setup", { game, seed: s });
+    if (G.key !== game) return;              // user switched game meanwhile
+    setup = r.setup; style = r.style;
+    afterSetupChange(false);
+  } catch (e) { status(e.message, true); }
+}
+async function refreshStyle() {
+  try { style = await api("/api/style", { game: G.key, setup }); } catch (e) { status(e.message, true); }
+  afterSetupChange(false);
+}
+function afterSetupChange(rebuildOnlyValues) {
+  store.set("setup:" + G.key, setup);
+  invalidate();
+  if (!rebuildOnlyValues) buildEntityTable(); else syncEntityInputs();
+  buildGoals();
+  draw();
+}
+function entityColor(kind, i) {
+  if (G.key === "spread" && kind === "agents") return css(["--s1", "--s2", "--s3"][i % 3]);
+  if (G.key === "spread" && kind === "landmarks") return css("--text-2");
+  return style ? style[kind][i].color : "#888";
+}
+function buildEntityTable() {
+  const t = $("ents"); t.innerHTML = "<tr><td></td><td style='color:var(--muted);font-size:12px'>x</td><td style='color:var(--muted);font-size:12px'>y</td></tr>";
+  const add = (kind, names) => names.forEach((name, i) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td><span class="dot" style="background:${entityColor(kind, i)}"></span>${name}</td>`;
+    for (const d of [0, 1]) {
+      const td = document.createElement("td"), inp = document.createElement("input");
+      inp.type = "number"; inp.step = "0.05"; inp.dataset.kind = kind; inp.dataset.i = i; inp.dataset.d = d;
+      inp.value = setup[kind][i][d].toFixed(2);
+      inp.onchange = () => {
+        const v = parseFloat(inp.value);
+        if (!isNaN(v)) { setup[kind][i][d] = Math.round(Math.max(-3, Math.min(3, v)) * 100) / 100; afterSetupChange(true); }
+        inp.value = setup[kind][i][d].toFixed(2);   // show the clamped value (or restore it if invalid)
+      };
+      td.appendChild(inp); tr.appendChild(td);
+    }
+    t.appendChild(tr);
+  });
+  add("agents", G.agents); add("landmarks", G.landmarks);
+}
+function syncEntityInputs() {
+  for (const inp of $("ents").querySelectorAll("input"))
+    if (document.activeElement !== inp) inp.value = setup[inp.dataset.kind][+inp.dataset.i][+inp.dataset.d].toFixed(2);
+}
+function buildGoals() {
+  const box = $("goals"); box.innerHTML = "";
+  for (const goal of G.goals) {
+    const l = document.createElement("label"); l.className = "row"; l.innerHTML = `<span>${goal.label}</span>`;
+    const s = document.createElement("select");
+    G.landmarks.forEach((n, i) => s.add(new Option(n, i)));
+    s.value = setup.goals[goal.key];
+    s.onchange = async () => { setup.goals[goal.key] = +s.value; stop(); frame = 0; await refreshStyle(); };
+    l.appendChild(s); box.appendChild(l);
+  }
+}
+
+// ---------------------------------------------------------------- playback
+let version = 0, pending = null;     // bumps on every change; stale rollout responses are dropped
+function invalidate() {
+  stop();
+  version++; pending = null;
+  status("");                                // drop "Running…" / old errors for the changed settings
+  traj = null; frame = 0;
+  updateTransport(); renderSide(); draw();
+}
+function currentFrameCount() { return traj ? traj.frames.length - 1 : +$("steps").value || 25; }
+
+async function ensureTrajectory() {
+  if (traj) return true;
+  const v = version;
+  if (!pending) {
+    status("Running the episode…");
+    pending = api("/api/rollout", { game: G.key, policies: policiesPayload(), setup: JSON.parse(JSON.stringify(setup)),
+      steps: +$("steps").value || 25, deterministic, seed: +$("sampleSeed").value || 0 });
+  }
+  const req = pending;
+  try {
+    const r = await req;
+    if (v !== version) return false;          // settings changed while it ran
+    pending = null;
+    traj = r; style = traj.style;
+    status("");
+    computeView();
+    return true;
+  } catch (e) { if (v === version) { pending = null; status(e.message, true); } return false; }
+}
+let starting = false;
+async function play() {
+  if (playing || starting) return stop();
+  starting = true;
+  const ok = await ensureTrajectory();
+  if (!starting) return;                     // paused / changed while the episode was computed
+  starting = false;
+  if (!ok) return;
+  if (frame >= traj.frames.length - 1) frame = 0;
+  playing = true; $("playBtn").textContent = "⏸ Pause";
+  const tick = () => {
+    if (!playing || !traj) return stop();
+    if (frame >= traj.frames.length - 1) return stop();
+    goTo(frame + 1, true);
+    timer = setTimeout(tick, +$("speed").value);
+  };
+  timer = setTimeout(tick, Math.min(300, +$("speed").value));
+}
+function stop() {
+  playing = false; starting = false; clearTimeout(timer); $("playBtn").textContent = "▶ Play";
+}
+function goTo(f, animate) {
+  const max = traj ? traj.frames.length - 1 : 0;
+  const from = frame;
+  frame = Math.max(0, Math.min(max, f));
+  updateTransport(); renderSide();
+  if (animate && traj && frame === from + 1) {
+    const dur = Math.min(450, +$("speed").value * 0.6), t0 = performance.now();
+    cancelAnimationFrame(anim);
+    const stepAnim = now => { const a = Math.min(1, (now - t0) / dur); draw(from, frame, easeInOut(a));
+      if (a < 1) anim = requestAnimationFrame(stepAnim); };
+    anim = requestAnimationFrame(stepAnim);
+  } else { cancelAnimationFrame(anim); draw(); }
+}
+function luminance(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim()); if (!m) return 0;
+  const [r, g, b] = [0, 2, 4].map(k => parseInt(m[1].slice(k, k + 2), 16) / 255)
+    .map(c => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+const easeInOut = a => a < .5 ? 2 * a * a : 1 - Math.pow(-2 * a + 2, 2) / 2;
+function updateTransport() {
+  const n = currentFrameCount();
+  $("scrub").max = n; $("scrub").value = frame; $("scrub").disabled = !traj;
+  $("stepno").textContent = `Step ${frame} / ${n}`;
+  const trained = 25, steps = +$("steps").value || 25;
+  $("stepsHint").textContent = steps > trained ? `The models were trained on ${trained}-step episodes; later steps are out of distribution.` : "";
+  $("seedRow").style.display = deterministic ? "none" : "";
+}
+
+// ---------------------------------------------------------------- side panel
+function cumulative(upTo) {
+  const n = G.agents.length, sum = new Array(n).fill(0); let touches = 0;
+  for (let t = 1; t <= upTo; t++) { traj.frames[t].rewards.forEach((r, i) => sum[i] += r); touches += traj.frames[t].touches; }
+  return { sum, touches };
+}
+function renderSide() {
+  const score = $("score"), now = $("agentsNow");
+  if (!traj) {
+    score.innerHTML = `<span class="k">Press play to run an episode.</span><span></span>`;
+    now.innerHTML = ""; return;
+  }
+  const { sum, touches } = cumulative(frame), f = traj.frames[frame];
+  const fmt = v => (v >= 0 ? "" : "−") + Math.abs(v).toFixed(2);
+  let rows = [];
+  if (G.key === "tag") {
+    rows.push(["Touches so far", touches], ["Predator return", fmt(sum[0])], ["Prey return", fmt(sum[3])],
+              ["Touches this step", f.touches]);
+  } else {
+    rows.push(["Team return so far", fmt(sum[0])], ["Reward this step", fmt(f.rewards[0])]);
+    if (G.key === "spread") rows.push(["Training avg (final)", currentRun(selections.team)?.final_return ?? "–"]);
+  }
+  score.innerHTML = rows.map(([k, v]) => `<span class="k">${k}</span><span class="v">${v}</span>`).join("");
+  now.innerHTML = G.agents.map((name, i) => {
+    const a = f.actions[i] || {}, parts = [];
+    if (a.move !== undefined) parts.push(`moves <b>${a.move}</b>`);
+    if (a.say !== undefined) parts.push(`says <span class="chip">${a.say}</span>`);
+    if (!parts.length) parts.push(frame === 0 ? "start" : "–");
+    return `<div class="agentline"><span><span class="dot" style="background:${entityColor("agents", i)}"></span>${name}</span><span>${parts.join(" · ")}</span></div>`;
+  }).join("");
+}
+
+// ---------------------------------------------------------------- drawing
+const canvas = $("board"), ctx = canvas.getContext("2d");
+let VIEW = 1.5;
+function computeView() {
+  let m = 1.35;
+  const pts = [...setup.agents, ...setup.landmarks];
+  if (traj) traj.frames.forEach(f => pts.push(...f.agents));
+  pts.forEach(p => m = Math.max(m, Math.abs(p[0]) + 0.25, Math.abs(p[1]) + 0.25));
+  VIEW = Math.min(4, m);
+}
+function resizeCanvas() {
+  const w = canvas.clientWidth, dpr = window.devicePixelRatio || 1;
+  if (canvas.width !== Math.round(w * dpr)) { canvas.width = canvas.height = Math.round(w * dpr); }
+  draw();
+}
+const W2P = (x, y) => { const s = canvas.width / (2 * VIEW); return [(x + VIEW) * s, (VIEW - y) * s]; };
+const P2W = (px, py) => { const s = canvas.width / (2 * VIEW); return [px / s - VIEW, VIEW - py / s]; };
+const R2P = r => r * canvas.width / (2 * VIEW);
+
+function agentPositions(fa, fb, a) {
+  if (!traj) return setup.agents;
+  const A = traj.frames[fa].agents;
+  if (fb === undefined) return A;
+  const B = traj.frames[fb].agents;
+  return A.map((p, i) => [p[0] + (B[i][0] - p[0]) * a, p[1] + (B[i][1] - p[1]) * a]);
+}
+function draw(fa, fb, a) {
+  if (!setup || !G) return;
+  if (fa === undefined) fa = frame;
+  if (!traj && !drag) computeView();
+  const W = canvas.width, dpr = window.devicePixelRatio || 1;
+  ctx.fillStyle = css("--surface"); ctx.fillRect(0, 0, W, W);
+  // grid
+  ctx.lineWidth = 1 * dpr; ctx.strokeStyle = css("--grid");
+  for (let g = -Math.floor(VIEW * 2) / 2; g <= VIEW; g += 0.5) {
+    const [x] = W2P(g, 0), [, y] = W2P(0, g);
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, W); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+  ctx.strokeStyle = css("--axis");
+  let [ox, oy] = W2P(0, 0);
+  ctx.beginPath(); ctx.moveTo(ox, 0); ctx.lineTo(ox, W); ctx.moveTo(0, oy); ctx.lineTo(W, oy); ctx.stroke();
+  // spawn square
+  ctx.setLineDash([6 * dpr, 6 * dpr]); ctx.strokeStyle = css("--spawn");
+  const [sx, sy] = W2P(-1, 1), [ex, ey] = W2P(1, -1);
+  ctx.strokeRect(sx, sy, ex - sx, ey - sy); ctx.setLineDash([]);
+  ctx.fillStyle = css("--muted"); ctx.font = `${11 * dpr}px -apple-system, sans-serif`;
+  ctx.fillText("−1", sx + 3 * dpr, oy - 4 * dpr); ctx.fillText("1", ex - 10 * dpr, oy - 4 * dpr);
+
+  const landmarks = setup.landmarks;
+  // landmarks
+  landmarks.forEach((p, i) => {
+    const st = style ? style.landmarks[i] : { size: 0.05, color: "#888" };
+    const [x, y] = W2P(p[0], p[1]);
+    const r = Math.max(R2P(st.size), 5 * dpr);
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI);
+    if (G.key === "spread") {
+      ctx.strokeStyle = css("--text-2"); ctx.lineWidth = 2 * dpr; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, 2.5 * dpr, 0, 2 * Math.PI); ctx.fillStyle = css("--text-2"); ctx.fill();
+    } else { ctx.fillStyle = st.color; ctx.globalAlpha = G.key === "tag" ? 0.55 : 0.9; ctx.fill(); ctx.globalAlpha = 1; }
+    // highlight targets
+    const isTarget = (G.key === "comm" && setup.goals.target === i) ||
+                     (G.key === "reference" && (setup.goals.target0 === i || setup.goals.target1 === i));
+    if (isTarget) { ctx.beginPath(); ctx.arc(x, y, r + 5 * dpr, 0, 2 * Math.PI); ctx.setLineDash([3 * dpr, 3 * dpr]);
+      ctx.strokeStyle = css("--text-2"); ctx.lineWidth = 1.5 * dpr; ctx.stroke(); ctx.setLineDash([]); }
+  });
+  // trails
+  if (traj && $("trails").checked) {
+    traj.frames[0].agents.forEach((_, i) => {
+      if (style && !style.agents[i].movable) return;
+      ctx.beginPath();
+      const upto = fb !== undefined ? fb : fa;
+      for (let t = 0; t <= upto; t++) {
+        let p = traj.frames[t].agents[i];
+        if (fb !== undefined && t === fb) p = agentPositions(fa, fb, a)[i];
+        const [x, y] = W2P(p[0], p[1]); t ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.strokeStyle = entityColor("agents", i); ctx.globalAlpha = 0.45; ctx.lineWidth = 2 * dpr; ctx.stroke(); ctx.globalAlpha = 1;
+    });
+  }
+  // agents
+  const pos = agentPositions(fa, fb, a);
+  const touchedNow = traj && G.key === "tag" && traj.frames[fb !== undefined ? fb : fa].touches > 0;
+  pos.forEach((p, i) => {
+    const st = style ? style.agents[i] : { size: 0.05, movable: true };
+    const [x, y] = W2P(p[0], p[1]); const r = Math.max(R2P(st.size), 7 * dpr);
+    ctx.beginPath();
+    if (!st.movable) ctx.rect(x - r, y - r, 2 * r, 2 * r); else ctx.arc(x, y, r, 0, 2 * Math.PI);
+    ctx.fillStyle = entityColor("agents", i); ctx.fill();
+    ctx.lineWidth = 2 * dpr; ctx.strokeStyle = css("--surface"); ctx.stroke();
+    if (touchedNow && i === 3) { ctx.beginPath(); ctx.arc(x, y, r + 7 * dpr, 0, 2 * Math.PI);
+      ctx.strokeStyle = css("--danger"); ctx.lineWidth = 3 * dpr; ctx.stroke(); }
+    // label: dark ink on light fills (e.g. the comm listener), white otherwise
+    ctx.fillStyle = luminance(entityColor("agents", i)) > 0.5 ? "#111" : "#fff"; ctx.font = `600 ${Math.max(10, Math.min(14, r / dpr)) * dpr}px -apple-system, sans-serif`;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const lab = G.key === "comm" ? (i === 0 ? "S" : "L") : G.key === "tag" ? (i === 3 ? "P" : String(i + 1)) : String(i + 1);
+    ctx.fillText(lab, x, y + 0.5 * dpr); ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
+  });
+  // keep small landmarks (targets) visible on top of agents that cover them
+  if (G.key !== "tag") landmarks.forEach((p, i) => {
+    const [x, y] = W2P(p[0], p[1]);
+    const r = Math.max(R2P(style ? style.landmarks[i].size : 0.05), 5 * dpr);
+    const ink = G.key === "spread" ? "rgba(255,255,255,0.9)" : (style ? style.landmarks[i].color : "#888");
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI);
+    ctx.strokeStyle = "rgba(255,255,255,0.95)"; ctx.lineWidth = 3 * dpr; ctx.stroke();
+    ctx.strokeStyle = ink; ctx.lineWidth = 1.5 * dpr; ctx.stroke();
+    if (G.key === "spread") { ctx.beginPath(); ctx.arc(x, y, 2 * dpr, 0, 2 * Math.PI); ctx.fillStyle = ink; ctx.fill(); }
+  });
+  // communication bubbles
+  if (traj) {
+    const f = traj.frames[fb !== undefined ? fb : fa];
+    f.actions.forEach((act, i) => {
+      if (!act || act.say === undefined) return;
+      const [x, y] = W2P(pos[i][0], pos[i][1]);
+      const txt = "“" + act.say + "”"; ctx.font = `600 ${12 * dpr}px -apple-system, sans-serif`;
+      const w = ctx.measureText(txt).width + 12 * dpr, h = 20 * dpr, bx = x + 12 * dpr, by = y - 30 * dpr;
+      ctx.fillStyle = css("--surface-2"); ctx.strokeStyle = css("--border"); ctx.lineWidth = 1 * dpr;
+      ctx.beginPath(); ctx.roundRect(bx, by, w, h, 6 * dpr); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = css("--text"); ctx.fillText(txt, bx + 6 * dpr, by + 14 * dpr);
+    });
+  }
+}
+
+// ---------------------------------------------------------------- dragging
+let drag = null;
+function hit(px, py) {
+  const pts = [];
+  setup.agents.forEach((p, i) => pts.push(["agents", i, p, style ? style.agents[i].size : .05]));
+  setup.landmarks.forEach((p, i) => pts.push(["landmarks", i, p, style ? style.landmarks[i].size : .05]));
+  let best = null, bd = Infinity;
+  for (const [kind, i, p, size] of pts) {
+    const [x, y] = W2P(p[0], p[1]), d = Math.hypot(px - x, py - y), r = Math.max(R2P(size), 12 * (window.devicePixelRatio || 1));
+    if (d <= r && d < bd) { bd = d; best = { kind, i }; }
+  }
+  return best;
+}
+function evPos(e) { const rc = canvas.getBoundingClientRect(), s = canvas.width / rc.width;
+  return [(e.clientX - rc.left) * s, (e.clientY - rc.top) * s]; }
+// Entities can be moved only while the start state is shown (step 0), so the
+// hit test always matches what is drawn. The episode is discarded only once
+// something actually moves.
+const editable = () => setup && (!traj || frame === 0);
+canvas.addEventListener("pointerdown", e => {
+  if (!editable()) { if (traj) status("Go back to step 0 (⏮) to move things."); return; }
+  const [px, py] = evPos(e); const h = hit(px, py);
+  if (!h) return;
+  stop();
+  drag = Object.assign(h, { x0: px, y0: py, moved: false });
+  canvas.setPointerCapture(e.pointerId); canvas.style.cursor = "grabbing";
+});
+canvas.addEventListener("pointermove", e => {
+  const [px, py] = evPos(e);
+  if (!drag) { canvas.style.cursor = editable() && hit(px, py) ? "grab" : "default"; return; }
+  if (!drag.moved) {
+    if (Math.hypot(px - drag.x0, py - drag.y0) < 3 * (window.devicePixelRatio || 1)) return;
+    drag.moved = true;
+    if (traj || pending) invalidate();
+  }
+  const [x, y] = P2W(px, py);     // VIEW stays frozen while dragging (see draw)
+  setup[drag.kind][drag.i] = [Math.round(Math.max(-3, Math.min(3, x)) * 100) / 100, Math.round(Math.max(-3, Math.min(3, y)) * 100) / 100];
+  syncEntityInputs(); draw();
+});
+const endDrag = () => {
+  if (!drag) return;
+  const moved = drag.moved; drag = null; canvas.style.cursor = "grab";
+  if (moved) afterSetupChange(true);
+};
+canvas.addEventListener("pointerup", endDrag);
+canvas.addEventListener("pointercancel", endDrag);
+
+// ---------------------------------------------------------------- wiring
+$("playBtn").onclick = play;
+$("firstBtn").onclick = () => { stop(); goTo(0); };
+$("prevBtn").onclick = () => { stop(); goTo(frame - 1); };
+$("nextBtn").onclick = async () => { stop(); if (await ensureTrajectory()) goTo(frame + 1, true); };
+$("scrub").oninput = () => { stop(); goTo(+$("scrub").value); };
+$("trails").onchange = () => draw();
+$("randomBtn").onclick = () => { stop(); randomStart(); };
+$("steps").onchange = () => {
+  const v = Math.round(parseFloat($("steps").value));
+  $("steps").value = isNaN(v) ? 25 : Math.max(1, Math.min(200, v));
+  invalidate();
+};
+$("sampleSeed").onchange = () => { stop(); invalidate(); };
+for (const b of $("detSeg").children) b.onclick = () => {
+  deterministic = b.dataset.v === "1";
+  for (const c of $("detSeg").children) c.classList.toggle("on", c === b);
+  stop(); invalidate();
+};
+document.addEventListener("keydown", e => {
+  const el = document.activeElement;
+  const typing = el && ((el.tagName === "INPUT" && ["number", "text"].includes(el.type)) ||
+                        (el.tagName === "SELECT" && !el.closest(".transport")));
+  if (typing) return;
+  if (el && el.closest && el.closest(".transport") && ["Space", "ArrowLeft", "ArrowRight"].includes(e.code)) {
+    e.preventDefault(); el.blur();          // transport controls keep the playback shortcuts
+  }
+  if (e.code === "Space") { e.preventDefault(); play(); }
+  if (e.code === "ArrowRight") $("nextBtn").click();
+  if (e.code === "ArrowLeft") $("prevBtn").click();
+});
+window.addEventListener("resize", resizeCanvas);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { buildEntityTable(); draw(); renderSide(); });
+
+(async () => {
+  try {
+    CATALOG = await api("/api/catalog");
+    buildTabs();
+    const g = store.get("game", "spread");
+    await selectGame(CATALOG.some(c => c.key === g) ? g : CATALOG[0].key);
+    resizeCanvas();
+  } catch (e) {
+    status((e instanceof TypeError && /fetch/i.test(e.message) ? "Could not reach the server: " : "Error: ") + e.message, true);
+  }
+})();
+</script>
+</body>
+</html>
