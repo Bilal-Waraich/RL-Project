@@ -1,6 +1,6 @@
 # MAPPO reproduction - all results (Kaggle CPU, 128 envs)
 
-Updated 2026-11-10T18:36:00+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
+Updated 2026-11-13T22:04:18+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
 Paper values read off Fig. 6 by eye (about +-2).
 
 ## Spread
@@ -12,6 +12,8 @@ Paper values read off Fig. 6 by eye (about +-2).
 | C | 15 | 1 | 10 | -114.60, -115.49, -114.99, -115.47, -114.39, -114.55, -115.89, -114.28, -115.72, -114.71 | -115.01 +- 0.59 | ~ -115 | - |
 | D | 10 | 2 | 10 | -114.41, -115.67, -115.32, -115.69, -115.36, -115.78, -115.47, -115.57, -115.54, -115.70 | -115.45 +- 0.40 | ~ -115 | - |
 | E | 10 | 4 | 10 | -117.54, -117.41, -117.22, -117.87, -117.79, -118.31, -118.01, -116.58, -117.80, -116.94 | -117.55 +- 0.52 | ~ -118 | - |
+| 5x2 | 5 | 2 | 0 | - | - | - (ablation) | running s1, running s2, running s3, running s4, running s5 |
+| 15x2 | 15 | 2 | 0 | - | - | - (ablation) | running s1, running s2, running s3, running s4, running s5 |
 
 ## Reference
 
@@ -22,8 +24,11 @@ Paper values read off Fig. 6 by eye (about +-2).
 | C | 15 | 1 | 10 | -9.73, -9.83, -9.58, -9.75, -9.46, -9.39, -9.59, -9.77, -9.68, -9.97 | -9.68 +- 0.17 | ~ -10 (all configs; 5 epochs slower) | - |
 | D | 10 | 2 | 10 | -9.69, -9.85, -9.51, -9.75, -9.52, -9.41, -9.62, -9.80, -9.71, -9.92 | -9.68 +- 0.16 | ~ -10 (all configs; 5 epochs slower) | - |
 | E | 10 | 4 | 10 | -9.89, -9.89, -9.71, -9.89, -9.66, -9.54, -9.75, -9.86, -9.88, -10.02 | -9.81 +- 0.14 | ~ -10 (all configs; 5 epochs slower) | - |
+| 5x2 | 5 | 2 | 0 | - | - | - (ablation) | pending s1, pending s2, pending s3, pending s4, pending s5, pending s6, pending s7, pending s8, pending s9, pending s10 |
+| 15x2 | 15 | 2 | 0 | - | - | - (ablation) | running s1, running s2, running s3, running s4, running s5, running s6, running s7, running s8, running s9, running s10 |
+| 15x4 | 15 | 4 | 0 | - | - | - (ablation) | running s1, running s2, running s3, running s4, running s5, running s6, running s7, running s8, running s9, running s10 |
 
-## Comm
+## Comm (Tanh, as in Table 16)
 
 | Config | Epochs | Mini-batches | Seeds done | Final returns | Mean +- std | Paper | Running/pending |
 |---|---|---|---|---|---|---|---|
@@ -32,4 +37,14 @@ Paper values read off Fig. 6 by eye (about +-2).
 | C | 15 | 1 | 10 | -12.08, -12.44, -12.33, -12.62, -12.20, -12.43, -12.65, -12.29, -13.29, -12.56 | -12.49 +- 0.34 | ~ -12 (all configs; 5 epochs slower) | - |
 | D | 10 | 2 | 10 | -12.06, -11.98, -12.28, -12.70, -12.28, -12.47, -12.57, -12.29, -13.36, -12.67 | -12.47 +- 0.40 | ~ -12 (all configs; 5 epochs slower) | - |
 | E | 10 | 4 | 10 | -12.59, -12.01, -12.32, -12.72, -12.26, -12.52, -12.63, -12.31, -13.32, -12.66 | -12.53 +- 0.35 | ~ -12 (all configs; 5 epochs slower) | - |
+
+## Comm (ReLU, as in the authors' train_mpe_comm.sh)
+
+| Config | Epochs | Mini-batches | Seeds done | Final returns | Mean +- std | Paper | Running/pending |
+|---|---|---|---|---|---|---|---|
+| A | 5 | 1 | 10 | -12.13, -12.24, -12.43, -12.84, -12.63, -12.57, -12.68, -12.59, -13.49, -12.72 | -12.63 +- 0.37 | ~ -12 (all configs; 5 epochs slower) | - |
+| B | 10 | 1 | 10 | -11.96, -11.99, -12.25, -12.61, -12.21, -12.37, -12.45, -12.30, -13.29, -12.50 | -12.39 +- 0.38 | ~ -12 (all configs; 5 epochs slower) | - |
+| C | 15 | 1 | 0 | - | - | ~ -12 (all configs; 5 epochs slower) | running s1, running s2, running s3, running s4, running s5, running s6, running s7, running s8, running s9, running s10 |
+| D | 10 | 2 | 10 | -12.01, -12.03, -12.18, -12.50, -12.21, -12.35, -12.45, -12.20, -13.17, -12.45 | -12.36 +- 0.33 | ~ -12 (all configs; 5 epochs slower) | - |
+| E | 10 | 4 | 10 | -11.99, -12.29, -12.19, -12.57, -12.11, -12.37, -12.46, -12.17, -13.19, -12.44 | -12.38 +- 0.34 | ~ -12 (all configs; 5 epochs slower) | - |
 
