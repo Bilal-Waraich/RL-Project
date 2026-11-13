@@ -11,6 +11,12 @@ scenarios (Yu et al. 2022, Sec. 5.3, Fig. 6). Configs vary only `ppo_epoch` / `n
 | D | 10 | 2 |
 | E | 10 | 4 |
 
+Ablations (named `<epochs>x<mini-batches>`, each in an `ablation_*` subfolder of its game):
+- `spread/ablation_epochs_x_minibatches/`: `5x2`, `15x2` (with D = 10x2 this repeats the epoch sweep at 2 mini-batches)
+  to test whether epochs and mini-batches interact; `5x2` has as many gradient updates per batch as B.
+- `reference/` and `comm/<activation>/ablation_minibatches_at_15_epochs/`: `15x2`, `15x4`, the mini-batch sweep at
+  the paper's adopted 15 epochs for these tasks (our D/E use 10).
+
 ## How these runs were produced
 - Code: `marlbenchmark/on-policy` at commit `de66d7a` + `setup/mappo_modern_python.patch`
   (replaces the removed `imp` module; lets agents with different observation sizes be stacked on NumPy >= 1.24)
@@ -18,12 +24,13 @@ scenarios (Yu et al. 2022, Sec. 5.3, Fig. 6). Configs vary only `ppo_epoch` / `n
 - Platform: Kaggle CPU notebooks, each a copy of `setup/mappo_launcher.ipynb` with only SCENARIOS / CONFIGS / SEEDS changed,
   all pinned to the same Kaggle image (Python 3.13, torch 2.11 CPU, NumPy 2.1). Links per run in `runs_index.csv`.
 - Settings (paper appendix, Table 16): recurrent MAPPO (`rmappo`), lr 7e-4, gain 0.01, episode length 25, 128 parallel envs.
-  Spread: 3 agents, 20M steps, Tanh. Reference: 2 agents, 3M steps, ReLU. Comm: 2 agents, 2M steps, Tanh, separate policies.
+  Spread: 3 agents, 20M steps, Tanh. Reference: 2 agents, 3M steps, ReLU. Comm: 2 agents, 2M steps, separate policies,
+  run twice: Tanh as in Table 16 (`comm/tanh/`) and ReLU as in the authors' `train_mpe_comm.sh` (`comm/relu/`).
 - Metric: final return = mean of the last 10% of logged training `average_episode_rewards` (what the paper's figures plot).
 - `setup/` holds the executed code with comments condensed afterwards; the code itself is unchanged (verified by AST comparison).
 
 ## Folder contents
-- `<scenario>_<config>_seed<n>/`: `DONE.json` (result + exact command + versions), `summary.json` (learning curve),
+- `spread/`, `reference/`, `comm/tanh/`, `comm/relu/`: one folder per run, `<scenario>_<config>_seed<n>/`, with `DONE.json` (result + exact command + versions), `summary.json` (learning curve),
   `train.log`, `models/` (actor/critic weights).
 - `runs_index.csv`: every planned run with status and Kaggle link. Planned: 10 seeds for every scenario (as in the paper).
 - Re-aggregate: `python setup/sweep_mpe.py --out reproduction_runs --summarize`
