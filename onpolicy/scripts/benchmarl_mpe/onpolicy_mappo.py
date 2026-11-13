@@ -512,6 +512,31 @@ def use_onpolicy_reference_reward():
     Scenario.reward = reward
 
 
+def use_onpolicy_spread_reward():
+    """onpolicy simple_spread: agent reward = -sum_l min_a dist(a, l) - (#agents it collides
+    with, INCLUDING itself, i.e. a constant -1), and every agent receives the SUM over agents.
+    PettingZoo: global = -sum_l min dist, local = -collisions excluding self, mixed by
+    local_ratio. Patch global_reward to the mean over agents of onpolicy's agent reward; with
+    local_ratio=0 every agent then gets exactly 1/N of onpolicy's reward (N=3: multiply by 3)."""
+    import numpy as np
+    from pettingzoo.mpe.simple_spread.simple_spread import Scenario
+
+    def onpolicy_agent_reward(self, agent, world):
+        rew = 0.0
+        for lm in world.landmarks:
+            rew -= min(np.sqrt(np.sum(np.square(a.state.p_pos - lm.state.p_pos))) for a in world.agents)
+        if agent.collide:
+            for a in world.agents:
+                if self.is_collision(a, agent):     # includes a == agent, as onpolicy does
+                    rew -= 1
+        return rew
+
+    def global_reward(self, world):
+        return float(np.mean([onpolicy_agent_reward(self, a, world) for a in world.agents]))
+
+    Scenario.global_reward = global_reward
+
+
 def use_onpolicy_physics():
     """Make PettingZoo's MPE integrate like onpolicy's MPE core: damp, add force, clip
     speed, *then* move with the new velocity. PettingZoo moves first with the old velocity,
