@@ -36,6 +36,12 @@ patched from −dist to onpolicy's −dist² with `local_ratio=0` (again exactly
 shared reward), and the 50 joint move×say actions use onpolicy's two-headed MultiDiscrete
 policy (per-head PPO ratios summed, mean-over-heads entropy).
 
+`simple_spread` has `train_benchmarl_spread_sweep.sh` (configs A–E, 20M steps, 3 agents,
+shared policy and Tanh activations as in `train_mpe_spread.sh`). Its reward is patched to
+onpolicy's (closest-agent landmark distances plus collisions, counting an agent's
+self-collision as onpolicy does) with `local_ratio=0`, so each agent gets exactly ⅓ of
+onpolicy's shared reward: multiply BenchMARL's spread returns by 3.
+
 Each run needs about 1.1 GB of RAM and one CPU core; `JOBS=N` runs N at a time. Rerunning a
 sweep skips runs that are already complete.
 
