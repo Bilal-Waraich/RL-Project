@@ -36,7 +36,7 @@ Ablations (named `<epochs>x<mini-batches>`, in `<game>/ablation_epochs_x_minibat
 - Re-aggregate: `python setup/sweep_mpe.py --out reproduction_runs --summarize`
 
 ## Results so far
-Updated 2026-11-13T22:59:01+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
+Updated 2026-11-14T00:37:17+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
 Paper values read off Fig. 6 by eye (about +-2).
 
 ## Spread
@@ -48,8 +48,8 @@ Paper values read off Fig. 6 by eye (about +-2).
 | C | 15 | 1 | 10 | -114.60, -115.49, -114.99, -115.47, -114.39, -114.55, -115.89, -114.28, -115.72, -114.71 | -115.01 +- 0.59 | ~ -115 | - |
 | D | 10 | 2 | 10 | -114.41, -115.67, -115.32, -115.69, -115.36, -115.78, -115.47, -115.57, -115.54, -115.70 | -115.45 +- 0.40 | ~ -115 | - |
 | E | 10 | 4 | 10 | -117.54, -117.41, -117.22, -117.87, -117.79, -118.31, -118.01, -116.58, -117.80, -116.94 | -117.55 +- 0.52 | ~ -118 | - |
-| 5x2 | 5 | 2 | 4 | -112.21, -111.72, -111.98, -111.70 | -111.90 +- 0.24 | - (ablation) | running s1 |
-| 15x2 | 15 | 2 | 0 | - | - | - (ablation) | running s1, running s2, running s3, running s4, pending s5 |
+| 5x2 | 5 | 2 | 5 | -112.06, -112.21, -111.72, -111.98, -111.70 | -111.93 +- 0.22 | - (ablation) | - |
+| 15x2 | 15 | 2 | 0 | - | - | - (ablation) | running s1, running s2, running s3, running s4, running s5 |
 
 ## Reference
 
