@@ -36,7 +36,7 @@ Ablations (named `<epochs>x<mini-batches>`, in `<game>/ablation_epochs_x_minibat
 - Re-aggregate: `python setup/sweep_mpe.py --out reproduction_runs --summarize`
 
 ## Results so far
-Updated 2026-11-14T03:42:53+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
+Updated 2026-11-14T05:07:38+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
 Paper values read off Fig. 6 by eye (about +-2).
 
 ## Spread
@@ -60,7 +60,7 @@ Paper values read off Fig. 6 by eye (about +-2).
 | C | 15 | 1 | 10 | -9.73, -9.83, -9.58, -9.75, -9.46, -9.39, -9.59, -9.77, -9.68, -9.97 | -9.68 +- 0.17 | ~ -10 (all configs; 5 epochs slower) | - |
 | D | 10 | 2 | 10 | -9.69, -9.85, -9.51, -9.75, -9.52, -9.41, -9.62, -9.80, -9.71, -9.92 | -9.68 +- 0.16 | ~ -10 (all configs; 5 epochs slower) | - |
 | E | 10 | 4 | 10 | -9.89, -9.89, -9.71, -9.89, -9.66, -9.54, -9.75, -9.86, -9.88, -10.02 | -9.81 +- 0.14 | ~ -10 (all configs; 5 epochs slower) | - |
-| 5x2 | 5 | 2 | 0 | - | - | - (ablation) | running s1, running s2, running s3, running s4, running s5, running s6, running s7, running s8, running s9, running s10 |
+| 5x2 | 5 | 2 | 10 | -9.63, -9.65, -9.42, -9.61, -9.41, -9.40, -9.49, -9.68, -9.73, -9.74 | -9.58 +- 0.13 | - (ablation) | - |
 | 15x2 | 15 | 2 | 10 | -9.88, -9.86, -9.83, -10.02, -9.58, -9.65, -9.73, -9.93, -9.96, -10.19 | -9.86 +- 0.18 | - (ablation) | - |
 | 15x4 | 15 | 4 | 10 | -10.41, -10.30, -9.97, -10.23, -9.96, -9.85, -9.90, -9.94, -10.47, -10.32 | -10.13 +- 0.23 | - (ablation) | - |
 
@@ -85,5 +85,5 @@ Paper values read off Fig. 6 by eye (about +-2).
 | E | 10 | 4 | 10 | -11.99, -12.29, -12.19, -12.57, -12.11, -12.37, -12.46, -12.17, -13.19, -12.44 | -12.38 +- 0.34 | ~ -12 (all configs; 5 epochs slower) | - |
 | 5x2 | 5 | 2 | 0 | - | - | - (ablation) | running s1, running s2, running s3, running s4, running s5, running s6, running s7, running s8, running s9, running s10 |
 | 15x2 | 15 | 2 | 0 | - | - | - (ablation) | running s1, running s2, running s3, running s4, running s5, running s6, running s7, running s8, running s9, running s10 |
-| 15x4 | 15 | 4 | 0 | - | - | - (ablation) | running s1, running s2, running s3, running s4, running s5, pending s6, pending s7, pending s8, pending s9, pending s10 |
+| 15x4 | 15 | 4 | 0 | - | - | - (ablation) | running s1, running s2, running s3, running s4, running s5, running s6, running s7, running s8, running s9, running s10 |
 
