@@ -7,7 +7,9 @@ mapping table.
 import argparse
 import itertools
 import os
+import sys
 from dataclasses import dataclass
+from typing import Optional, Sequence
 
 import torch
 from benchmarl.algorithms import MappoConfig
@@ -19,6 +21,8 @@ from benchmarl.models.gru import Gru
 from torchrl.data import LazyTensorStorage, SamplerWithoutReplacement, TensorDictReplayBuffer
 from torchrl.envs import Compose
 from tensordict.nn import TensorDictModule, TensorDictSequential
+from torchrl.data import Composite, Unbounded
+from torchrl.modules import ProbabilisticActor
 from torchrl.objectives import ClipPPOLoss, ValueEstimators
 
 N_ROLLOUT_THREADS = 128
@@ -95,17 +99,21 @@ class ChunkGru(Gru):
             output, _ = gru.run_net(input, ii, h0)
             if not self.output_has_agent_dim:
                 output = output[..., 0, :]
-        else:  # global-state critic: one GRU per agent (or one shared)
-            outs = []
-            for i, net in enumerate(self.gru):
-                h0 = (chunk_h0[:, i] if chunk_h0 is not None else
-                      torch.zeros(B, self.n_layers, self.hidden_size, device=input.device))
-                outs.append(net(input, is_init, h0)[0])
-            output = torch.stack(outs, dim=-2)
+        else:  # global-state critic: one GRU per agent, or one shared GRU
+            zeros = lambda: torch.zeros(B, self.n_layers, self.hidden_size, device=input.device)
             if self.share_params:
-                output = output.expand(B, T, self.n_agents, self.hidden_size)
-        if record:
-            tensordict.set(rec_key, output.detach())
+                h0 = chunk_h0[:, 0] if chunk_h0 is not None else zeros()
+                output = self.gru[0](input, is_init, h0)[0]            # [B, T, H]
+            else:
+                outs = []
+                for i, net in enumerate(self.gru):
+                    h0 = chunk_h0[:, i] if chunk_h0 is not None else zeros()
+                    outs.append(net(input, is_init, h0)[0])
+                output = torch.stack(outs, dim=-2)                     # [B, T, A, H]
+        if record:   # always stored with the group's agent dim: [B, T, n_agents, H]
+            rec = (output.unsqueeze(-2).expand(*output.shape[:-1], self.n_agents, output.shape[-1])
+                   if output.dim() == 3 else output)   # shared critic: same state for all agents
+            tensordict.set(rec_key, rec.detach())
         if self.output_has_agent_dim:
             output = self.mlp.forward(output)
         else:
@@ -120,6 +128,47 @@ class ChunkGruConfig(GruConfig):
     @staticmethod
     def associated_class():
         return ChunkGru
+
+
+class FactoredCategorical(torch.distributions.Distribution):
+    """Distribution over a joint discrete action a = move + sizes[0] * say (PettingZoo's
+    encoding of a move+communicate action), built as independent categorical heads like
+    onpolicy's MultiDiscrete ACTLayer. Logits: [..., sum(sizes)]. log_prob = sum of head
+    log-probs; entropy = MEAN of head entropies (onpolicy: sum(dist_entropy)/len)."""
+
+    arg_constraints = {}
+
+    def __init__(self, logits, sizes=(5, 10)):
+        self.sizes = tuple(int(x) for x in sizes)
+        assert len(self.sizes) == 2, "two heads supported"
+        l1, l2 = logits.split(list(self.sizes), dim=-1)
+        self.heads = (torch.distributions.Categorical(logits=l1),
+                      torch.distributions.Categorical(logits=l2))
+        super().__init__(batch_shape=logits.shape[:-1], validate_args=False)
+
+    def split(self, action):
+        action = action.long()
+        return action % self.sizes[0], action // self.sizes[0]
+
+    def head_log_probs(self, action):
+        return torch.stack([h.log_prob(a) for h, a in zip(self.heads, self.split(action))], -1)
+
+    def log_prob(self, action):
+        return self.head_log_probs(action).sum(-1)
+
+    def entropy(self):
+        return (self.heads[0].entropy() + self.heads[1].entropy()) / 2
+
+    def sample(self, sample_shape=torch.Size()):
+        return self.heads[0].sample(sample_shape) + self.sizes[0] * self.heads[1].sample(sample_shape)
+
+    @property
+    def mode(self):
+        return self.heads[0].probs.argmax(-1) + self.sizes[0] * self.heads[1].probs.argmax(-1)
+
+    @property
+    def deterministic_sample(self):
+        return self.mode
 
 
 class ValueNorm:
@@ -161,7 +210,7 @@ class Denormalize(torch.nn.Module):
         return value * var.sqrt().to(value) + mean.to(value)
 
 
-class ValueNormClipPPOLoss(ClipPPOLoss):
+class OnpolicyClipPPOLoss(ClipPPOLoss):
     """ClipPPOLoss whose critic loss is computed in normalised-value space, as onpolicy does.
 
     onpolicy: v_hat = critic output (normalised), loss = 0.5*(normalize(R) - v_hat)^2, value
@@ -172,16 +221,49 @@ class ValueNormClipPPOLoss(ClipPPOLoss):
     cal_value_loss.
     """
 
+    value_norm = None        # set via set_value_norm
+    factored_logits_key = None   # set via set_factored for multi-head (MultiDiscrete) actions
+
     def set_value_norm(self, value_norm, clip):
         self.__dict__["value_norm"] = value_norm
         self.__dict__["base_clip"] = clip
 
+    def set_factored(self, logits_key):
+        self.__dict__["factored_logits_key"] = logits_key
+
+    def _factored_objective(self, tensordict, out, old_logits):
+        """onpolicy r_mappo with a MultiDiscrete action: per-head importance ratios, each
+        clipped separately, summed over heads; entropy = mean over heads. `old_logits` are the
+        collection-time logits, read before anything evaluates the current policy (evaluating
+        it writes the new logits into the same tensordict key)."""
+        with self.actor_network_params.to_module(self.actor_network):
+            dist = self.actor_network.get_dist(tensordict.clone(False))
+        action = tensordict.get(self.tensor_keys.action)
+        old = FactoredCategorical(old_logits, dist.sizes)
+        lp_new = dist.head_log_probs(action)                       # [..., 2]
+        lp_old = old.head_log_probs(action).detach()
+        adv = tensordict.get(self.tensor_keys.advantage)           # [..., 1]
+        ratio = torch.exp(lp_new - lp_old)
+        eps = float(self.clip_epsilon)
+        surr = torch.min(ratio * adv, ratio.clamp(1 - eps, 1 + eps) * adv)
+        out.set("loss_objective", -surr.sum(-1).mean())
+        entropy = dist.entropy().mean()
+        out.set("entropy", entropy.detach())
+        out.set("loss_entropy", -self.entropy_coeff * entropy)
+        return out
+
     def forward(self, tensordict):
-        self.value_norm.update(tensordict.get(self.tensor_keys.value_target))
-        _, var = self.value_norm.mean_var()
-        self.clip_value.fill_(float(self.base_clip * var.sqrt()))
+        old_logits = (tensordict.get(self.factored_logits_key).detach().clone()
+                      if self.factored_logits_key is not None else None)
+        if self.value_norm is not None:
+            self.value_norm.update(tensordict.get(self.tensor_keys.value_target))
+            _, var = self.value_norm.mean_var()
+            self.clip_value.fill_(float(self.base_clip * var.sqrt()))
         out = super().forward(tensordict)
-        out.set("loss_critic", out.get("loss_critic") / var.to(out.get("loss_critic")))
+        if self.value_norm is not None:
+            out.set("loss_critic", out.get("loss_critic") / var.to(out.get("loss_critic")))
+        if self.factored_logits_key is not None:
+            out = self._factored_objective(tensordict, out, old_logits)
         return out
 
 
@@ -189,9 +271,10 @@ class OnpolicyMappo(Mappo):
     """MAPPO with onpolicy's advantage normalisation, clipped value loss and (optionally)
     ValueNorm (onpolicy default: use_valuenorm=True)."""
 
-    def __init__(self, value_norm=True, chunk_length=0, **kwargs):
+    def __init__(self, value_norm=True, chunk_length=0, factored_action_sizes=None, **kwargs):
         self.value_norm = value_norm
         self.chunk_length = chunk_length
+        self.factored_action_sizes = tuple(factored_action_sizes) if factored_action_sizes else None
         self._value_norms = {}
         super().__init__(**kwargs)
 
@@ -219,6 +302,11 @@ class OnpolicyMappo(Mappo):
     @torch.no_grad()
     def process_batch(self, group, batch):
         batch = super().process_batch(group, batch)   # GAE on full 25-step episodes
+        # onpolicy (r_mappo.train) normalises advantages once over the whole batch of each
+        # agent, before splitting it into mini-batches: (A - nanmean) / (nanstd + 1e-5).
+        # torchrl would normalise inside every mini-batch instead (differs for D, E).
+        adv = batch.get((group, "advantage"))
+        batch.set((group, "advantage"), (adv - adv.mean()) / (adv.std(correction=0) + 1e-5))
         if not self._chunking():
             return batch
         L = self.chunk_length
@@ -266,16 +354,39 @@ class OnpolicyMappo(Mappo):
         )
         return TensorDictSequential(critic, denorm)
 
+    def _get_policy_for_loss(self, group, model_config, continuous):
+        if continuous or not self.factored_action_sizes:
+            return super()._get_policy_for_loss(group, model_config, continuous)
+        # onpolicy MultiDiscrete actor: one logit per head option, factored distribution
+        n_agents = len(self.group_map[group])
+        n = self.action_spec[group, "action"].space.n
+        sizes = self.factored_action_sizes
+        assert sizes[0] * sizes[1] == n, f"factored sizes {sizes} do not match {n} actions"
+        logits_shape = [*self.action_spec[group, "action"].shape, sum(sizes)]
+        actor_module = model_config.get_model(
+            input_spec=Composite({group: self.observation_spec[group].clone().to(self.device)}),
+            output_spec=Composite({group: Composite({"logits": Unbounded(shape=logits_shape)},
+                                                    shape=(n_agents,))}),
+            agent_group=group, input_has_agent_dim=True, n_agents=n_agents, centralised=False,
+            share_params=self.experiment_config.share_policy_params, device=self.device,
+            action_spec=self.action_spec,
+        )
+        return ProbabilisticActor(
+            module=actor_module, spec=self.action_spec[group, "action"],
+            in_keys=[(group, "logits")], out_keys=[(group, "action")],
+            distribution_class=FactoredCategorical, distribution_kwargs={"sizes": sizes},
+            return_log_prob=True, log_prob_key=(group, "log_prob"),
+        )
+
     def _get_loss(self, group, policy_for_loss, continuous):
-        loss_cls = ValueNormClipPPOLoss if self.value_norm else ClipPPOLoss
-        loss_module = loss_cls(
+        loss_module = OnpolicyClipPPOLoss(
             actor=policy_for_loss,
             critic=self.get_critic(group),
             clip_epsilon=self.clip_epsilon,
             entropy_coeff=self.entropy_coef,
             critic_coeff=self.critic_coef,
             loss_critic_type=self.loss_critic_type,
-            normalize_advantage=True,
+            normalize_advantage=False,   # done per batch in process_batch, as onpolicy
             clip_value=float(self.clip_epsilon),
         )
         loss_module.set_keys(
@@ -293,6 +404,8 @@ class OnpolicyMappo(Mappo):
         )
         if self.value_norm:
             loss_module.set_value_norm(self._value_norms[group], float(self.clip_epsilon))
+        if self.factored_action_sizes and not continuous:
+            loss_module.set_factored((group, "logits"))
         return loss_module, False
 
 
@@ -300,6 +413,7 @@ class OnpolicyMappo(Mappo):
 class OnpolicyMappoConfig(MappoConfig):
     value_norm: bool = True
     chunk_length: int = 0
+    factored_action_sizes: Optional[Sequence[int]] = None
 
     @staticmethod
     def associated_class():
@@ -367,13 +481,12 @@ def onpolicy_init_(module, activation, out_gain):
     dim, which is initialised per agent."""
     hidden_gain = torch.nn.init.calculate_gain(activation)
     for name, p in module.named_parameters():
-        multi = ".params." in name           # MultiAgentMLP / GRU: leading agent dim
-        core = p.dim() - (1 if multi else 0)
         if name.endswith("bias") or "bias_" in name:
             p.zero_()
             continue
-        if core < 2:                          # LayerNorm weight
+        if "norm" in name or p.dim() < 2:     # LayerNorms (onpolicy blocks / LNLinear)
             continue
+        multi = p.dim() == 3                  # per-agent stacked weights [n_agents, out, in]
         if "grus" in name:
             gain = 1.0
         elif ".module.1.mlp." in name:        # head after the GRU = output layer
@@ -382,6 +495,46 @@ def onpolicy_init_(module, activation, out_gain):
             gain = hidden_gain
         for w in (p if multi else [p]):
             torch.nn.init.orthogonal_(w, gain=gain)
+
+
+def use_onpolicy_reference_reward():
+    """PettingZoo simple_reference rewards -dist (sqrt); onpolicy's scenario uses -dist^2.
+    Patch the scenario to -dist^2; with local_ratio=0 every agent then receives the mean of
+    both agents' rewards = 1/2 of onpolicy's shared sum (same 2x factor as comm)."""
+    import numpy as np
+    from pettingzoo.mpe.simple_reference.simple_reference import Scenario
+
+    def reward(self, agent, world):
+        if agent.goal_a is None or agent.goal_b is None:
+            return 0.0
+        return -float(np.sum(np.square(agent.goal_a.state.p_pos - agent.goal_b.state.p_pos)))
+
+    Scenario.reward = reward
+
+
+def use_onpolicy_spread_reward():
+    """onpolicy simple_spread: agent reward = -sum_l min_a dist(a, l) - (#agents it collides
+    with, INCLUDING itself, i.e. a constant -1), and every agent receives the SUM over agents.
+    PettingZoo: global = -sum_l min dist, local = -collisions excluding self, mixed by
+    local_ratio. Patch global_reward to the mean over agents of onpolicy's agent reward; with
+    local_ratio=0 every agent then gets exactly 1/N of onpolicy's reward (N=3: multiply by 3)."""
+    import numpy as np
+    from pettingzoo.mpe.simple_spread.simple_spread import Scenario
+
+    def onpolicy_agent_reward(self, agent, world):
+        rew = 0.0
+        for lm in world.landmarks:
+            rew -= min(np.sqrt(np.sum(np.square(a.state.p_pos - lm.state.p_pos))) for a in world.agents)
+        if agent.collide:
+            for a in world.agents:
+                if self.is_collision(a, agent):     # includes a == agent, as onpolicy does
+                    rew -= 1
+        return rew
+
+    def global_reward(self, world):
+        return float(np.mean([onpolicy_agent_reward(self, a, world) for a in world.agents]))
+
+    Scenario.global_reward = global_reward
 
 
 def use_onpolicy_physics():
@@ -410,7 +563,8 @@ def use_onpolicy_physics():
 
 def build(task, ppo_epoch, num_mini_batch, seed, max_frames, save_folder, loggers,
           device, parallel, share_policy, project_name, activation="relu", value_norm=True,
-          onpolicy_net=True, onpolicy_physics=True, onpolicy_init=True, chunk_length=10):
+          onpolicy_net=True, onpolicy_physics=True, onpolicy_init=True, chunk_length=10,
+          factored_action_sizes=None):
     assert FRAMES_PER_BATCH % num_mini_batch == 0
     if onpolicy_physics:
         assert not parallel, "onpolicy_physics patches the class in this process only"
@@ -428,6 +582,7 @@ def build(task, ppo_epoch, num_mini_batch, seed, max_frames, save_folder, logger
     algo.minibatch_advantage = False
     algo.value_norm = value_norm
     algo.chunk_length = chunk_length
+    algo.factored_action_sizes = factored_action_sizes
 
     if onpolicy_net:
         # onpolicy MLPBase exactly: LN(obs) -> [Linear -> act -> LN] x 2 (fc1 + layer_N=1
@@ -480,6 +635,7 @@ def build(task, ppo_epoch, num_mini_batch, seed, max_frames, save_folder, logger
     exp.project_name = project_name
     exp.save_folder = save_folder
     exp.checkpoint_at_end = True
+    exp.exclude_buffer_from_checkpoint = True   # the rollout buffer is most of the file
 
     experiment = Experiment(
         task=task,
@@ -533,11 +689,41 @@ def base_parser(default_out):
     return p
 
 
-def run(task, args, share_policy, project_name):
+COMPLETE_MARKER = "RUN COMPLETE"
+
+
+def flush_to_disk(folder):
+    """Force every file the run wrote (CSV scalars, marl-eval json, checkpoints, logs) out of
+    the OS write cache onto the disk, so nothing is lost or late on network/cloud mounts."""
+    sys.stdout.flush()
+    sys.stderr.flush()
+    n = 0
+    for root, _, files in os.walk(folder):
+        for name in files:
+            try:
+                fd = os.open(os.path.join(root, name), os.O_RDONLY)
+                try:
+                    os.fsync(fd)
+                    n += 1
+                finally:
+                    os.close(fd)
+            except OSError:
+                pass
+    if hasattr(os, "sync"):
+        os.sync()
+    return n
+
+
+def run(task, args, share_policy, project_name, factored_action_sizes=None):
     torch.set_num_threads(args.n_training_threads)
-    os.makedirs(args.save_folder, exist_ok=True)
-    build(task, args.ppo_epoch, args.num_mini_batch, args.seed, args.num_env_steps,
-          os.path.abspath(args.save_folder), args.loggers, args.device,
-          args.parallel_collection, share_policy, project_name, args.activation,
-          not args.no_value_norm, args.onpolicy_net, args.onpolicy_physics,
-          args.onpolicy_init, args.data_chunk_length).run()
+    save_folder = os.path.abspath(args.save_folder)
+    os.makedirs(save_folder, exist_ok=True)
+    experiment = build(task, args.ppo_epoch, args.num_mini_batch, args.seed, args.num_env_steps,
+                       save_folder, args.loggers, args.device,
+                       args.parallel_collection, share_policy, project_name, args.activation,
+                       not args.no_value_norm, args.onpolicy_net, args.onpolicy_physics,
+                       args.onpolicy_init, args.data_chunk_length, factored_action_sizes)
+    experiment.run()          # also closes the loggers and writes the final checkpoint
+    n = flush_to_disk(save_folder)
+    # last line of train.log; the sweep scripts only count a run as finished if it is there
+    print(f"{COMPLETE_MARKER}: {n} result files flushed to disk in {save_folder}", flush=True)

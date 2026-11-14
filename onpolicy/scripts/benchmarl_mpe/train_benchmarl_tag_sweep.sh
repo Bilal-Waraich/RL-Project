@@ -16,6 +16,11 @@
 #         LOGGERS="csv wandb" DEVICE=cuda bash train_benchmarl_tag_sweep.sh
 #         PYTHON=/path/to/env/bin/python bash train_benchmarl_tag_sweep.sh
 #         JOBS=5 bash train_benchmarl_tag_sweep.sh             # run 5 jobs in parallel
+#         FORCE=1 bash train_benchmarl_tag_sweep.sh            # also rerun runs that are already complete
+# Rerunning the same command only runs what is missing: complete runs in OUT are skipped.
+# Each run trains in a local work folder (WORK, default $TMPDIR or /tmp) and is copied into
+# OUT only when it has finished, so OUT (e.g. a cloud-storage mount) only ever receives
+# finished, closed files; while it runs, OUT/.../train.log.partial shows its progress.
 #         EXTRA="--share_policy" bash train_benchmarl_tag_sweep.sh  # share params within team
 cd "$(dirname "$0")" || exit 1
 
@@ -26,6 +31,8 @@ LOGGERS=${LOGGERS:-"csv"}
 DEVICE=${DEVICE:-"cpu"}
 JOBS=${JOBS:-1}
 PYTHON=${PYTHON:-python}
+WORK=${WORK:-${TMPDIR:-/tmp}/benchmarl_work/tag}
+LIVE_COPY=${LIVE_COPY:-60}   # seconds between copies of the running log into OUT
 OUT=${OUT:-"../results/MPE/simple_tag/benchmarl_rmappo"}
 EXTRA=${EXTRA:-""}
 
@@ -37,17 +44,57 @@ if ! "${PYTHON}" -c "import benchmarl, torchrl, pygame; from pettingzoo.mpe impo
   exit 1
 fi
 
-# Run one training job; report success/failure and show the log tail on failure.
+# Python output goes straight into train.log (no buffering), so nothing is lost on exit.
+# Fail fast if W&B logging is requested but no API key is available (wandb.init would stop
+# every run after ~20 s). An offline/disabled WANDB_MODE needs no key.
+case " ${LOGGERS} " in *" wandb "*)
+  if [ -z "${WANDB_API_KEY:-}" ] && ! grep -qs "api.wandb.ai" "${NETRC:-${HOME}/.netrc}" \
+     && [ "${WANDB_MODE:-}" != offline ] && [ "${WANDB_MODE:-}" != disabled ]; then
+    echo "ERROR: LOGGERS includes wandb but no W&B API key is set (WANDB_API_KEY or wandb login)." >&2
+    echo "Set the key, use WANDB_MODE=offline (sync later with wandb sync), or drop wandb from LOGGERS." >&2
+    exit 1
+  fi ;;
+esac
+
+export PYTHONUNBUFFERED=1
+MARKER="RUN COMPLETE"   # last line train_benchmarl_*.py prints after flushing all results to disk
+
+# A run counts as finished only if its train.log, synced to disk, ends with the marker.
+is_complete() { [ -s "$1/train.log" ] && tail -n 3 "$1/train.log" | grep -q "^${MARKER}"; }
+
+# Run one training job in its local work folder, then publish the finished run into OUT.
 run_one() {
-  local dir=$1 tag=$2; shift 2
+  local dir=$1 work=$2 tag=$3; shift 3
   local start=$(date +%s)
-  rm -f "${dir}/FAILED"
-  if "${PYTHON}" "$@" > "${dir}/train.log" 2>&1; then
-    echo "[OK]     ${tag} ($(( $(date +%s) - start ))s)"
+  rm -rf "${work}"; mkdir -p "${work}" "${dir}"; rm -f "${dir}/FAILED"
+  "${PYTHON}" "$@" --save_folder "${work}" > "${work}/train.log" 2>&1 &
+  local pid=$!
+  # mirror the running log into OUT as train.log.partial, so progress is visible there
+  ( while kill -0 ${pid} 2>/dev/null; do
+      cp "${work}/train.log" "${dir}/train.log.partial" 2>/dev/null
+      for _ in $(seq $(( LIVE_COPY / 5 + 1 ))); do kill -0 ${pid} 2>/dev/null || break; sleep 5; done
+    done ) &
+  local mirror=$!
+  wait ${pid}; local rc=$?
+  wait ${mirror} 2>/dev/null
+  sync
+  # publish: copy the whole finished run folder into OUT, sync, and verify train.log arrived intact
+  cp -a "${work}/." "${dir}/" && sync && cmp -s "${work}/train.log" "${dir}/train.log"
+  local copied=$?
+  rm -f "${dir}/train.log.partial"
+  if [ ${rc} -eq 0 ] && [ ${copied} -eq 0 ] && is_complete "${dir}"; then
+    rm -rf "${work}"
+    echo "[OK]     ${tag} ($(( $(date +%s) - start ))s) -> ${dir}"
   else
-    touch "${dir}/FAILED"
-    echo "[FAILED] ${tag} after $(( $(date +%s) - start ))s -- last lines of ${dir}/train.log:" >&2
-    tail -n 15 "${dir}/train.log" | sed 's/^/    /' >&2
+    touch "${dir}/FAILED"; sync
+    if [ ${rc} -ne 0 ]; then
+      echo "[FAILED] ${tag} after $(( $(date +%s) - start ))s (exit ${rc}) -- last lines of train.log:" >&2
+    elif [ ${copied} -ne 0 ]; then
+      echo "[FAILED] ${tag}: could not copy the finished run into ${dir} (kept in ${work})" >&2
+    else
+      echo "[INCOMPLETE] ${tag}: exited without '${MARKER}' in train.log (kept in ${work})" >&2
+    fi
+    tail -n 15 "${work}/train.log" | sed 's/^/    /' >&2
   fi
 }
 
@@ -56,20 +103,35 @@ declare -A MB=(    [A]=1 [B]=1  [C]=1  [D]=2  [E]=4  )
 
 for cfg in ${CONFIGS}; do
   for seed in ${SEEDS}; do
-    dir="${OUT}/${cfg}_ep${EPOCH[$cfg]}_mb${MB[$cfg]}/seed${seed}"
-    mkdir -p "${dir}"
+    run="${cfg}_ep${EPOCH[$cfg]}_mb${MB[$cfg]}/seed${seed}"
+    dir="${OUT}/${run}"
+    if [ "${FORCE:-0}" != "1" ] && is_complete "${dir}"; then
+      echo "[SKIP]   config ${cfg} seed ${seed}: already complete in ${dir}"
+      continue
+    fi
     echo "=== config ${cfg}: ppo_epoch=${EPOCH[$cfg]} num_mini_batch=${MB[$cfg]} seed=${seed} -> ${dir} ==="
-    run_one "${dir}" "config ${cfg} seed ${seed}" train_benchmarl_tag.py \
+    run_one "${dir}" "${WORK}/${run}" "config ${cfg} seed ${seed}" train_benchmarl_tag.py \
       --ppo_epoch "${EPOCH[$cfg]}" --num_mini_batch "${MB[$cfg]}" --seed "${seed}" \
-      --num_env_steps "${NUM_ENV_STEPS}" --save_folder "${dir}" \
+      --num_env_steps "${NUM_ENV_STEPS}" \
       --loggers ${LOGGERS} --device "${DEVICE}" ${EXTRA} &
     while [ "$(jobs -rp | wc -l)" -ge "${JOBS}" ]; do wait -n; done
   done
 done
-wait
-n_failed=$(find "${OUT}" -name FAILED | wc -l)
-if [ "${n_failed}" -gt 0 ]; then
-  echo "done with ${n_failed} FAILED run(s); see the train.log next to each FAILED marker in ${OUT}" >&2
+wait            # every background run has finished and been copied into OUT
+sync            # flush anything still cached for the whole results tree
+# Final check: every run of this sweep must have a complete train.log on disk.
+n_bad=0
+for cfg in ${CONFIGS}; do
+  for seed in ${SEEDS}; do
+    dir="${OUT}/${cfg}_ep${EPOCH[$cfg]}_mb${MB[$cfg]}/seed${seed}"
+    if ! is_complete "${dir}"; then
+      echo "NOT COMPLETE on disk: ${dir}/train.log" >&2
+      n_bad=$((n_bad + 1))
+    fi
+  done
+done
+if [ "${n_bad}" -gt 0 ]; then
+  echo "done with ${n_bad} incomplete/FAILED run(s); see the train.log in each listed folder" >&2
   exit 1
 fi
-echo "done. all runs OK, results in ${OUT}"
+echo "done. all runs complete and written to disk, results in ${OUT}"
