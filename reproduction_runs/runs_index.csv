@@ -213,7 +213,7 @@ spread,15x2,15,2,1,done,-118.39,8.04,spread/ablation_epochs_x_minibatches/spread
 spread,15x2,15,2,2,done,-118.41,8.81,spread/ablation_epochs_x_minibatches/spread_15x2_seed2,https://www.kaggle.com/code/iammatthi/mappo-spread-15x2-seed-2
 spread,15x2,15,2,3,done,-116.88,8.86,spread/ablation_epochs_x_minibatches/spread_15x2_seed3,https://www.kaggle.com/code/iammatthi/mappo-spread-15x2-seed-3
 spread,15x2,15,2,4,done,-118.4,9.02,spread/ablation_epochs_x_minibatches/spread_15x2_seed4,https://www.kaggle.com/code/iammatthi/mappo-spread-15x2-seed-4
-spread,15x2,15,2,5,running,,,,https://www.kaggle.com/code/iammatthi/mappo-spread-15x2-seed-5
+spread,15x2,15,2,5,done,-117.91,8.21,spread/ablation_epochs_x_minibatches/spread_15x2_seed5,https://www.kaggle.com/code/iammatthi/mappo-spread-15x2-seed-5
 spread,5x2,5,2,1,done,-112.06,5.45,spread/ablation_epochs_x_minibatches/spread_5x2_seed1,https://www.kaggle.com/code/iammatthi/mappo-spread-5x2-seed-1
 spread,5x2,5,2,2,done,-112.21,4.79,spread/ablation_epochs_x_minibatches/spread_5x2_seed2,https://www.kaggle.com/code/iammatthi/mappo-spread-5x2-seed-2
 spread,5x2,5,2,3,done,-111.72,4.61,spread/ablation_epochs_x_minibatches/spread_5x2_seed3,https://www.kaggle.com/code/iammatthi/mappo-spread-5x2-seed-3
