@@ -635,6 +635,7 @@ def build(task, ppo_epoch, num_mini_batch, seed, max_frames, save_folder, logger
     exp.project_name = project_name
     exp.save_folder = save_folder
     exp.checkpoint_at_end = True
+    exp.exclude_buffer_from_checkpoint = True   # the rollout buffer is most of the file
 
     experiment = Experiment(
         task=task,
