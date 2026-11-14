@@ -42,6 +42,17 @@ if ! "${PYTHON}" -c "import benchmarl, torchrl, pygame; from pettingzoo.mpe impo
 fi
 
 # Python output goes straight into train.log (no buffering), so nothing is lost on exit.
+# Fail fast if W&B logging is requested but no API key is available (wandb.init would stop
+# every run after ~20 s). An offline/disabled WANDB_MODE needs no key.
+case " ${LOGGERS} " in *" wandb "*)
+  if [ -z "${WANDB_API_KEY:-}" ] && ! grep -qs "api.wandb.ai" "${NETRC:-${HOME}/.netrc}" \
+     && [ "${WANDB_MODE:-}" != offline ] && [ "${WANDB_MODE:-}" != disabled ]; then
+    echo "ERROR: LOGGERS includes wandb but no W&B API key is set (WANDB_API_KEY or wandb login)." >&2
+    echo "Set the key, use WANDB_MODE=offline (sync later with wandb sync), or drop wandb from LOGGERS." >&2
+    exit 1
+  fi ;;
+esac
+
 export PYTHONUNBUFFERED=1
 MARKER="RUN COMPLETE"   # last line train_benchmarl_*.py prints after flushing all results to disk
 
