@@ -1,6 +1,6 @@
 # MAPPO reproduction - all results (Kaggle CPU, 128 envs)
 
-Updated 2026-11-14T05:07:38+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
+Updated 2026-11-14T08:54:07+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
 Paper values read off Fig. 6 by eye (about +-2).
 
 ## Spread
@@ -13,7 +13,7 @@ Paper values read off Fig. 6 by eye (about +-2).
 | D | 10 | 2 | 10 | -114.41, -115.67, -115.32, -115.69, -115.36, -115.78, -115.47, -115.57, -115.54, -115.70 | -115.45 +- 0.40 | ~ -115 | - |
 | E | 10 | 4 | 10 | -117.54, -117.41, -117.22, -117.87, -117.79, -118.31, -118.01, -116.58, -117.80, -116.94 | -117.55 +- 0.52 | ~ -118 | - |
 | 5x2 | 5 | 2 | 5 | -112.06, -112.21, -111.72, -111.98, -111.70 | -111.93 +- 0.22 | - (ablation) | - |
-| 15x2 | 15 | 2 | 0 | - | - | - (ablation) | running s1, running s2, running s3, running s4, running s5 |
+| 15x2 | 15 | 2 | 4 | -118.39, -118.41, -116.88, -118.40 | -118.02 +- 0.76 | - (ablation) | running s5 |
 
 ## Reference
 
@@ -47,7 +47,7 @@ Paper values read off Fig. 6 by eye (about +-2).
 | C | 15 | 1 | 10 | -11.95, -11.87, -12.24, -12.56, -12.11, -12.33, -12.43, -12.21, -13.20, -12.46 | -12.34 +- 0.37 | ~ -12 (all configs; 5 epochs slower) | - |
 | D | 10 | 2 | 10 | -12.01, -12.03, -12.18, -12.50, -12.21, -12.35, -12.45, -12.20, -13.17, -12.45 | -12.36 +- 0.33 | ~ -12 (all configs; 5 epochs slower) | - |
 | E | 10 | 4 | 10 | -11.99, -12.29, -12.19, -12.57, -12.11, -12.37, -12.46, -12.17, -13.19, -12.44 | -12.38 +- 0.34 | ~ -12 (all configs; 5 epochs slower) | - |
-| 5x2 | 5 | 2 | 0 | - | - | - (ablation) | running s1, running s2, running s3, running s4, running s5, running s6, running s7, running s8, running s9, running s10 |
-| 15x2 | 15 | 2 | 0 | - | - | - (ablation) | running s1, running s2, running s3, running s4, running s5, running s6, running s7, running s8, running s9, running s10 |
-| 15x4 | 15 | 4 | 0 | - | - | - (ablation) | running s1, running s2, running s3, running s4, running s5, running s6, running s7, running s8, running s9, running s10 |
+| 5x2 | 5 | 2 | 10 | -12.13, -12.03, -12.27, -12.67, -12.22, -12.46, -12.54, -12.38, -13.27, -12.58 | -12.46 +- 0.35 | - (ablation) | - |
+| 15x2 | 15 | 2 | 10 | -11.93, -11.88, -12.16, -12.53, -12.09, -12.31, -12.44, -12.20, -13.14, -12.48 | -12.32 +- 0.36 | - (ablation) | - |
+| 15x4 | 15 | 4 | 10 | -11.97, -11.92, -12.22, -12.55, -12.13, -12.37, -12.49, -12.22, -13.15, -12.46 | -12.35 +- 0.35 | - (ablation) | - |
 
