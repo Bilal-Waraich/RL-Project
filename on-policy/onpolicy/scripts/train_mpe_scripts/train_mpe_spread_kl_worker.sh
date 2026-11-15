@@ -75,7 +75,7 @@ do
         echo "=== worker $$: mode ${MODE} config ${cfg} (ppo_epoch=${ppo_epoch}, num_mini_batch=${num_mini_batch}), seed ${seed} ==="
         CUDA_VISIBLE_DEVICES= MALLOC_ARENA_MAX=2 ${PYTHON_BIN} ../train/train_mpe.py --env_name ${env} --algorithm_name ${algo} --experiment_name ${exp} \
         --scenario_name ${scenario} --num_agents ${num_agents} --num_landmarks ${num_landmarks} --seed ${seed} \
-        --n_training_threads 1 --n_rollout_threads 128 --num_mini_batch ${num_mini_batch} --episode_length 25 --num_env_steps 20000000 \
+        --n_training_threads 1 --n_rollout_threads 128 --num_mini_batch ${num_mini_batch} --episode_length 25 --num_env_steps ${NUM_ENV_STEPS:-20000000} \
         --ppo_epoch ${ppo_epoch} --use_ReLU --gain 0.01 --lr 7e-4 --critic_lr 7e-4 ${extra_flags}
 
         # collect the learning curve and the per-update KL trace of this run
