@@ -20,6 +20,7 @@ GPU jobs (RunPod) will be added to this CLI later; the queue itself is
 provider-agnostic.
 """
 import argparse
+import calendar
 import json
 import os
 import subprocess
@@ -115,6 +116,26 @@ def resolve_image(token):
     return images[0]["id"]
 
 
+def create_server(token, payload, location, attempts=10, delay=25):
+    """POST /servers with retry: Hetzner often 412s ('error during placement')
+    when a location is temporarily out of capacity, so rotate through the
+    fallback locations and back off between attempts."""
+    locations = [location] + [l for l in ("fsn1", "nbg1", "hel1") if l != location]
+    last_error = None
+    for attempt in range(attempts):
+        loc = locations[attempt % len(locations)]
+        try:
+            return api("POST", "/servers", token, payload=dict(payload, location=loc)), loc
+        except RuntimeError as e:
+            if "resource_unavailable" not in str(e):
+                raise
+            last_error = e
+            print("  placement failed in %s (attempt %d/%d), retrying in %ds..."
+                  % (loc, attempt + 1, attempts, delay))
+            time.sleep(delay)
+    raise last_error
+
+
 def cmd_up(args):
     token = required_env("HETZNER_TOKEN")
     user_data = render_user_data(args)
@@ -136,10 +157,10 @@ def cmd_up(args):
     }
     if ssh_key_id:
         payload["ssh_keys"] = [ssh_key_id]
-    created = api("POST", "/servers", token, payload=payload)
+    created, used_location = create_server(token, payload, args.location)
     server = created["server"]
-    print("created server %s (id %s), waiting for it to start..." % (
-        server["name"], server["id"]))
+    print("created server %s (id %s) in %s, waiting for it to start..." % (
+        server["name"], server["id"], used_location))
 
     for _ in range(60):
         server = api("GET", "/servers/%d" % server["id"], token)["server"]
@@ -161,8 +182,9 @@ def cmd_list(args):
         print("no servers")
         return
     for s in servers:
-        age_h = (time.time() - time.mktime(
-            time.strptime(s["created"].split(".")[0], "%Y-%m-%dT%H:%M:%S"))) / 3600
+        created = s["created"].rstrip("Z").split(".")[0]
+        age_h = (time.time() - calendar.timegm(
+            time.strptime(created, "%Y-%m-%dT%H:%M:%S"))) / 3600
         net, _ = hourly_price(token, s["server_type"]["name"],
                               s["location"]["name"]) or (float("nan"), None)
         print("id=%-9s %-28s %-12s up %.1fh  ~EUR %.2f so far  %s" % (
