@@ -24,6 +24,7 @@
 #   spr_<cfg>_ep<E>_mb<M>_seed<S>_kllog.csv        learning curve of the run
 #   spr_<cfg>_ep<E>_mb<M>_seed<S>_kllog_kl.csv     per-update KL trace
 #   ..._klstop<T><same names>                      for the early-stop mode
+# Runs with NUM_ENV_STEPS != 20000000 get a _smoke<N>k suffix (cloud smoke queue).
 # A job whose learning-curve CSV already exists is skipped; a claimed job is
 # never re-run (remove its directory under .claims/ to retry a crashed job).
 #
@@ -48,6 +49,15 @@ case "${MODE}" in
     *) echo "MODE must be 'log' or 'stop'"; exit 1 ;;
 esac
 
+# Tag any run that is not the real 20M steps (e.g. the 60k smoke queue on the
+# cloud worker) so its CSVs never collide with 20M-step results in the collect
+# dir: spr_A_ep5_mb1_seed1_kllog_smoke60k.csv vs spr_A_ep5_mb1_seed1_kllog.csv.
+steps=${NUM_ENV_STEPS:-20000000}
+steps_tag=""
+if [ "${steps}" != "20000000" ]; then
+    steps_tag="_smoke$((steps / 1000))k"
+fi
+
 collect_dir="../results/spread_kl"
 claim_dir="${collect_dir}/.claims"
 mkdir -p "${claim_dir}"
@@ -64,7 +74,7 @@ do
         ppo_epoch=$2
         num_mini_batch=$3
 
-        exp="spr_${cfg}_ep${ppo_epoch}_mb${num_mini_batch}_seed${seed}_${mode_tag}"
+        exp="spr_${cfg}_ep${ppo_epoch}_mb${num_mini_batch}_seed${seed}_${mode_tag}${steps_tag}"
         out_csv="${collect_dir}/${exp}.csv"
         out_kl_csv="${collect_dir}/${exp}_kl.csv"
 
