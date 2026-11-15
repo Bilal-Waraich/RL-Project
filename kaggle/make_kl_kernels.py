@@ -112,7 +112,7 @@ def job_cells(cfg, seed, mode, threshold, steps="20000000"):
     run = code(
         "# 5. Run it (logs to train.log)\n"
         "import os, subprocess, time\n"
-        "env = dict(os.environ, PYTHONPATH=CODE, WANDB_MODE=\"disabled\")\n"
+        "env = dict(os.environ, PYTHONPATH=CODE, WANDB_MODE=\"disabled\", PYTHONUNBUFFERED=\"1\")\n"
         "start = time.time()\n"
         "with open(\"/kaggle/working/train.log\", \"w\") as log:\n"
         "    returncode = subprocess.run(cmd, cwd=CODE + \"/onpolicy/scripts\", env=env,\n"
