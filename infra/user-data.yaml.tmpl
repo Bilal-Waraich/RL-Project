@@ -35,9 +35,15 @@ write_files:
 
       VENV=/opt/venv
       python3 -m venv "$VENV"
+      echo "run.sh: venv created, installing torch (cpu wheel)..."
       "$VENV/bin/pip" install -q torch --index-url https://download.pytorch.org/whl/cpu
-      "$VENV/bin/pip" install -q absl-py tensorboardX setproctitle seaborn imageio six wandb "gym==0.26.2"
-      (cd "$CODE_DIR/on-policy" && "$VENV/bin/pip" install -q -e .)
+      # numpy<2: gym 0.26.2 uses np.bool8, removed in numpy 2.0
+      "$VENV/bin/pip" install -q absl-py tensorboardX setproctitle seaborn imageio six wandb "gym==0.26.2" "numpy<2"
+      echo "run.sh: installing on-policy (editable)..."
+      (cd "$CODE_DIR/on-policy" && "$VENV/bin/pip" install -q -e .) || echo "run.sh: WARNING pip install -e failed"
+      "$VENV/bin/python" -c "import numpy, gym, torch; print('run.sh: stack ok, numpy', numpy.__version__, 'gym', gym.__version__)"
+
+      echo "run.sh: clones ok, seeding queue state..."
 
       COLLECT="$CODE_DIR/on-policy/onpolicy/scripts/results/spread_kl"
       RESULTS_COLLECT="$RES_DIR/on-policy/onpolicy/scripts/results/spread_kl"
@@ -53,34 +59,44 @@ write_files:
       git -C "$RES_DIR" config user.name "cloud-bot"
 
       cd "$CODE_DIR/on-policy/onpolicy/scripts/train_mpe_scripts"
+      echo "run.sh: starting {{N_WORKERS}} worker(s) (NUM_ENV_STEPS={{NUM_ENV_STEPS}}, MODE={{MODE}})"
       for i in $(seq 1 {{N_WORKERS}}); do
         MODE="{{MODE}}" KL_THRESHOLD="{{KL_THRESHOLD}}" NUM_ENV_STEPS="{{NUM_ENV_STEPS}}" PYTHON_BIN="$VENV/bin/python" \
           sh train_mpe_spread_kl_worker.sh > "/var/log/worker-$i.log" 2>&1 &
       done
 
       # sync loop: push new CSVs to the results branch; destroy when done
+      pushed=0
       while true; do
         for f in "$COLLECT"/*.csv; do
           [ -e "$f" ] || continue
           base=$(basename "$f")
           if [ ! -e "$RESULTS_COLLECT/$base" ]; then
             cp "$f" "$RESULTS_COLLECT/$base"
-            (
-              cd "$RES_DIR" \
+            if (cd "$RES_DIR" \
               && git add -A on-policy/onpolicy/scripts/results/spread_kl \
               && git commit -q -m "KL results: $base (cloud)" \
               && git pull --rebase -q -X theirs origin "{{RESULTS_BRANCH}}" \
-              && git push -q origin "{{RESULTS_BRANCH}}"
-            ) || echo "sync of $base failed (will retry next loop)"
+              && git push -q origin "{{RESULTS_BRANCH}}"); then
+              pushed=$((pushed+1))
+            else
+              echo "sync of $base failed (will retry next loop)"
+            fi
           fi
         done
-        # workers all exited (queue empty) -> destroy this server
+        # workers all exited (queue empty) -> destroy this server, but ONLY if
+        # this session actually produced results; otherwise stay up (until
+        # MAX_HOURS) so the failure can be inspected instead of silently lost
         if ! pgrep -f train_mpe_spread_kl_worker.sh > /dev/null; then
           sleep 5
           if ! pgrep -f train_mpe_spread_kl_worker.sh > /dev/null; then
-            echo "queue empty, destroying server"
-            destroy
-            exit 0
+            if [ "$pushed" -eq 0 ]; then
+              echo "run.sh: workers exited but NOTHING was pushed; NOT destroying (inspect /var/log/worker-*.log)"
+            else
+              echo "run.sh: queue empty after $pushed pushed file(s), destroying server"
+              destroy
+              exit 0
+            fi
           fi
         fi
         sleep 60
