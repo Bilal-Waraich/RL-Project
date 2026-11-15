@@ -9,7 +9,7 @@ LOG=kaggle/kernels/verify.log
 
 mkdir -p "$OUT_BASE"
 
-for round in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+for round in $(seq 1 180); do
     done_count=0
     for k in $KERNELS; do
         [ -f "$OUT_BASE/$k/.verified" ] && { done_count=$((done_count+1)); continue; }
