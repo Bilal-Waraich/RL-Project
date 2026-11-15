@@ -42,8 +42,12 @@ def api(method, path, token, payload=None):
         API + path, data=data, method=method,
         headers={"Authorization": "Bearer " + token,
                  "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        body = r.read().decode()
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            body = r.read().decode()
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode().strip()
+        raise RuntimeError("%s %s -> HTTP %d: %s" % (method, path, e.code, detail)) from None
     return json.loads(body) if body else {}
 
 
@@ -87,11 +91,12 @@ def hourly_price(token, server_type, location=None):
 
 def resolve_ssh_key(token, pubkey_path):
     """Return the Hetzner SSH key ID for the local public key, creating it if needed."""
-    out = subprocess.run(["ssh-keygen", "-lf", str(pubkey_path)],
+    out = subprocess.run(["ssh-keygen", "-lf", str(pubkey_path), "-E", "md5"],
                          capture_output=True, text=True)
     if out.returncode != 0:
         sys.exit("cannot fingerprint %s: %s" % (pubkey_path, out.stderr.strip()))
-    fingerprint = out.stdout.split()[1]
+    # Hetzner reports MD5 fingerprints ("aa:bb:..."), so compare in that format
+    fingerprint = out.stdout.split()[1].removeprefix("MD5:")
     keys = api("GET", "/ssh_keys", token)["ssh_keys"]
     for key in keys:
         if key["fingerprint"] == fingerprint:
@@ -187,7 +192,9 @@ def main():
 
     p_up = sub.add_parser("up")
     p_up.add_argument("--job", required=True, help="job label, e.g. kl_log, kl_stop, spread_grid")
-    p_up.add_argument("--type", default="ccx43", help="16 dedicated vCPU / 64 GB")
+    p_up.add_argument("--type", default="cx43",
+                      help="8 vCPU / 16 GB shared (new gen; legacy cpx/ccx types are "
+                           "blocked on new accounts, dedicated needs a quota increase)")
     p_up.add_argument("--location", default="fsn1")
     p_up.add_argument("--hours", type=float, default=12.0, help="hard cost cap per server")
     p_up.add_argument("--workers", type=int, default=4, help="concurrent runs on this server")
