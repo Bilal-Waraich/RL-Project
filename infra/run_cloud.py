@@ -74,11 +74,14 @@ def required_env(name):
     return value
 
 
-def hourly_price(token, server_type):
+def hourly_price(token, server_type, location=None):
     pricing = api("GET", "/pricing", token)["pricing"]["server_types"]
     for entry in pricing:
-        if entry["type"]["name"] == server_type:
-            return float(entry["hourly"]["net"]), float(entry["monthly"]["net"])
+        if entry["name"] == server_type:
+            for price in entry["prices"]:
+                if location is None or price["location"] == location:
+                    return (float(price["price_hourly"]["net"]),
+                            float(price["price_monthly"]["net"]))
     return None, None
 
 
@@ -110,7 +113,7 @@ def resolve_image(token):
 def cmd_up(args):
     token = required_env("HETZNER_TOKEN")
     user_data = render_user_data(args)
-    net, monthly = hourly_price(token, args.type)
+    net, monthly = hourly_price(token, args.type, args.location)
     if net is None:
         sys.exit("unknown server type %r (try: list via GET /server_types)" % args.type)
     print("server type %s: EUR %.4f/h (EUR %.2f/month)" % (args.type, net, monthly))
@@ -155,7 +158,8 @@ def cmd_list(args):
     for s in servers:
         age_h = (time.time() - time.mktime(
             time.strptime(s["created"].split(".")[0], "%Y-%m-%dT%H:%M:%S"))) / 3600
-        net, _ = hourly_price(token, s["server_type"]["name"]) or (float("nan"), None)
+        net, _ = hourly_price(token, s["server_type"]["name"],
+                              s["location"]["name"]) or (float("nan"), None)
         print("id=%-9s %-28s %-12s up %.1fh  ~EUR %.2f so far  %s" % (
             s["id"], s["name"], s["status"], age_h, age_h * net,
             s["public_net"]["ipv4"]["ip"]))
