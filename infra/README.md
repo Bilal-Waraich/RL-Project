@@ -10,20 +10,29 @@ template later), and **no new infrastructure to maintain**.
     python infra/run_cloud.py up --job kl_log --workers 4 --hours 12
 
 1. Renders `user-data.yaml.tmpl` (cloud-init) with your tokens and job settings.
-2. Creates a server (default `ccx43`: 16 dedicated vCPU / 64 GB RAM, ~EUR 0.08/h
-   — check the printed price; Hetzner bills hourly, prices exclude VAT).
+2. Creates a server (default `cx43`: 8 shared vCPU / 16 GB RAM, ~EUR 0.026/h —
+   check the printed price; Hetzner bills hourly, prices exclude VAT). NOTE:
+   legacy-type names (cpx31/ccx43/…) are rejected on new Hetzner accounts with
+   a misleading "unsupported location" error, and dedicated (ccx) types need a
+   support-requested quota increase (403 resource_limit_exceeded). One 60k–20M
+   spread_kl run needs ~13 GB RAM, so one run per cx43; for 4 parallel runs
+   use `cx53` (16 vCPU / 32 GB, ~EUR 0.047/h) or two cx43 servers. Hetzner
+   also 412s (`error during placement`) when a location is temporarily out of
+   capacity; `up` retries across fsn1/nbg1/hel1 automatically.
 3. The server, on boot, with zero manual steps:
    - clones the **code branch** (default `feature/kl-diagnostics`) and the
      **results branch** (`kaggle-runs`),
-   - installs a venv (torch CPU, gym 0.26.2 — the exact combination validated
-     on Kaggle),
+   - installs a venv (torch CPU, gym 0.26.2, numpy<2 — numpy 2.x breaks
+     gym 0.26.2's np.bool8; Ubuntu 24.04's pip would otherwise resolve 2.x),
    - seeds finished runs from the results branch so no work is duplicated,
    - starts `--workers` copies of the claim-based worker
      (`train_mpe_spread_kl_worker.sh`), which pick up whatever is left in the
      queue — including jobs claimed-but-unfinished by Kaggle sessions,
    - pushes each finished run's CSVs to the results branch (with a
      pull-rebase retry, so multiple servers don't conflict),
-   - **deletes itself** when the queue is empty, or after `--hours`
+   - **deletes itself** when the queue is empty *and* this session pushed at
+     least one result — a drained queue with nothing pushed keeps the server
+     up until `--hours` so failures can be inspected — or after `--hours`
      (hard cost cap, enforced independently of the queue).
 
 So "run the stop-mode phase" is one command:
