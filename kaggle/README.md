@@ -1,48 +1,67 @@
-# Kaggle integration
+# Kaggle integration (KL diagnostics)
 
-## Why Kaggle for these runs
+Follows the group's launcher pattern (`mappo-spread-15x4-seed-N` kernels), with
+one simplification: **one kernel per run, cloning the team repo directly at a
+branch** — no patching on Kaggle. The branch carries both the modern-Python
+compatibility fixes (`imp` → `importlib`, ragged-obs `np.stack`, now merged
+into the repo) and the KL code, so every kernel is: clone → install → run one
+(config, seed, mode) job → collect artifacts.
 
-The Spread runs are deliberately CPU-bound (`CUDA_VISIBLE_DEVICES=` in the worker
-scripts), so Kaggle's free CPU-only sessions (4 vCPUs, 30 GB RAM, 12 h batch
-limit) are enough. Each 20M-step run finishes well within the limit, and the
-worker scripts claim jobs atomically, so several sessions/accounts can share
-one queue without duplicating work. Use local runs only for short smoke tests;
-use Kaggle for the full queues.
+## Why the token, and its scope
 
-## One-time setup (per Kaggle account)
+The team repo is **private**, so the kernel clones it with a GitHub token.
+The token is embedded in the generated (private) kernels — it never touches
+git. Use a **fine-grained token scoped to this repository** if you can
+(Settings → Developer settings → Fine-grained tokens → Contents: Read-only is
+enough, since results come back via kernel output, not git push). Generated
+kernels live in `kaggle/kernels/`, which is gitignored.
 
-1. Create a GitHub fine-grained personal access token with **Contents: Read and
-   write** permission on `Bilal-Waraich/RL-Project` (Settings -> Developer
-   settings -> Fine-grained tokens).
-2. In the Kaggle notebook editor: Add-ons -> Secrets -> add the token under the
-   name `GITHUB_TOKEN` and attach it to the notebook.
-3. Notebook settings: Internet **ON**, Accelerator **None**.
-4. Upload `run_kl_diagnostics.ipynb` (File -> Import Notebook) and click
-   **Save version -> Save & Run All (Batch)**.
+## Generate kernels
 
-## Using the notebook
+    GITHUB_TOKEN=ghp_... python kaggle/make_kl_kernels.py --smoke
+    GITHUB_TOKEN=ghp_... python kaggle/make_kl_kernels.py --phase log
+    GITHUB_TOKEN=ghp_... python kaggle/make_kl_kernels.py --phase stop --threshold 0.02
 
-Set the parameters in the first cell:
+Each kernel appears in `kernels/<name>/` as `<name>.ipynb` +
+`kernel-metadata.json`. Kernel names encode the run:
+`mappo-spread-kllog-c-seed-2`, `mappo-spread-klstop002-15x2-seed-3`.
 
-| Parameter        | Meaning                                                      |
-|------------------|--------------------------------------------------------------|
-| `BRANCH`         | branch with the KL code and worker scripts                   |
-| `MODE`           | `log` = KL logging only, `stop` = KL-based early stopping    |
-| `KL_THRESHOLD`   | early-stop threshold, used when `MODE = "stop"`              |
-| `N_WORKERS`      | concurrent runs in this session (2 is safe on 4 vCPUs)       |
-| `EXPECTED_RUNS`  | 12 = 4 configs x 3 seeds per mode                            |
-| `DEADLINE_HOURS` | stop claiming new jobs before the 12 h session limit         |
+## Push and monitor (Kaggle API)
 
-Workflow: run `MODE=log` first (12 runs). Calibrate `KL_THRESHOLD` from the
-logged KL traces (e.g. the ~95th percentile of config A's per-update KL), then
-run `MODE=stop` with that threshold (12 runs).
+    kaggle kernels push kaggle/kernels/mappo-spread-kl-smoke   # pushes + starts the run
+    kaggle kernels status iammatthi/mappo-spread-kl-smoke
+    kaggle kernels output iammatthi/mappo-spread-kl-smoke -p out/   # when complete
 
-## How state works
+Prerequisites on the local machine: `~/.kaggle/kaggle.json` or
+`KAGGLE_API_TOKEN`, and a phone-verified Kaggle account (needed for the
+Internet-ON setting the clone requires). Mind Kaggle's concurrent-session
+limit when pushing all 12 at once.
 
-- Completed runs are collected as CSVs into
-  `on-policy/onpolicy/scripts/results/spread_kl/` and committed back to
-  `BRANCH` at the end of the session (with a pull --rebase retry loop, so
-  multiple accounts can push concurrently).
-- Claims (`.claims/`) are local to each session, so a session that dies at the
-  12 h limit simply leaves unfinished jobs unclaimed for the next session.
-- Re-running the notebook skips jobs whose CSV is already on the branch.
+Each run produces, in `/kaggle/working/runs/<tag>/` (tag =
+`spread_<cfg>_seed<S>_<mode>`):
+
+| File | Content |
+|---|---|
+| `learning_curve.csv` | per-PPO-iteration episode reward (the group's standard artifact) |
+| `kl_curve.csv` | per-update `approx_kl` (+ `early_stop` flag) — the new artifact |
+| `summary.json`, `train.log`, `DONE.json` | tensorboard export, stdout, run metadata |
+
+## Experiment plan
+
+1. `--smoke`: config A logging for 60k steps + config C with threshold 1e-6
+   (every update must trigger an early stop). Verify `kl_curve.csv` looks right.
+2. `--phase log` (12 kernels): A, 5x2, C, 15x2 × seeds 1–3 with full 20M steps.
+   From these traces, pick `--threshold` ≈ 95th percentile of config A's
+   per-update KL.
+3. `--phase stop --threshold <T>` (12 kernels): same configs with early
+   stopping. Prediction: if "the policy moves too far per update" is the reason
+   more updates hurt, C/15x2 + early stop should approach A, while A + early
+   stop stays unchanged.
+
+## Collecting results
+
+After the kernels finish, download the outputs (`kaggle kernels output`) and
+copy them into `on-policy/onpolicy/scripts/results/spread_kl/` using the same
+file naming as `train_mpe_spread_kl_worker.sh`
+(`spr_<cfg>_ep<E>_mb<M>_seed<S>_kllog.csv` + `_kl.csv`), then commit to the
+`kaggle-runs` branch as usual.
