@@ -1,6 +1,6 @@
 # MAPPO reproduction - all results (Kaggle CPU, 128 envs)
 
-Updated 2026-11-14T10:58:10+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
+Updated 2026-11-15T01:45:04+00:00 UTC. Final return = mean of last 10% of training episode-reward points.
 Paper values read off Fig. 6 by eye (about +-2).
 
 ## Spread
@@ -12,8 +12,9 @@ Paper values read off Fig. 6 by eye (about +-2).
 | C | 15 | 1 | 10 | -114.60, -115.49, -114.99, -115.47, -114.39, -114.55, -115.89, -114.28, -115.72, -114.71 | -115.01 +- 0.59 | ~ -115 | - |
 | D | 10 | 2 | 10 | -114.41, -115.67, -115.32, -115.69, -115.36, -115.78, -115.47, -115.57, -115.54, -115.70 | -115.45 +- 0.40 | ~ -115 | - |
 | E | 10 | 4 | 10 | -117.54, -117.41, -117.22, -117.87, -117.79, -118.31, -118.01, -116.58, -117.80, -116.94 | -117.55 +- 0.52 | ~ -118 | - |
-| 5x2 | 5 | 2 | 5 | -112.06, -112.21, -111.72, -111.98, -111.70 | -111.93 +- 0.22 | - (ablation) | - |
-| 15x2 | 15 | 2 | 5 | -118.39, -118.41, -116.88, -118.40, -117.91 | -118.00 +- 0.66 | - (ablation) | - |
+| 5x2 | 5 | 2 | 10 | -112.06, -112.21, -111.72, -111.98, -111.70, -111.90, -111.89, -112.03, -111.93, -112.11 | -111.95 +- 0.16 | - (ablation) | - |
+| 15x2 | 15 | 2 | 5 | -118.39, -118.41, -116.88, -118.40, -117.91 | -118.00 +- 0.66 | - (ablation) | running s6, running s7, running s8, running s9, running s10 |
+| 15x4 | 15 | 4 | 0 | - | - | - (ablation) | running s1, running s2, running s3, running s4, running s5, running s6, running s7, running s8, running s9, running s10 |
 
 ## Reference
 
