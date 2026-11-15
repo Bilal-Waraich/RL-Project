@@ -14,8 +14,10 @@
 #   15x2          | 15         |  2             (worst cell: epochs x mini-batches)
 #
 # Hyperparameters follow train_mpe_spread_worker.sh (20M env steps, 3 agents,
-# --use_ReLU, shared policy). Runs without wandb (--use_wandb omitted), so the
-# per-run outputs live under .../runN/ and are collected with find.
+# --use_ReLU, shared policy). NOTE: --use_wandb is a store_false flag, so it
+# must be PASSED to disable wandb (omitting it leaves wandb on, which then
+# demands an API key). Runs without wandb, so the per-run outputs live under
+# .../runN/ and are collected with find.
 # Run from this directory:
 #   MODE=log              PYTHON_BIN=<python> sh train_mpe_spread_kl_worker.sh
 #   MODE=stop KL_THR=0.02 PYTHON_BIN=<python> sh train_mpe_spread_kl_worker.sh
@@ -86,10 +88,14 @@ do
         CUDA_VISIBLE_DEVICES= MALLOC_ARENA_MAX=2 ${PYTHON_BIN} ../train/train_mpe.py --env_name ${env} --algorithm_name ${algo} --experiment_name ${exp} \
         --scenario_name ${scenario} --num_agents ${num_agents} --num_landmarks ${num_landmarks} --seed ${seed} \
         --n_training_threads 1 --n_rollout_threads 128 --num_mini_batch ${num_mini_batch} --episode_length 25 --num_env_steps ${NUM_ENV_STEPS:-20000000} \
-        --ppo_epoch ${ppo_epoch} --use_ReLU --gain 0.01 --lr 7e-4 --critic_lr 7e-4 ${extra_flags}
+        --ppo_epoch ${ppo_epoch} --use_ReLU --gain 0.01 --lr 7e-4 --critic_lr 7e-4 --use_wandb ${extra_flags}
 
         # collect the learning curve and the per-update KL trace of this run
         run_dir=`find ../results/MPE/${scenario}/${algo}/${exp} -name learning_curve.csv | sed 's|/learning_curve.csv||' | head -1`
+        if [ -z "${run_dir}" ]; then
+            echo "worker $$: ERROR: no learning_curve.csv under ../results/MPE/${scenario}/${algo}/${exp} for ${exp}; job failed, not collected"
+            continue
+        fi
         cp "${run_dir}/learning_curve.csv" "${out_csv}"
         cp "${run_dir}/kl_curve.csv" "${out_kl_csv}"
         echo "worker $$: collected ${run_dir} -> ${out_csv}, ${out_kl_csv}"
