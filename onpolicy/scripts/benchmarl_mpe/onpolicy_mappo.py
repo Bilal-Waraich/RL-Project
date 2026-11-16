@@ -497,6 +497,25 @@ def onpolicy_init_(module, activation, out_gain):
             torch.nn.init.orthogonal_(w, gain=gain)
 
 
+def use_onpolicy_landmark_spawn(scenario_cls, factor):
+    """onpolicy draws landmark positions from factor * U(-1, 1) (factor 0.8 for spread,
+    reference and tag's obstacles); PettingZoo draws them from U(-1, 1) (tag: U(-0.9, 0.9)).
+    Rescale the landmarks after PettingZoo's reset, which gives exactly onpolicy's spawn
+    distribution while keeping PettingZoo's random-number stream."""
+    if getattr(scenario_cls, "_onpolicy_spawn", None) is not None:
+        return
+    original = scenario_cls.reset_world
+
+    def reset_world(self, world, np_random):
+        original(self, world, np_random)
+        for lm in world.landmarks:
+            if not getattr(lm, "boundary", False):
+                lm.state.p_pos = lm.state.p_pos * factor
+
+    scenario_cls.reset_world = reset_world
+    scenario_cls._onpolicy_spawn = factor
+
+
 def use_onpolicy_reference_reward():
     """PettingZoo simple_reference rewards -dist (sqrt); onpolicy's scenario uses -dist^2.
     Patch the scenario to -dist^2; with local_ratio=0 every agent then receives the mean of
@@ -510,6 +529,7 @@ def use_onpolicy_reference_reward():
         return -float(np.sum(np.square(agent.goal_a.state.p_pos - agent.goal_b.state.p_pos)))
 
     Scenario.reward = reward
+    use_onpolicy_landmark_spawn(Scenario, 0.8)   # onpolicy: 0.8 * U(-1, 1)
 
 
 def use_onpolicy_spread_reward():
@@ -535,6 +555,7 @@ def use_onpolicy_spread_reward():
         return float(np.mean([onpolicy_agent_reward(self, a, world) for a in world.agents]))
 
     Scenario.global_reward = global_reward
+    use_onpolicy_landmark_spawn(Scenario, 0.8)   # onpolicy: 0.8 * U(-1, 1)
 
 
 def use_onpolicy_physics():
