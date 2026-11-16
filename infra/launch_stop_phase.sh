@@ -27,7 +27,7 @@ while ! exists; do
         exit 1
     fi
     log "attempt $tries: launching (placement may 412)..."
-    (cd "$REPO" && python3 infra/run_cloud.py up --job klstop --mode stop --threshold 0.0078 \
+    (cd "$REPO" && PYTHONUNBUFFERED=1 python3 infra/run_cloud.py up --job klstop --mode stop --threshold 0.0078 \
         --type cx53 --workers 2 --hours 14) >> "$LOG" 2>&1
     if exists; then
         log "server launched"
