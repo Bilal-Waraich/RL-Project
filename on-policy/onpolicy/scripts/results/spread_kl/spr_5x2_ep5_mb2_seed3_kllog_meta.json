@@ -1,0 +1,23 @@
+{
+ "tag": "spread_5x2_seed3_kllog",
+ "config": "5x2",
+ "seed": 3,
+ "epochs": 5,
+ "minibatches": 2,
+ "mode": "log",
+ "kl_threshold": "0.02",
+ "steps": 20000000,
+ "envs": 128,
+ "final_return": -112.11922412109375,
+ "kl_updates_total": 62500,
+ "kl_early_stops": 0,
+ "wall_s": 17950.8,
+ "returncode": 0,
+ "repo": "Bilal-Waraich/RL-Project",
+ "branch": "feature/kl-diagnostics",
+ "repo_commit": "b908cfe",
+ "python": "3.13.18",
+ "torch": "2.11.0+cpu",
+ "numpy": "2.1.3",
+ "gym": "0.26.2"
+}
