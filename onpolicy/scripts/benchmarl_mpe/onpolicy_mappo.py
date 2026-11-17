@@ -271,8 +271,10 @@ class OnpolicyMappo(Mappo):
     """MAPPO with onpolicy's advantage normalisation, clipped value loss and (optionally)
     ValueNorm (onpolicy default: use_valuenorm=True)."""
 
-    def __init__(self, value_norm=True, chunk_length=0, factored_action_sizes=None, **kwargs):
+    def __init__(self, value_norm=True, adv_norm=True, chunk_length=0,
+                 factored_action_sizes=None, **kwargs):
         self.value_norm = value_norm
+        self.adv_norm = adv_norm
         self.chunk_length = chunk_length
         self.factored_action_sizes = tuple(factored_action_sizes) if factored_action_sizes else None
         self._value_norms = {}
@@ -305,8 +307,9 @@ class OnpolicyMappo(Mappo):
         # onpolicy (r_mappo.train) normalises advantages once over the whole batch of each
         # agent, before splitting it into mini-batches: (A - nanmean) / (nanstd + 1e-5).
         # torchrl would normalise inside every mini-batch instead (differs for D, E).
-        adv = batch.get((group, "advantage"))
-        batch.set((group, "advantage"), (adv - adv.mean()) / (adv.std(correction=0) + 1e-5))
+        if self.adv_norm:
+            adv = batch.get((group, "advantage"))
+            batch.set((group, "advantage"), (adv - adv.mean()) / (adv.std(correction=0) + 1e-5))
         if not self._chunking():
             return batch
         L = self.chunk_length
@@ -412,6 +415,7 @@ class OnpolicyMappo(Mappo):
 @dataclass
 class OnpolicyMappoConfig(MappoConfig):
     value_norm: bool = True
+    adv_norm: bool = True
     chunk_length: int = 0
     factored_action_sizes: Optional[Sequence[int]] = None
 
@@ -497,6 +501,25 @@ def onpolicy_init_(module, activation, out_gain):
             torch.nn.init.orthogonal_(w, gain=gain)
 
 
+def use_onpolicy_landmark_spawn(scenario_cls, factor):
+    """onpolicy draws landmark positions from factor * U(-1, 1) (factor 0.8 for spread,
+    reference and tag's obstacles); PettingZoo draws them from U(-1, 1) (tag: U(-0.9, 0.9)).
+    Rescale the landmarks after PettingZoo's reset, which gives exactly onpolicy's spawn
+    distribution while keeping PettingZoo's random-number stream."""
+    if getattr(scenario_cls, "_onpolicy_spawn", None) is not None:
+        return
+    original = scenario_cls.reset_world
+
+    def reset_world(self, world, np_random):
+        original(self, world, np_random)
+        for lm in world.landmarks:
+            if not getattr(lm, "boundary", False):
+                lm.state.p_pos = lm.state.p_pos * factor
+
+    scenario_cls.reset_world = reset_world
+    scenario_cls._onpolicy_spawn = factor
+
+
 def use_onpolicy_reference_reward():
     """PettingZoo simple_reference rewards -dist (sqrt); onpolicy's scenario uses -dist^2.
     Patch the scenario to -dist^2; with local_ratio=0 every agent then receives the mean of
@@ -510,6 +533,7 @@ def use_onpolicy_reference_reward():
         return -float(np.sum(np.square(agent.goal_a.state.p_pos - agent.goal_b.state.p_pos)))
 
     Scenario.reward = reward
+    use_onpolicy_landmark_spawn(Scenario, 0.8)   # onpolicy: 0.8 * U(-1, 1)
 
 
 def use_onpolicy_spread_reward():
@@ -535,6 +559,7 @@ def use_onpolicy_spread_reward():
         return float(np.mean([onpolicy_agent_reward(self, a, world) for a in world.agents]))
 
     Scenario.global_reward = global_reward
+    use_onpolicy_landmark_spawn(Scenario, 0.8)   # onpolicy: 0.8 * U(-1, 1)
 
 
 def use_onpolicy_physics():
@@ -564,7 +589,7 @@ def use_onpolicy_physics():
 def build(task, ppo_epoch, num_mini_batch, seed, max_frames, save_folder, loggers,
           device, parallel, share_policy, project_name, activation="relu", value_norm=True,
           onpolicy_net=True, onpolicy_physics=True, onpolicy_init=True, chunk_length=10,
-          factored_action_sizes=None):
+          factored_action_sizes=None, adv_norm=True):
     assert FRAMES_PER_BATCH % num_mini_batch == 0
     if onpolicy_physics:
         assert not parallel, "onpolicy_physics patches the class in this process only"
@@ -581,6 +606,7 @@ def build(task, ppo_epoch, num_mini_batch, seed, max_frames, save_folder, logger
     algo.lmbda = 0.95
     algo.minibatch_advantage = False
     algo.value_norm = value_norm
+    algo.adv_norm = adv_norm
     algo.chunk_length = chunk_length
     algo.factored_action_sizes = factored_action_sizes
 
@@ -673,6 +699,8 @@ def base_parser(default_out):
     # together do they reproduce onpolicy's comm learning curve (see README).
     p.add_argument("--no_value_norm", action="store_true",
                    help="disable ValueNorm (onpolicy use_valuenorm); on by default")
+    p.add_argument("--no_adv_norm", action="store_true",
+                   help="disable advantage normalisation (onpolicy always normalises; this is an ablation)")
     p.add_argument("--onpolicy_net", action=argparse.BooleanOptionalAction, default=True,
                    help="input LayerNorm and post-GRU LayerNorm as in onpolicy")
     p.add_argument("--onpolicy_physics", action=argparse.BooleanOptionalAction, default=True,
@@ -722,7 +750,8 @@ def run(task, args, share_policy, project_name, factored_action_sizes=None):
                        save_folder, args.loggers, args.device,
                        args.parallel_collection, share_policy, project_name, args.activation,
                        not args.no_value_norm, args.onpolicy_net, args.onpolicy_physics,
-                       args.onpolicy_init, args.data_chunk_length, factored_action_sizes)
+                       args.onpolicy_init, args.data_chunk_length, factored_action_sizes,
+                       adv_norm=not args.no_adv_norm)
     experiment.run()          # also closes the loggers and writes the final checkpoint
     n = flush_to_disk(save_folder)
     # last line of train.log; the sweep scripts only count a run as finished if it is there
