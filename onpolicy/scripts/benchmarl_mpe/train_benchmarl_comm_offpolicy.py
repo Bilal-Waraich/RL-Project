@@ -5,11 +5,19 @@ Uses the same environment as train_benchmarl_comm.py: onpolicy's MPE physics, pe
 the same evaluation schedule (every 20 collections, 32 episodes, greedy actions). Returns are
 on BenchMARL's scale (multiply by 2 for onpolicy's), exactly like the MAPPO runs.
 
-Caveat: BenchMARL centralises only *within* an agent group, and the speaker and listener are
-separate groups (different observation and action spaces). QMIX therefore mixes a single Q per
-group (it is closer to independent Q-learning on the shared reward), and MADDPG's critic sees
-the global state but only its own group's action. MAPPO's critic sees the global state, as in
-onpolicy, so it is not affected.
+Joint group (default, as in the original algorithms): BenchMARL centralises only *within* an
+agent group, and PettingZoo's speaker and listener differ in observation size (3 vs 11) and
+action count (3 vs 5), so BenchMARL would put them in separate groups. JointSpeakerListener pads
+them to one shape so both agents form ONE group:
+  * observations are zero-padded to 11 (each agent keeps its own network, so padding carries no
+    information and changes nothing it can compute);
+  * discrete actions: Discrete(5) for both, with an action mask hiding the speaker's 2 extra
+    actions (QMIX never picks them); continuous: the speaker's 2 extra action dims are ignored;
+  * the global state (concatenation of the real observations) is unchanged.
+QMIX then mixes both agents' Qs into Q_tot with a state-conditioned monotonic mixer trained on
+the team reward, and each MADDPG critic is Q_i(state, a_speaker, a_listener), as in the papers.
+--separate_groups restores BenchMARL's default grouping (QMIX ~ independent Q-learning,
+MADDPG critics without the other agent's action).
 
 QMIX uses discrete actions; MADDPG needs continuous actions (PettingZoo's continuous MPE action
 space, same dynamics). Both use a 64x64 ReLU MLP like onpolicy's hidden size.
@@ -23,9 +31,102 @@ from benchmarl.environments import PettingZooTask
 from benchmarl.experiment import Experiment, ExperimentConfig
 from benchmarl.models.mlp import MlpConfig
 
+import gymnasium
+import numpy as np
+from pettingzoo.utils.env import ParallelEnv
+from torchrl.envs.libs.pettingzoo import PettingZooWrapper
+
 from onpolicy_mappo import (COMPLETE_MARKER, EPISODE_LENGTH, FRAMES_PER_BATCH, N_ROLLOUT_THREADS,
                             RESULTS_DIR, PerEnvSeedPettingZoo, TruncationAsTermination,
                             flush_to_disk, use_onpolicy_physics)
+
+
+OBS_DIM, N_ACT = 11, 5          # listener's sizes; the speaker (3 obs, 3 actions) is padded
+
+
+class JointSpeakerListener(ParallelEnv):
+    """PettingZoo speaker-listener with both agents padded to the listener's spaces."""
+
+    def __init__(self, env, continuous):
+        self.env, self.continuous = env, continuous
+        self.possible_agents = list(env.possible_agents)
+        self.metadata = env.metadata
+        self.render_mode = None
+        self._obs_space = gymnasium.spaces.Box(-np.inf, np.inf, (OBS_DIM,), np.float32)
+        self._act_space = (gymnasium.spaces.Box(0.0, 1.0, (N_ACT,), np.float32) if continuous
+                           else gymnasium.spaces.Discrete(N_ACT))
+        self._n_act = {a: (env.action_space(a).shape[0] if continuous else env.action_space(a).n)
+                       for a in self.possible_agents}
+
+    @property
+    def agents(self):
+        return self.env.agents
+
+    def observation_space(self, agent):
+        return self._obs_space
+
+    def action_space(self, agent):
+        return self._act_space
+
+    def _pad(self, obs):
+        out = {}
+        for a, o in obs.items():
+            p = np.zeros(OBS_DIM, dtype=np.float32)
+            p[: len(o)] = o
+            out[a] = p
+        return out
+
+    def _infos(self, infos):
+        if self.continuous:
+            return infos
+        out = {}
+        for a in self.possible_agents:
+            mask = np.zeros(N_ACT, dtype=np.int8)
+            mask[: self._n_act[a]] = 1
+            out[a] = dict(infos.get(a, {}), action_mask=mask)
+        return out
+
+    def reset(self, seed=None, options=None):
+        obs, infos = self.env.reset(seed=seed, options=options)
+        return self._pad(obs), self._infos(infos)
+
+    def step(self, actions):
+        real = {}
+        for a, act in actions.items():
+            n = self._n_act[a]
+            real[a] = (np.asarray(act, dtype=np.float32)[:n] if self.continuous
+                       else min(int(act), n - 1))     # masked, so always < n anyway
+        obs, rew, term, trunc, infos = self.env.step(real)
+        return self._pad(obs), rew, term, trunc, self._infos(infos)
+
+    def state(self):
+        return self.env.state()
+
+    def render(self):
+        return None
+
+    def close(self):
+        self.env.close()
+
+
+class JointSpeakerListenerTask(PerEnvSeedPettingZoo):
+    """Both agents in one group; per-env seeds as in onpolicy (seed + rank * 1000)."""
+
+    def get_env_fun(self, num_envs, continuous_actions, seed, device):
+        import itertools
+        from pettingzoo.mpe import simple_speaker_listener_v4
+        rank = itertools.count()
+
+        def make_env():
+            env_seed = None if seed is None else seed + next(rank) * 1000
+            pz = simple_speaker_listener_v4.parallel_env(max_cycles=EPISODE_LENGTH,
+                                                         continuous_actions=continuous_actions)
+            return PettingZooWrapper(
+                JointSpeakerListener(pz, continuous_actions), return_state=True,
+                group_map={"agents": list(pz.possible_agents)}, categorical_actions=True,
+                seed=env_seed, device=device)
+
+        return make_env
 
 
 def main():
@@ -40,6 +141,8 @@ def main():
     p.add_argument("--buffer_size", type=int, default=1_000_000)
     p.add_argument("--anneal_frames", type=int, default=500_000,
                    help="epsilon (QMIX) / Gaussian noise (MADDPG) annealed over these frames")
+    p.add_argument("--separate_groups", action="store_true",
+                   help="BenchMARL's default grouping (speaker and listener in separate groups)")
     p.add_argument("--save_folder", type=str, default=None)
     p.add_argument("--loggers", nargs="*", default=["csv"])
     p.add_argument("--n_training_threads", type=int, default=1)
@@ -51,7 +154,8 @@ def main():
 
     use_onpolicy_physics()
     base = PettingZooTask.SIMPLE_SPEAKER_LISTENER.get_from_yaml()
-    task = PerEnvSeedPettingZoo(name=base.name, config=base.config)
+    task_cls = PerEnvSeedPettingZoo if args.separate_groups else JointSpeakerListenerTask
+    task = task_cls(name=base.name, config=base.config)
     task.config["max_cycles"] = EPISODE_LENGTH
 
     if args.algo == "qmix":
