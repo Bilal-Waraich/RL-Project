@@ -20,7 +20,7 @@ the team reward, and each MADDPG critic is Q_i(state, a_speaker, a_listener), as
 MADDPG critics without the other agent's action).
 
 QMIX uses discrete actions; MADDPG needs continuous actions (PettingZoo's continuous MPE action
-space, same dynamics). Both use a 64x64 ReLU MLP like onpolicy's hidden size.
+space, same dynamics). Both use a 64x64 MLP (Tanh by default, --activation relu) like onpolicy's hidden size.
 """
 import argparse
 import os
@@ -141,6 +141,8 @@ def main():
     p.add_argument("--buffer_size", type=int, default=1_000_000)
     p.add_argument("--anneal_frames", type=int, default=500_000,
                    help="epsilon (QMIX) / Gaussian noise (MADDPG) annealed over these frames")
+    p.add_argument("--activation", choices=["tanh", "relu"], default="tanh",
+                   help="hidden activation of the 64x64 MLP (tanh, as the MAPPO comm runs)")
     p.add_argument("--separate_groups", action="store_true",
                    help="BenchMARL's default grouping (speaker and listener in separate groups)")
     p.add_argument("--save_folder", type=str, default=None)
@@ -164,7 +166,8 @@ def main():
         algo = MaddpgConfig.get_from_yaml()
         algo.share_param_critic = False
 
-    model = MlpConfig(num_cells=[64, 64], activation_class=torch.nn.ReLU, layer_class=torch.nn.Linear)
+    model = MlpConfig(num_cells=[64, 64], activation_class={"tanh": torch.nn.Tanh, "relu": torch.nn.ReLU}[args.activation],
+                      layer_class=torch.nn.Linear)
 
     exp = ExperimentConfig.get_from_yaml()
     exp.share_policy_params = False
