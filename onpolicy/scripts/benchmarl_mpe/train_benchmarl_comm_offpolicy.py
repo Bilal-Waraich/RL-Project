@@ -1,16 +1,29 @@
-"""QMIX or MADDPG on MPE simple_speaker_listener (comm), for comparison with the MAPPO runs.
+"""QMIX or MADDPG on MPE simple_speaker_listener (comm), set up exactly like the MAPPO comm runs.
 
-Uses the same environment as train_benchmarl_comm.py: onpolicy's MPE physics, per-env seeds,
-25-step episodes treated as terminal, 128 envs x 25 steps (3200 frames) per collection, and
-the same evaluation schedule (every 20 collections, 32 episodes, greedy actions). Returns are
-on BenchMARL's scale (multiply by 2 for onpolicy's), exactly like the MAPPO runs.
+Shared with train_benchmarl_comm.py (MAPPO):
+  * environment: onpolicy's MPE physics, per-env seeds, 25-step episodes treated as terminal,
+    128 envs x 25 steps (3200 frames) per collection, 2M env steps;
+  * network: onpolicy's rmappo network, LN(obs) -> [Linear -> Tanh -> LN] x 2 -> GRU(64) ->
+    LN -> output, with onpolicy's orthogonal init (hidden gain 5/3, output gain 0.01 for the
+    policy / Q-network and 1 for the MADDPG critic, zero biases); --activation relu switches both;
+  * optimiser: Adam, lr 7e-4, eps 1e-5, gradient-norm clip 10, gamma 0.99;
+  * inputs: each agent's policy / Q-network sees only its own observation, the critic (MADDPG)
+    and mixer (QMIX) the global state, as MAPPO's critic;
+  * evaluation: every 20 collections, 32 episodes, greedy actions; BenchMARL reward scale
+    (multiply by 2 for onpolicy's).
+Being recurrent, the replay buffer stores whole 25-step episodes and trains on them from a zero
+hidden state, as the original recurrent QMIX/MADDPG implementations do. Off-policy settings
+with no MAPPO counterpart: buffer 5000 episodes, 32 episodes per gradient step, 100 gradient
+steps per collection, soft target updates (tau 0.005), epsilon (QMIX) / Gaussian noise
+(MADDPG) annealed over the first 500k frames.
 
 Joint group (default, as in the original algorithms): BenchMARL centralises only *within* an
 agent group, and PettingZoo's speaker and listener differ in observation size (3 vs 11) and
-action count (3 vs 5), so BenchMARL would put them in separate groups. JointSpeakerListener pads
-them to one shape so both agents form ONE group:
-  * observations are zero-padded to 11 (each agent keeps its own network, so padding carries no
-    information and changes nothing it can compute);
+action count (3 vs 5). JointSpeakerListener pads them to one shape so both agents form ONE
+group, without changing what any network sees:
+  * the speaker's observation is padded to 11 with NaN, and the first layer's input LayerNorm
+    ignores NaN entries and zeroes them before the Linear layer, so the speaker's network
+    computes exactly what it would on its 3-dim observation (MAPPO's speaker network);
   * discrete actions: Discrete(5) for both, with an action mask hiding the speaker's 2 extra
     actions (QMIX never picks them); continuous: the speaker's 2 extra action dims are ignored;
   * the global state (concatenation of the real observations) is unchanged.
@@ -20,7 +33,7 @@ the team reward, and each MADDPG critic is Q_i(state, a_speaker, a_listener), as
 MADDPG critics without the other agent's action).
 
 QMIX uses discrete actions; MADDPG needs continuous actions (PettingZoo's continuous MPE action
-space, same dynamics). Both use a 64x64 MLP (Tanh by default, --activation relu) like onpolicy's hidden size.
+space, same dynamics).
 """
 import argparse
 import os
@@ -29,7 +42,7 @@ import torch
 from benchmarl.algorithms import MaddpgConfig, QmixConfig
 from benchmarl.environments import PettingZooTask
 from benchmarl.experiment import Experiment, ExperimentConfig
-from benchmarl.models.mlp import MlpConfig
+from benchmarl.models.gru import GruConfig
 
 import gymnasium
 import numpy as np
@@ -38,10 +51,41 @@ from torchrl.envs.libs.pettingzoo import PettingZooWrapper
 
 from onpolicy_mappo import (COMPLETE_MARKER, EPISODE_LENGTH, FRAMES_PER_BATCH, N_ROLLOUT_THREADS,
                             RESULTS_DIR, PerEnvSeedPettingZoo, TruncationAsTermination,
-                            flush_to_disk, use_onpolicy_physics)
+                            _OnpolicyBlock, flush_to_disk, onpolicy_init_,
+                            onpolicy_model_config, use_onpolicy_physics)
 
 
 OBS_DIM, N_ACT = 11, 5          # listener's sizes; the speaker (3 obs, 3 actions) is padded
+
+
+class _PaddedOnpolicyBlock(_OnpolicyBlock):
+    """onpolicy block whose input LayerNorm skips NaN padding: mean/variance over the real
+    entries only, padded entries set to 0 before the Linear layer. For an input without NaN this
+    is exactly LayerNorm; for the speaker's NaN-padded observation it equals LayerNorm on the
+    3 real entries, so its network computes the same function as on the unpadded input."""
+
+    def forward(self, x):
+        norm = self.feature_norm
+        if isinstance(norm, torch.nn.LayerNorm):
+            valid = ~torch.isnan(x)
+            n = valid.sum(-1, keepdim=True).clamp_min(1)
+            x0 = torch.where(valid, x, torch.zeros_like(x))
+            mean = x0.sum(-1, keepdim=True) / n
+            var = torch.where(valid, (x0 - mean) ** 2, torch.zeros_like(x)).sum(-1, keepdim=True) / n
+            xn = (x0 - mean) / torch.sqrt(var + norm.eps) * norm.weight + norm.bias
+            x = torch.where(valid, xn, torch.zeros_like(xn))
+        return self.post_norm(self.activation(self.linear(x)))
+
+
+class PaddedBlockReLU(_PaddedOnpolicyBlock):
+    act = torch.nn.ReLU
+
+
+class PaddedBlockTanh(_PaddedOnpolicyBlock):
+    act = torch.nn.Tanh
+
+
+PADDED_BLOCKS = {"relu": PaddedBlockReLU, "tanh": PaddedBlockTanh}
 
 
 class JointSpeakerListener(ParallelEnv):
@@ -71,7 +115,7 @@ class JointSpeakerListener(ParallelEnv):
     def _pad(self, obs):
         out = {}
         for a, o in obs.items():
-            p = np.zeros(OBS_DIM, dtype=np.float32)
+            p = np.full(OBS_DIM, np.nan, dtype=np.float32)    # see _PaddedOnpolicyBlock
             p[: len(o)] = o
             out[a] = p
         return out
@@ -134,15 +178,15 @@ def main():
     p.add_argument("--algo", choices=["qmix", "maddpg"], required=True)
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--num_env_steps", type=int, default=2_000_000)
-    p.add_argument("--lr", type=float, default=5e-4)
-    p.add_argument("--updates_per_collection", type=int, default=200,
-                   help="gradient steps per 3200 collected frames")
-    p.add_argument("--batch_size", type=int, default=256, help="transitions per gradient step")
-    p.add_argument("--buffer_size", type=int, default=1_000_000)
+    p.add_argument("--lr", type=float, default=7e-4, help="as MAPPO (onpolicy lr 7e-4)")
+    p.add_argument("--updates_per_collection", type=int, default=100,
+                   help="gradient steps per collection of 128 episodes")
+    p.add_argument("--batch_episodes", type=int, default=32, help="episodes per gradient step")
+    p.add_argument("--buffer_episodes", type=int, default=5000, help="replay buffer size")
     p.add_argument("--anneal_frames", type=int, default=500_000,
                    help="epsilon (QMIX) / Gaussian noise (MADDPG) annealed over these frames")
     p.add_argument("--activation", choices=["tanh", "relu"], default="tanh",
-                   help="hidden activation of the 64x64 MLP (tanh, as the MAPPO comm runs)")
+                   help="hidden activation (tanh, as the MAPPO comm runs)")
     p.add_argument("--separate_groups", action="store_true",
                    help="BenchMARL's default grouping (speaker and listener in separate groups)")
     p.add_argument("--save_folder", type=str, default=None)
@@ -166,8 +210,8 @@ def main():
         algo = MaddpgConfig.get_from_yaml()
         algo.share_param_critic = False
 
-    model = MlpConfig(num_cells=[64, 64], activation_class={"tanh": torch.nn.Tanh, "relu": torch.nn.ReLU}[args.activation],
-                      layer_class=torch.nn.Linear)
+    # MAPPO's network (onpolicy MLPBase + GRU), with the NaN-aware input LayerNorm
+    model = onpolicy_model_config(args.activation, GruConfig, blocks=PADDED_BLOCKS)
 
     exp = ExperimentConfig.get_from_yaml()
     exp.share_policy_params = False
@@ -182,8 +226,8 @@ def main():
     exp.off_policy_collected_frames_per_batch = FRAMES_PER_BATCH
     exp.off_policy_n_envs_per_worker = N_ROLLOUT_THREADS
     exp.off_policy_n_optimizer_steps = args.updates_per_collection
-    exp.off_policy_train_batch_size = args.batch_size
-    exp.off_policy_memory_size = args.buffer_size
+    exp.off_policy_train_batch_size = args.batch_episodes * EPISODE_LENGTH    # frames
+    exp.off_policy_memory_size = args.buffer_episodes * EPISODE_LENGTH
     exp.exploration_eps_init = 1.0 if args.algo == "qmix" else 0.8
     exp.exploration_eps_end = 0.05 if args.algo == "qmix" else 0.05
     exp.exploration_anneal_frames = args.anneal_frames
@@ -201,6 +245,14 @@ def main():
     experiment = Experiment(task=task, algorithm_config=algo, model_config=model,
                             critic_model_config=model, seed=args.seed, config=exp,
                             callbacks=[TruncationAsTermination()])
+    # onpolicy's orthogonal init, as for MAPPO; then copy it into the target networks
+    for group in experiment.group_map:
+        onpolicy_init_(experiment.group_policies[group], args.activation, out_gain=0.01)
+        loss, updater = experiment.algorithm.get_loss_and_updater(group)
+        if args.algo == "maddpg":
+            onpolicy_init_(loss.value_network, args.activation, out_gain=1.0)
+        if updater is not None:
+            updater.init_()
     experiment.run()
     n = flush_to_disk(save_folder)
     print(f"{COMPLETE_MARKER}: {n} result files flushed to disk in {save_folder}", flush=True)

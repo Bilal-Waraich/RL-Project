@@ -476,6 +476,23 @@ class LNLinear(torch.nn.Module):
         return self.linear(self.norm(x))
 
 
+def onpolicy_model_config(activation, gru_config_cls, blocks=None):
+    """onpolicy's rmappo network (MLPBase + RNNLayer) exactly: LN(obs) -> [Linear -> act -> LN]
+    x 2 (fc1 + layer_N=1 fc2), then GRU(64) -> LN -> output layer. The activation lives inside
+    the block. Also used for the QMIX/MADDPG baselines so all algorithms share one network."""
+    mlp = MlpConfig(
+        num_cells=[HIDDEN],
+        layer_class=(blocks or ONPOLICY_BLOCKS)[activation],
+        activation_class=torch.nn.Identity,
+    )
+    gru = gru_config_cls(
+        hidden_size=HIDDEN, n_layers=1, bias=True, dropout=0.0, compile=False,
+        mlp_num_cells=[], mlp_layer_class=LNLinear,
+        mlp_activation_class=ACTIVATIONS[activation],
+    )
+    return SequenceModelConfig(model_configs=[mlp, gru], intermediate_sizes=[HIDDEN])
+
+
 @torch.no_grad()
 def onpolicy_init_(module, activation, out_gain):
     """In-place init matching onpolicy (use_orthogonal=True): hidden Linear weights
@@ -611,14 +628,7 @@ def build(task, ppo_epoch, num_mini_batch, seed, max_frames, save_folder, logger
     algo.factored_action_sizes = factored_action_sizes
 
     if onpolicy_net:
-        # onpolicy MLPBase exactly: LN(obs) -> [Linear -> act -> LN] x 2 (fc1 + layer_N=1
-        # fc2), then GRU -> LN -> output layer. The activation lives inside the block.
-        mlp = MlpConfig(
-            num_cells=[HIDDEN],
-            layer_class=ONPOLICY_BLOCKS[activation],
-            activation_class=torch.nn.Identity,
-        )
-        head_layer = LNLinear
+        model = onpolicy_model_config(activation, ChunkGruConfig)
     else:  # previous BenchMARL-style net: Linear -> LN -> act, Linear
         mlp = MlpConfig(
             num_cells=[HIDDEN],
@@ -627,13 +637,12 @@ def build(task, ppo_epoch, num_mini_batch, seed, max_frames, save_folder, logger
             norm_class=torch.nn.LayerNorm,
             norm_kwargs={"normalized_shape": HIDDEN},
         )
-        head_layer = torch.nn.Linear
-    gru = ChunkGruConfig(
-        hidden_size=HIDDEN, n_layers=1, bias=True, dropout=0.0, compile=False,
-        mlp_num_cells=[], mlp_layer_class=head_layer,
-        mlp_activation_class=ACTIVATIONS[activation],
-    )
-    model = SequenceModelConfig(model_configs=[mlp, gru], intermediate_sizes=[HIDDEN])
+        gru = ChunkGruConfig(
+            hidden_size=HIDDEN, n_layers=1, bias=True, dropout=0.0, compile=False,
+            mlp_num_cells=[], mlp_layer_class=torch.nn.Linear,
+            mlp_activation_class=ACTIVATIONS[activation],
+        )
+        model = SequenceModelConfig(model_configs=[mlp, gru], intermediate_sizes=[HIDDEN])
 
     exp = ExperimentConfig.get_from_yaml()
     exp.sampling_device = device
