@@ -35,14 +35,23 @@ the team reward, and each MADDPG critic is Q_i(state, a_speaker, a_listener), as
 --separate_groups restores BenchMARL's default grouping (QMIX ~ independent Q-learning,
 MADDPG critics without the other agent's action).
 
-QMIX uses discrete actions; MADDPG needs continuous actions (PettingZoo's continuous MPE action
-space, same dynamics).
+Actions are discrete for both, as in the MAPPO paper's benchmark. QMIX acts greedily on its Qs
+(epsilon-greedy exploration). MADDPG uses the Gumbel-softmax actor of the original MADDPG
+(Lowe et al. 2017) and the MAPPO authors' off-policy code: the actor outputs logits, actions are
+hard one-hot Gumbel-softmax samples (straight-through gradient into the critic), greedy argmax
+at evaluation, and the speaker's 2 padding actions are masked out. --continuous_maddpg restores
+BenchMARL's continuous-action MADDPG, which plays an easier task (diagonal, graded moves and
+real-valued messages; a lookahead planner gains ~+1.7 return, ~+3.5 on onpolicy's scale).
 """
 import argparse
 import os
 
 import torch
 from benchmarl.algorithms import MaddpgConfig, QmixConfig
+from benchmarl.algorithms.maddpg import Maddpg
+from tensordict.nn import TensorDictModule, TensorDictSequential
+from torchrl.data import Composite, Unbounded
+from torchrl.envs.utils import ExplorationType, exploration_type
 from benchmarl.environments import PettingZooTask
 from benchmarl.experiment import Experiment, ExperimentConfig
 from benchmarl.models.gru import GruConfig
@@ -156,8 +165,70 @@ class JointSpeakerListener(ParallelEnv):
         self.env.close()
 
 
+class GumbelOneHot(torch.nn.Module):
+    """logits (+ action mask) -> hard one-hot action. Training / collection: Gumbel-softmax sample
+    with a straight-through gradient (torch gumbel_softmax(hard=True), tau 1); evaluation with
+    deterministic actions: argmax."""
+
+    def forward(self, logits, mask=None):
+        if mask is not None:
+            logits = logits.masked_fill(~mask.bool(), -1e9)
+        if exploration_type() in (ExplorationType.DETERMINISTIC, ExplorationType.MODE):
+            return torch.nn.functional.one_hot(logits.argmax(-1), logits.shape[-1]).to(logits.dtype)
+        return torch.nn.functional.gumbel_softmax(logits, tau=1.0, hard=True)
+
+
+class GumbelMaddpg(Maddpg):
+    """BenchMARL MADDPG extended to discrete (one-hot) actions with a Gumbel-softmax actor."""
+
+    def _get_loss(self, group, policy_for_loss, continuous):
+        loss, delay = super()._get_loss(group, policy_for_loss, True)  # DDPG loss: action-agnostic
+        if not continuous:
+            # torchrl runs losses in deterministic mode, which would make the actor take the
+            # (gradient-free) argmax; MADDPG's actor update and target actions use Gumbel samples
+            loss.deterministic_sampling_mode = ExplorationType.RANDOM
+        return loss, delay
+
+    def _get_policy_for_loss(self, group, model_config, continuous):
+        if continuous:
+            return super()._get_policy_for_loss(group, model_config, continuous)
+        n_agents = len(self.group_map[group])
+        n_actions = self.action_spec[group, "action"].shape[-1]
+        actor = model_config.get_model(
+            input_spec=Composite({group: self.observation_spec[group].clone().to(self.device)}),
+            output_spec=Composite({group: Composite(
+                {"logits": Unbounded(shape=(n_agents, n_actions))}, shape=(n_agents,))}),
+            agent_group=group, input_has_agent_dim=True, n_agents=n_agents, centralised=False,
+            share_params=self.experiment_config.share_policy_params, device=self.device,
+            action_spec=self.action_spec,
+        )
+        in_keys = [(group, "logits")]
+        if self.action_mask_spec is not None:
+            in_keys.append((group, "action_mask"))
+        sampler = TensorDictModule(GumbelOneHot(), in_keys=in_keys, out_keys=[(group, "action")])
+        return TensorDictSequential(actor, sampler)
+
+    def _get_policy_for_collection(self, policy_for_loss, group, continuous):
+        if continuous:
+            return super()._get_policy_for_collection(policy_for_loss, group, continuous)
+        return policy_for_loss          # the Gumbel noise is the exploration
+
+
+class GumbelMaddpgConfig(MaddpgConfig):
+    @staticmethod
+    def associated_class():
+        return GumbelMaddpg
+
+    @staticmethod
+    def supports_discrete_actions():
+        return True
+
+
 class JointSpeakerListenerTask(PerEnvSeedPettingZoo):
-    """Both agents in one group; per-env seeds as in onpolicy (seed + rank * 1000)."""
+    """Both agents in one group; per-env seeds as in onpolicy (seed + rank * 1000).
+    one_hot_actions: one-hot instead of index actions (for the Gumbel-softmax MADDPG)."""
+
+    one_hot_actions = False
 
     def get_env_fun(self, num_envs, continuous_actions, seed, device):
         import itertools
@@ -170,7 +241,8 @@ class JointSpeakerListenerTask(PerEnvSeedPettingZoo):
                                                          continuous_actions=continuous_actions)
             return PettingZooWrapper(
                 JointSpeakerListener(pz, continuous_actions), return_state=True,
-                group_map={"agents": list(pz.possible_agents)}, categorical_actions=True,
+                group_map={"agents": list(pz.possible_agents)},
+                categorical_actions=not self.one_hot_actions,
                 seed=env_seed, device=device)
 
         return make_env
@@ -194,6 +266,8 @@ def main():
                    help="epsilon (QMIX) / Gaussian noise (MADDPG) annealed over these frames")
     p.add_argument("--activation", choices=["tanh", "relu"], default="tanh",
                    help="hidden activation (tanh, as the MAPPO comm runs)")
+    p.add_argument("--continuous_maddpg", action="store_true",
+                   help="BenchMARL's continuous-action MADDPG instead of discrete Gumbel-softmax")
     p.add_argument("--separate_groups", action="store_true",
                    help="BenchMARL's default grouping (speaker and listener in separate groups)")
     p.add_argument("--save_folder", type=str, default=None)
@@ -211,12 +285,18 @@ def main():
     base = PettingZooTask.SIMPLE_SPEAKER_LISTENER.get_from_yaml()
     task_cls = PerEnvSeedPettingZoo if args.separate_groups else JointSpeakerListenerTask
     task = task_cls(name=base.name, config=base.config)
+    discrete_maddpg = args.algo == "maddpg" and not args.continuous_maddpg
+    if discrete_maddpg:
+        assert not args.separate_groups, "discrete MADDPG is implemented for the joint group"
+        task.one_hot_actions = True
     task.config["max_cycles"] = EPISODE_LENGTH
 
     if args.algo == "qmix":
         algo = QmixConfig.get_from_yaml()
     else:
         algo = MaddpgConfig.get_from_yaml()
+        if discrete_maddpg:
+            algo = GumbelMaddpgConfig(**vars(algo))
         algo.share_param_critic = False
 
     # MAPPO's network (onpolicy MLPBase + GRU), with the NaN-aware input LayerNorm
@@ -224,7 +304,7 @@ def main():
 
     exp = ExperimentConfig.get_from_yaml()
     exp.share_policy_params = False
-    exp.prefer_continuous_actions = args.algo == "maddpg"
+    exp.prefer_continuous_actions = args.algo == "maddpg" and args.continuous_maddpg
     exp.gamma = 0.99
     exp.lr = args.lr
     exp.adam_eps = 1e-5
