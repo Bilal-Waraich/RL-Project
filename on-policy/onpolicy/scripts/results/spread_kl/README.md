@@ -32,7 +32,7 @@ last update** (15x2 median 0.139 at idx 29) — the policy walks away from its o
 rollout data. 15x2 never reaches the −118 Spread plateau; the others do at
 5–10M steps.
 
-## Phase 2 — KL early stopping @ threshold 0.0078 (11/12 runs)
+## Phase 2 — KL early stopping @ threshold 0.0078 (12/12 runs)
 
 Threshold = p95 of config A's per-update KL (calibrated from phase 1, stable
 across all 3 A seeds). The PPO update aborts as soon as one mini-batch update
@@ -43,7 +43,7 @@ exceeds it.
 | A (5×1) | −113.5 ± 0.6 | −113.9 ± 0.5 | −0.4 (control: unchanged) |
 | 5x2 | −112.3 | −112.9 | −0.6 (control: unchanged) |
 | C (15×1) | −115.7 ± 0.3 | **−112.5 ± 0.1** | **+3.2** |
-| 15x2 | −130.8 ± 3.4 | **−112.7 ± 0.6** | **+18.1** |
+| 15x2 | −130.8 ± 3.4 | **−112.7 ± 0.43** | **+18.1** |
 
 Effective updates/iter under early stopping collapse to **4.9–7.2** in all
 configs (nominal 5/10/15/30). Post-stop KL is uniform (median ≈ 0.004–0.005,
@@ -62,6 +62,8 @@ limit drift; a KL trust region is another — and it discriminates correctly
 ## Status
 
 - Phase 1 (kllog): **12/12** on Kaggle, complete.
-- Phase 2 (klstop00078): **11/12**; `spr_15x2_ep15_mb2_seed3_klstop00078` still
-  running on Kaggle at collection time.
+- Phase 2 (klstop00078): **12/12**; `spr_15x2_ep15_mb2_seed3_klstop00078`
+  completed on Kaggle (`final_return -112.60`, `wall 16347s`)
+  and collected locally (24/24 total). Kaggle kernel
+  `iammatthi/mappo-spread-klstop00078-15x2-seed-3` = COMPLETE.
 - Smoke runs (`_smoke60k`): 12 total (60k steps), pipeline validation only.
