@@ -35,14 +35,29 @@ the team reward, and each MADDPG critic is Q_i(state, a_speaker, a_listener), as
 --separate_groups restores BenchMARL's default grouping (QMIX ~ independent Q-learning,
 MADDPG critics without the other agent's action).
 
-QMIX uses discrete actions; MADDPG needs continuous actions (PettingZoo's continuous MPE action
-space, same dynamics).
+Actions are discrete for both, as in the MAPPO paper's benchmark. QMIX acts greedily on its Qs
+(epsilon-greedy exploration). MADDPG uses the Gumbel-softmax actor of the original MADDPG
+(Lowe et al. 2017) and the MAPPO authors' off-policy code: the actor outputs logits, actions are
+hard one-hot Gumbel-softmax samples (straight-through gradient into the critic), greedy argmax
+at evaluation, and the speaker's 2 padding actions are masked out. --continuous_maddpg restores
+BenchMARL's continuous-action MADDPG, which plays an easier task (diagonal, graded moves and
+real-valued messages; a lookahead planner gains ~+1.7 return, ~+3.5 on onpolicy's scale).
 """
 import argparse
 import os
 
 import torch
 from benchmarl.algorithms import MaddpgConfig, QmixConfig
+from benchmarl.algorithms.maddpg import Maddpg
+from benchmarl.algorithms.qmix import Qmix
+from tensordict import TensorDict
+from torchrl.objectives import QMixerLoss
+from torchrl.objectives.utils import distance_loss
+from tensordict.nn import TensorDictModule, TensorDictSequential
+from torchrl.data import Composite, Unbounded
+from torchrl.envs.utils import ExplorationType, exploration_type
+from torchrl.objectives import DDPGLoss, ValueEstimators
+from torchrl.objectives.utils import _reduce
 from benchmarl.environments import PettingZooTask
 from benchmarl.experiment import Experiment, ExperimentConfig
 from benchmarl.models.gru import GruConfig
@@ -156,8 +171,164 @@ class JointSpeakerListener(ParallelEnv):
         self.env.close()
 
 
+class GumbelOneHot(torch.nn.Module):
+    """logits (+ action mask) -> hard one-hot action. Training / collection: Gumbel-softmax sample
+    with a straight-through gradient (torch gumbel_softmax(hard=True), tau 1); evaluation with
+    deterministic actions: argmax."""
+
+    def forward(self, logits, mask=None):
+        if mask is not None:
+            logits = logits.masked_fill(~mask.bool(), -1e9)
+        if exploration_type() in (ExplorationType.DETERMINISTIC, ExplorationType.MODE):
+            return torch.nn.functional.one_hot(logits.argmax(-1), logits.shape[-1]).to(logits.dtype)
+        return torch.nn.functional.gumbel_softmax(logits, tau=1.0, hard=True)
+
+
+class DoubleQMixerLoss(QMixerLoss):
+    """QMIX loss with double Q-learning (pymarl's QMIX default, double_q: True): the next action
+    is the online network's greedy (masked) choice, valued by the target agent networks and the
+    target mixer. Plain QMIX takes the max of the target network itself, which overestimates;
+    here that overestimation made Q_tot positive (rewards are all negative) and diverge."""
+
+    gamma = 0.99
+
+    def forward(self, tensordict):
+        keys = self.tensor_keys
+        td = tensordict.clone(False)
+        with self.local_value_network_params.to_module(self.local_value_network):
+            self.local_value_network(td)
+        action = tensordict.get(keys.action)
+        action_value = td.get(keys.action_value)
+        if action.shape != action_value.shape:
+            action = action.unsqueeze(-1)
+        td.set(keys.local_value, torch.gather(action_value, -1, action))
+        with self.mixer_network_params.to_module(self.mixer_network):
+            self.mixer_network(td)
+        pred = td.get(keys.global_value).squeeze(-1)
+
+        with torch.no_grad():
+            nxt_online = tensordict.get("next").clone(False)
+            with self.local_value_network_params.to_module(self.local_value_network):
+                self.local_value_network(nxt_online)
+            best = nxt_online.get(keys.action)                     # online greedy, masked
+            nxt = tensordict.get("next").clone(False)
+            with self.target_local_value_network_params.to_module(self.local_value_network):
+                self.local_value_network(nxt)
+            target_av = nxt.get(keys.action_value)
+            if best.shape != target_av.shape:
+                best = best.unsqueeze(-1)
+            nxt.set(keys.local_value, torch.gather(target_av, -1, best))
+            with self.target_mixer_network_params.to_module(self.mixer_network):
+                self.mixer_network(nxt)
+            q_next = nxt.get(keys.global_value)
+            reward = tensordict.get(("next", keys.reward))
+            terminated = tensordict.get(("next", keys.terminated))
+            target = (reward + self.gamma * (~terminated).float() * q_next).squeeze(-1)
+            tensordict.set(keys.priority, (pred - target).pow(2).unsqueeze(-1), inplace=True)
+        loss = distance_loss(pred, target, self.loss_function)
+        return TensorDict({"loss": loss.mean()}, [])
+
+
+class DoubleQmix(Qmix):
+    def _get_loss(self, group, policy_for_loss, continuous):
+        base, delay = super()._get_loss(group, policy_for_loss, continuous)
+        loss = DoubleQMixerLoss(policy_for_loss, self.get_mixer(group), delay_value=self.delay_value,
+                                loss_function=self.loss_function,
+                                action_space=self.action_spec[group, "action"])
+        loss.set_keys(**{k: getattr(base.tensor_keys, k) for k in (
+            "reward", "action", "done", "terminated", "action_value", "local_value",
+            "global_value", "priority")})
+        loss.gamma = self.experiment_config.gamma
+        return loss, delay
+
+
+class DoubleQmixConfig(QmixConfig):
+    @staticmethod
+    def associated_class():
+        return DoubleQmix
+
+
+class GumbelDDPGLoss(DDPGLoss):
+    """DDPG loss for a Gumbel-softmax actor, plus the original MADDPG's logit regulariser:
+    actor loss = -Q(s, a(o)) + p_reg * mean(logits^2), p_reg = 1e-3 (Lowe et al.'s code), which
+    keeps the logits, and so the policy's randomness, from collapsing."""
+
+    logits_key = None
+    p_reg = 1e-3
+
+    def loss_actor(self, tensordict):
+        weights = self._maybe_get_priority_weight(tensordict)
+        td_copy = tensordict.select(*self.actor_in_keys, *self.value_exclusive_keys,
+                                    strict=False).detach()
+        with self.actor_network_params.to_module(self.actor_network):
+            td_copy = self.actor_network(td_copy)
+        with self._cached_detached_value_params.to_module(self.value_network):
+            td_copy = self.value_network(td_copy)
+        loss_actor = -td_copy.get(self.tensor_keys.state_action_value).squeeze(-1)
+        loss_actor = _reduce(loss_actor, self.reduction, weights=weights)
+        logits = td_copy.get(self.logits_key)
+        loss_actor = loss_actor + self.p_reg * logits.pow(2).mean()
+        return loss_actor, {}
+
+
+class GumbelMaddpg(Maddpg):
+    """BenchMARL MADDPG extended to discrete (one-hot) actions with a Gumbel-softmax actor."""
+
+    def _get_loss(self, group, policy_for_loss, continuous):
+        if continuous:
+            return super()._get_loss(group, policy_for_loss, True)
+        loss = GumbelDDPGLoss(actor_network=policy_for_loss, value_network=self.get_value_module(group),
+                              delay_value=self.delay_value, loss_function=self.loss_function)
+        loss.logits_key = (group, "logits")
+        loss.set_keys(state_action_value=(group, "state_action_value"), reward=(group, "reward"),
+                      priority=(group, "td_error"), done=(group, "done"),
+                      terminated=(group, "terminated"))
+        loss.make_value_estimator(ValueEstimators.TD0, gamma=self.experiment_config.gamma)
+        # torchrl runs losses in deterministic mode, which would make the actor take the
+        # (gradient-free) argmax; MADDPG's actor update and target actions use Gumbel samples
+        loss.deterministic_sampling_mode = ExplorationType.RANDOM
+        return loss, True
+
+    def _get_policy_for_loss(self, group, model_config, continuous):
+        if continuous:
+            return super()._get_policy_for_loss(group, model_config, continuous)
+        n_agents = len(self.group_map[group])
+        n_actions = self.action_spec[group, "action"].shape[-1]
+        actor = model_config.get_model(
+            input_spec=Composite({group: self.observation_spec[group].clone().to(self.device)}),
+            output_spec=Composite({group: Composite(
+                {"logits": Unbounded(shape=(n_agents, n_actions))}, shape=(n_agents,))}),
+            agent_group=group, input_has_agent_dim=True, n_agents=n_agents, centralised=False,
+            share_params=self.experiment_config.share_policy_params, device=self.device,
+            action_spec=self.action_spec,
+        )
+        in_keys = [(group, "logits")]
+        if self.action_mask_spec is not None:
+            in_keys.append((group, "action_mask"))
+        sampler = TensorDictModule(GumbelOneHot(), in_keys=in_keys, out_keys=[(group, "action")])
+        return TensorDictSequential(actor, sampler)
+
+    def _get_policy_for_collection(self, policy_for_loss, group, continuous):
+        if continuous:
+            return super()._get_policy_for_collection(policy_for_loss, group, continuous)
+        return policy_for_loss          # the Gumbel noise is the exploration
+
+
+class GumbelMaddpgConfig(MaddpgConfig):
+    @staticmethod
+    def associated_class():
+        return GumbelMaddpg
+
+    @staticmethod
+    def supports_discrete_actions():
+        return True
+
+
 class JointSpeakerListenerTask(PerEnvSeedPettingZoo):
-    """Both agents in one group; per-env seeds as in onpolicy (seed + rank * 1000)."""
+    """Both agents in one group; per-env seeds as in onpolicy (seed + rank * 1000).
+    one_hot_actions: one-hot instead of index actions (for the Gumbel-softmax MADDPG)."""
+
+    one_hot_actions = False
 
     def get_env_fun(self, num_envs, continuous_actions, seed, device):
         import itertools
@@ -170,7 +341,8 @@ class JointSpeakerListenerTask(PerEnvSeedPettingZoo):
                                                          continuous_actions=continuous_actions)
             return PettingZooWrapper(
                 JointSpeakerListener(pz, continuous_actions), return_state=True,
-                group_map={"agents": list(pz.possible_agents)}, categorical_actions=True,
+                group_map={"agents": list(pz.possible_agents)},
+                categorical_actions=not self.one_hot_actions,
                 seed=env_seed, device=device)
 
         return make_env
@@ -185,12 +357,19 @@ def main():
     p.add_argument("--updates_per_collection", type=int, default=None,
                    help="gradient steps per collection of 128 episodes (default: QMIX 25, "
                         "MADDPG 100; QMIX's mixer diverges at 100)")
+    p.add_argument("--hard_target_every", type=int, default=0,
+                   help="copy the online nets into the targets every N gradient steps "
+                        "(pymarl QMIX: 200 episodes); 0 = soft updates with tau 0.005")
     p.add_argument("--batch_episodes", type=int, default=32, help="episodes per gradient step")
     p.add_argument("--buffer_episodes", type=int, default=5000, help="replay buffer size")
     p.add_argument("--anneal_frames", type=int, default=500_000,
                    help="epsilon (QMIX) / Gaussian noise (MADDPG) annealed over these frames")
     p.add_argument("--activation", choices=["tanh", "relu"], default="tanh",
                    help="hidden activation (tanh, as the MAPPO comm runs)")
+    p.add_argument("--no_double_q", action="store_true",
+                   help="plain QMIX target (max of the target network) instead of double Q")
+    p.add_argument("--continuous_maddpg", action="store_true",
+                   help="BenchMARL's continuous-action MADDPG instead of discrete Gumbel-softmax")
     p.add_argument("--separate_groups", action="store_true",
                    help="BenchMARL's default grouping (speaker and listener in separate groups)")
     p.add_argument("--save_folder", type=str, default=None)
@@ -208,12 +387,20 @@ def main():
     base = PettingZooTask.SIMPLE_SPEAKER_LISTENER.get_from_yaml()
     task_cls = PerEnvSeedPettingZoo if args.separate_groups else JointSpeakerListenerTask
     task = task_cls(name=base.name, config=base.config)
+    discrete_maddpg = args.algo == "maddpg" and not args.continuous_maddpg
+    if discrete_maddpg:
+        assert not args.separate_groups, "discrete MADDPG is implemented for the joint group"
+        task.one_hot_actions = True
     task.config["max_cycles"] = EPISODE_LENGTH
 
     if args.algo == "qmix":
         algo = QmixConfig.get_from_yaml()
+        if not args.no_double_q:
+            algo = DoubleQmixConfig(**vars(algo))
     else:
         algo = MaddpgConfig.get_from_yaml()
+        if discrete_maddpg:
+            algo = GumbelMaddpgConfig(**vars(algo))
         algo.share_param_critic = False
 
     # MAPPO's network (onpolicy MLPBase + GRU), with the NaN-aware input LayerNorm
@@ -221,7 +408,7 @@ def main():
 
     exp = ExperimentConfig.get_from_yaml()
     exp.share_policy_params = False
-    exp.prefer_continuous_actions = args.algo == "maddpg"
+    exp.prefer_continuous_actions = args.algo == "maddpg" and args.continuous_maddpg
     exp.gamma = 0.99
     exp.lr = args.lr
     exp.adam_eps = 1e-5
@@ -234,6 +421,9 @@ def main():
     exp.off_policy_n_optimizer_steps = args.updates_per_collection
     exp.off_policy_train_batch_size = args.batch_episodes * EPISODE_LENGTH    # frames
     exp.off_policy_memory_size = args.buffer_episodes * EPISODE_LENGTH
+    if args.hard_target_every:
+        exp.soft_target_update = False
+        exp.hard_target_update_frequency = args.hard_target_every
     exp.exploration_eps_init = 1.0 if args.algo == "qmix" else 0.8
     exp.exploration_eps_end = 0.05 if args.algo == "qmix" else 0.05
     exp.exploration_anneal_frames = args.anneal_frames
