@@ -1,0 +1,106 @@
+#cloud-config
+package_update: true
+packages:
+  - git
+  - python3-venv
+  - curl
+
+write_files:
+  - path: /opt/rl-cloud/run.sh
+    permissions: "0755"
+    content: |
+      #!/bin/bash
+      # Self-managing worker host for the RL job queue:
+      #   clone code branch + results branch, seed finished runs, start N
+      #   claim-based workers, push new results to the results branch, and
+      #   DELETE THIS SERVER when the queue is empty or MAX_HOURS is reached.
+      set -u
+      export HETZNER_TOKEN="{{HETZNER_TOKEN}}"
+      GH_URL="https://x-access-token:{{GH_TOKEN}}@github.com/{{REPO}}.git"
+      CODE_DIR=/opt/code
+      RES_DIR=/opt/results
+
+      SERVER_ID=$(curl -sf http://169.254.169.254/hetzner/v1/metadata/instance-id || echo unknown)
+      destroy() {
+        curl -sf -X DELETE -H "Authorization: Bearer $HETZNER_TOKEN" \
+          "https://api.hetzner.cloud/v1/servers/$SERVER_ID" >/dev/null 2>&1 || true
+      }
+      # hard cost cap: destroy no matter what after MAX_HOURS
+      ( sleep "{{MAX_HOURS}}h"; destroy ) &
+
+      git clone --depth 1 --branch "{{BRANCH}}" "$GH_URL" "$CODE_DIR" ||
+        { echo "code clone failed"; destroy; exit 1; }
+      git clone --depth 1 --branch "{{RESULTS_BRANCH}}" "$GH_URL" "$RES_DIR" ||
+        { echo "results clone failed"; destroy; exit 1; }
+
+      VENV=/opt/venv
+      python3 -m venv "$VENV"
+      echo "run.sh: venv created, installing torch (cpu wheel)..."
+      "$VENV/bin/pip" install -q torch --index-url https://download.pytorch.org/whl/cpu
+      # numpy<2: gym 0.26.2 uses np.bool8, removed in numpy 2.0
+      "$VENV/bin/pip" install -q absl-py tensorboardX setproctitle seaborn imageio six wandb "gym==0.26.2" "numpy<2"
+      echo "run.sh: installing on-policy (editable)..."
+      (cd "$CODE_DIR/on-policy" && "$VENV/bin/pip" install -q -e .) || echo "run.sh: WARNING pip install -e failed"
+      "$VENV/bin/python" -c "import numpy, gym, torch; print('run.sh: stack ok, numpy', numpy.__version__, 'gym', gym.__version__)"
+
+      echo "run.sh: clones ok, seeding queue state..."
+
+      COLLECT="$CODE_DIR/on-policy/onpolicy/scripts/results/spread_kl"
+      RESULTS_COLLECT="$RES_DIR/on-policy/onpolicy/scripts/results/spread_kl"
+      mkdir -p "$COLLECT" "$RESULTS_COLLECT"
+
+      # seed local queue state from the results branch (skip runs that already finished)
+      for f in "$RESULTS_COLLECT"/*.csv; do
+        [ -e "$f" ] || continue
+        cp -n "$f" "$COLLECT"/ || true
+      done
+
+      git -C "$RES_DIR" config user.email "cloud-bot@users.noreply.github.com"
+      git -C "$RES_DIR" config user.name "cloud-bot"
+
+      cd "$CODE_DIR/on-policy/onpolicy/scripts/train_mpe_scripts"
+      echo "run.sh: starting {{N_WORKERS}} worker(s) (NUM_ENV_STEPS={{NUM_ENV_STEPS}}, MODE={{MODE}})"
+      for i in $(seq 1 {{N_WORKERS}}); do
+        MODE="{{MODE}}" KL_THRESHOLD="{{KL_THRESHOLD}}" NUM_ENV_STEPS="{{NUM_ENV_STEPS}}" PYTHON_BIN="$VENV/bin/python" \
+          sh train_mpe_spread_kl_worker.sh > "/var/log/worker-$i.log" 2>&1 &
+      done
+
+      # sync loop: push new CSVs to the results branch; destroy when done
+      pushed=0
+      while true; do
+        for f in "$COLLECT"/*.csv; do
+          [ -e "$f" ] || continue
+          base=$(basename "$f")
+          if [ ! -e "$RESULTS_COLLECT/$base" ]; then
+            cp "$f" "$RESULTS_COLLECT/$base"
+            if (cd "$RES_DIR" \
+              && git add -A on-policy/onpolicy/scripts/results/spread_kl \
+              && git commit -q -m "KL results: $base (cloud)" \
+              && git pull --rebase -q -X theirs origin "{{RESULTS_BRANCH}}" \
+              && git push -q origin "{{RESULTS_BRANCH}}"); then
+              pushed=$((pushed+1))
+            else
+              echo "sync of $base failed (will retry next loop)"
+            fi
+          fi
+        done
+        # workers all exited (queue empty) -> destroy this server, but ONLY if
+        # this session actually produced results; otherwise stay up (until
+        # MAX_HOURS) so the failure can be inspected instead of silently lost
+        if ! pgrep -f train_mpe_spread_kl_worker.sh > /dev/null; then
+          sleep 5
+          if ! pgrep -f train_mpe_spread_kl_worker.sh > /dev/null; then
+            if [ "$pushed" -eq 0 ]; then
+              echo "run.sh: workers exited but NOTHING was pushed; NOT destroying (inspect /var/log/worker-*.log)"
+            else
+              echo "run.sh: queue empty after $pushed pushed file(s), destroying server"
+              destroy
+              exit 0
+            fi
+          fi
+        fi
+        sleep 60
+      done
+
+runcmd:
+  - [bash, /opt/rl-cloud/run.sh]

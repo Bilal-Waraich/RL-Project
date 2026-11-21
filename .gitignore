@@ -1,3 +1,14 @@
 .DS_Store
-.venv/
+.venv*/
 __pycache__/
+*.egg-info/
+*.log
+*.omarchy
+*.pt
+on-policy/onpolicy/scripts/results/MPE/
+kaggle/kernels/
+# Raw sweep / KL results: kept locally only (sibling backup, not in main history).
+# README.md under results/ stays tracked for context.
+on-policy/onpolicy/scripts/results/**/*.csv
+on-policy/onpolicy/scripts/results/**/*.png
+on-policy/onpolicy/scripts/results/**/*.json
