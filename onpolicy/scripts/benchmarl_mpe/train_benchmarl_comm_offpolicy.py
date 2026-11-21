@@ -52,6 +52,8 @@ from benchmarl.algorithms.maddpg import Maddpg
 from tensordict.nn import TensorDictModule, TensorDictSequential
 from torchrl.data import Composite, Unbounded
 from torchrl.envs.utils import ExplorationType, exploration_type
+from torchrl.objectives import DDPGLoss, ValueEstimators
+from torchrl.objectives.utils import _reduce
 from benchmarl.environments import PettingZooTask
 from benchmarl.experiment import Experiment, ExperimentConfig
 from benchmarl.models.gru import GruConfig
@@ -178,16 +180,46 @@ class GumbelOneHot(torch.nn.Module):
         return torch.nn.functional.gumbel_softmax(logits, tau=1.0, hard=True)
 
 
+class GumbelDDPGLoss(DDPGLoss):
+    """DDPG loss for a Gumbel-softmax actor, plus the original MADDPG's logit regulariser:
+    actor loss = -Q(s, a(o)) + p_reg * mean(logits^2), p_reg = 1e-3 (Lowe et al.'s code), which
+    keeps the logits, and so the policy's randomness, from collapsing."""
+
+    logits_key = None
+    p_reg = 1e-3
+
+    def loss_actor(self, tensordict):
+        weights = self._maybe_get_priority_weight(tensordict)
+        td_copy = tensordict.select(*self.actor_in_keys, *self.value_exclusive_keys,
+                                    strict=False).detach()
+        with self.actor_network_params.to_module(self.actor_network):
+            td_copy = self.actor_network(td_copy)
+        with self._cached_detached_value_params.to_module(self.value_network):
+            td_copy = self.value_network(td_copy)
+        loss_actor = -td_copy.get(self.tensor_keys.state_action_value).squeeze(-1)
+        loss_actor = _reduce(loss_actor, self.reduction, weights=weights)
+        logits = td_copy.get(self.logits_key)
+        loss_actor = loss_actor + self.p_reg * logits.pow(2).mean()
+        return loss_actor, {}
+
+
 class GumbelMaddpg(Maddpg):
     """BenchMARL MADDPG extended to discrete (one-hot) actions with a Gumbel-softmax actor."""
 
     def _get_loss(self, group, policy_for_loss, continuous):
-        loss, delay = super()._get_loss(group, policy_for_loss, True)  # DDPG loss: action-agnostic
-        if not continuous:
-            # torchrl runs losses in deterministic mode, which would make the actor take the
-            # (gradient-free) argmax; MADDPG's actor update and target actions use Gumbel samples
-            loss.deterministic_sampling_mode = ExplorationType.RANDOM
-        return loss, delay
+        if continuous:
+            return super()._get_loss(group, policy_for_loss, True)
+        loss = GumbelDDPGLoss(actor_network=policy_for_loss, value_network=self.get_value_module(group),
+                              delay_value=self.delay_value, loss_function=self.loss_function)
+        loss.logits_key = (group, "logits")
+        loss.set_keys(state_action_value=(group, "state_action_value"), reward=(group, "reward"),
+                      priority=(group, "td_error"), done=(group, "done"),
+                      terminated=(group, "terminated"))
+        loss.make_value_estimator(ValueEstimators.TD0, gamma=self.experiment_config.gamma)
+        # torchrl runs losses in deterministic mode, which would make the actor take the
+        # (gradient-free) argmax; MADDPG's actor update and target actions use Gumbel samples
+        loss.deterministic_sampling_mode = ExplorationType.RANDOM
+        return loss, True
 
     def _get_policy_for_loss(self, group, model_config, continuous):
         if continuous:
