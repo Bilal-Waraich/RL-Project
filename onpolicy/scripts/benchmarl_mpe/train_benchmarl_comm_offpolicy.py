@@ -49,6 +49,10 @@ import os
 import torch
 from benchmarl.algorithms import MaddpgConfig, QmixConfig
 from benchmarl.algorithms.maddpg import Maddpg
+from benchmarl.algorithms.qmix import Qmix
+from tensordict import TensorDict
+from torchrl.objectives import QMixerLoss
+from torchrl.objectives.utils import distance_loss
 from tensordict.nn import TensorDictModule, TensorDictSequential
 from torchrl.data import Composite, Unbounded
 from torchrl.envs.utils import ExplorationType, exploration_type
@@ -180,6 +184,70 @@ class GumbelOneHot(torch.nn.Module):
         return torch.nn.functional.gumbel_softmax(logits, tau=1.0, hard=True)
 
 
+class DoubleQMixerLoss(QMixerLoss):
+    """QMIX loss with double Q-learning (pymarl's QMIX default, double_q: True): the next action
+    is the online network's greedy (masked) choice, valued by the target agent networks and the
+    target mixer. Plain QMIX takes the max of the target network itself, which overestimates;
+    here that overestimation made Q_tot positive (rewards are all negative) and diverge."""
+
+    gamma = 0.99
+
+    def forward(self, tensordict):
+        keys = self.tensor_keys
+        td = tensordict.clone(False)
+        with self.local_value_network_params.to_module(self.local_value_network):
+            self.local_value_network(td)
+        action = tensordict.get(keys.action)
+        action_value = td.get(keys.action_value)
+        if action.shape != action_value.shape:
+            action = action.unsqueeze(-1)
+        td.set(keys.local_value, torch.gather(action_value, -1, action))
+        with self.mixer_network_params.to_module(self.mixer_network):
+            self.mixer_network(td)
+        pred = td.get(keys.global_value).squeeze(-1)
+
+        with torch.no_grad():
+            nxt_online = tensordict.get("next").clone(False)
+            with self.local_value_network_params.to_module(self.local_value_network):
+                self.local_value_network(nxt_online)
+            best = nxt_online.get(keys.action)                     # online greedy, masked
+            nxt = tensordict.get("next").clone(False)
+            with self.target_local_value_network_params.to_module(self.local_value_network):
+                self.local_value_network(nxt)
+            target_av = nxt.get(keys.action_value)
+            if best.shape != target_av.shape:
+                best = best.unsqueeze(-1)
+            nxt.set(keys.local_value, torch.gather(target_av, -1, best))
+            with self.target_mixer_network_params.to_module(self.mixer_network):
+                self.mixer_network(nxt)
+            q_next = nxt.get(keys.global_value)
+            reward = tensordict.get(("next", keys.reward))
+            terminated = tensordict.get(("next", keys.terminated))
+            target = (reward + self.gamma * (~terminated).float() * q_next).squeeze(-1)
+            tensordict.set(keys.priority, (pred - target).pow(2).unsqueeze(-1), inplace=True)
+        loss = distance_loss(pred, target, self.loss_function)
+        return TensorDict({"loss": loss.mean()}, [])
+
+
+class DoubleQmix(Qmix):
+    def _get_loss(self, group, policy_for_loss, continuous):
+        base, delay = super()._get_loss(group, policy_for_loss, continuous)
+        loss = DoubleQMixerLoss(policy_for_loss, self.get_mixer(group), delay_value=self.delay_value,
+                                loss_function=self.loss_function,
+                                action_space=self.action_spec[group, "action"])
+        loss.set_keys(**{k: getattr(base.tensor_keys, k) for k in (
+            "reward", "action", "done", "terminated", "action_value", "local_value",
+            "global_value", "priority")})
+        loss.gamma = self.experiment_config.gamma
+        return loss, delay
+
+
+class DoubleQmixConfig(QmixConfig):
+    @staticmethod
+    def associated_class():
+        return DoubleQmix
+
+
 class GumbelDDPGLoss(DDPGLoss):
     """DDPG loss for a Gumbel-softmax actor, plus the original MADDPG's logit regulariser:
     actor loss = -Q(s, a(o)) + p_reg * mean(logits^2), p_reg = 1e-3 (Lowe et al.'s code), which
@@ -298,6 +366,8 @@ def main():
                    help="epsilon (QMIX) / Gaussian noise (MADDPG) annealed over these frames")
     p.add_argument("--activation", choices=["tanh", "relu"], default="tanh",
                    help="hidden activation (tanh, as the MAPPO comm runs)")
+    p.add_argument("--no_double_q", action="store_true",
+                   help="plain QMIX target (max of the target network) instead of double Q")
     p.add_argument("--continuous_maddpg", action="store_true",
                    help="BenchMARL's continuous-action MADDPG instead of discrete Gumbel-softmax")
     p.add_argument("--separate_groups", action="store_true",
@@ -325,6 +395,8 @@ def main():
 
     if args.algo == "qmix":
         algo = QmixConfig.get_from_yaml()
+        if not args.no_double_q:
+            algo = DoubleQmixConfig(**vars(algo))
     else:
         algo = MaddpgConfig.get_from_yaml()
         if discrete_maddpg:
