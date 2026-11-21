@@ -13,9 +13,12 @@ Shared with train_benchmarl_comm.py (MAPPO):
     (multiply by 2 for onpolicy's).
 Being recurrent, the replay buffer stores whole 25-step episodes and trains on them from a zero
 hidden state, as the original recurrent QMIX/MADDPG implementations do. Off-policy settings
-with no MAPPO counterpart: buffer 5000 episodes, 32 episodes per gradient step, 100 gradient
-steps per collection, soft target updates (tau 0.005), epsilon (QMIX) / Gaussian noise
-(MADDPG) annealed over the first 500k frames.
+with no MAPPO counterpart: buffer 5000 episodes, 32 episodes per gradient step, gradient
+steps per collection of 128 episodes 25 (QMIX) / 100 (MADDPG), soft target updates (tau 0.005), epsilon (QMIX) / Gaussian noise
+(MADDPG) annealed over the first 500k frames. QMIX uses fewer gradient steps because at 100
+(each stored step replayed ~25 times) its state-conditioned mixer overfits rarely seen states
+and Q_tot diverges (|Q_tot| in the hundreds by 0.2M frames, TD loss growing to 1e10-1e20, return
+collapsing), while the agents' Qs stay bounded; at 25 it is stable.
 
 Joint group (default, as in the original algorithms): BenchMARL centralises only *within* an
 agent group, and PettingZoo's speaker and listener differ in observation size (3 vs 11) and
@@ -179,8 +182,9 @@ def main():
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--num_env_steps", type=int, default=2_000_000)
     p.add_argument("--lr", type=float, default=7e-4, help="as MAPPO (onpolicy lr 7e-4)")
-    p.add_argument("--updates_per_collection", type=int, default=100,
-                   help="gradient steps per collection of 128 episodes")
+    p.add_argument("--updates_per_collection", type=int, default=None,
+                   help="gradient steps per collection of 128 episodes (default: QMIX 25, "
+                        "MADDPG 100; QMIX's mixer diverges at 100)")
     p.add_argument("--batch_episodes", type=int, default=32, help="episodes per gradient step")
     p.add_argument("--buffer_episodes", type=int, default=5000, help="replay buffer size")
     p.add_argument("--anneal_frames", type=int, default=500_000,
@@ -193,6 +197,8 @@ def main():
     p.add_argument("--loggers", nargs="*", default=["csv"])
     p.add_argument("--n_training_threads", type=int, default=1)
     args = p.parse_args()
+    if args.updates_per_collection is None:
+        args.updates_per_collection = 25 if args.algo == "qmix" else 100
     torch.set_num_threads(args.n_training_threads)
     save_folder = os.path.abspath(args.save_folder or os.path.join(
         RESULTS_DIR, f"MPE/simple_speaker_listener/benchmarl_{args.algo}/single_run"))
