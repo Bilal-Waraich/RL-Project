@@ -185,6 +185,9 @@ def main():
     p.add_argument("--updates_per_collection", type=int, default=None,
                    help="gradient steps per collection of 128 episodes (default: QMIX 25, "
                         "MADDPG 100; QMIX's mixer diverges at 100)")
+    p.add_argument("--hard_target_every", type=int, default=0,
+                   help="copy the online nets into the targets every N gradient steps "
+                        "(pymarl QMIX: 200 episodes); 0 = soft updates with tau 0.005")
     p.add_argument("--batch_episodes", type=int, default=32, help="episodes per gradient step")
     p.add_argument("--buffer_episodes", type=int, default=5000, help="replay buffer size")
     p.add_argument("--anneal_frames", type=int, default=500_000,
@@ -234,6 +237,9 @@ def main():
     exp.off_policy_n_optimizer_steps = args.updates_per_collection
     exp.off_policy_train_batch_size = args.batch_episodes * EPISODE_LENGTH    # frames
     exp.off_policy_memory_size = args.buffer_episodes * EPISODE_LENGTH
+    if args.hard_target_every:
+        exp.soft_target_update = False
+        exp.hard_target_update_frequency = args.hard_target_every
     exp.exploration_eps_init = 1.0 if args.algo == "qmix" else 0.8
     exp.exploration_eps_end = 0.05 if args.algo == "qmix" else 0.05
     exp.exploration_anneal_frames = args.anneal_frames
