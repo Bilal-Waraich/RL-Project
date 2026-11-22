@@ -96,6 +96,20 @@ class Runner(object):
         if self.model_dir is not None:
             self.restore()
 
+        # agents replaced by a frozen pretrained policy: they act but are never trained
+        self.fixed_agents = {}
+        if getattr(self.all_args, 'fixed_prey_path', None):
+            from onpolicy.algorithms.pretrained.epymarl_prey import FrozenPrey
+            assert self.all_args.scenario_name == 'simple_tag', "fixed prey is only defined for simple_tag"
+            assert getattr(self.all_args, 'standard_mpe', False), \
+                "the EPyMARL prey was trained in the original MPE physics: pass --standard_mpe"
+            assert not self.all_args.use_eval and not self.use_render, \
+                "eval()/render() would use the untrained placeholder actor for the frozen prey"
+            prey_id = self.num_agents - 1
+            assert self.envs.observation_space[prey_id].shape[0] == 14, "prey must observe 14 dims"
+            self.fixed_agents[prey_id] = FrozenPrey(self.all_args.fixed_prey_path)
+            print("agent %d is the frozen EPyMARL prey from %s" % (prey_id, self.all_args.fixed_prey_path))
+
         self.trainer = []
         self.buffer = []
         for agent_id in range(self.num_agents):
@@ -125,6 +139,8 @@ class Runner(object):
     @torch.no_grad()
     def compute(self):
         for agent_id in range(self.num_agents):
+            if agent_id in self.fixed_agents:
+                continue
             self.trainer[agent_id].prep_rollout()
             next_value = self.trainer[agent_id].policy.get_values(self.buffer[agent_id].share_obs[-1], 
                                                                 self.buffer[agent_id].rnn_states_critic[-1],
@@ -133,13 +149,19 @@ class Runner(object):
             self.buffer[agent_id].compute_returns(next_value, self.trainer[agent_id].value_normalizer)
 
     def train(self):
-        train_infos = []
+        # indexed by agent id (the original appended in random update order, so the
+        # TensorBoard stats ended up under the wrong agents)
+        train_infos = [{} for _ in range(self.num_agents)]
         # random update order
 
         action_dim=self.buffer[0].actions.shape[-1]
         factor = np.ones((self.episode_length, self.n_rollout_threads, 1), dtype=np.float32)
 
         for agent_id in torch.randperm(self.num_agents):
+            if int(agent_id) in self.fixed_agents:
+                # frozen agent: no update, its train_infos entry stays empty
+                self.buffer[agent_id].after_update()
+                continue
             self.trainer[agent_id].prep_training()
             self.buffer[agent_id].update_factor(factor)
             available_actions = None if self.buffer[agent_id].available_actions is None \
@@ -177,7 +199,7 @@ class Runner(object):
                                                             self.buffer[agent_id].active_masks[:-1].reshape(-1, *self.buffer[agent_id].active_masks.shape[2:]))
 
             factor = factor*_t2n(torch.prod(torch.exp(new_actions_logprob-old_actions_logprob),dim=-1).reshape(self.episode_length,self.n_rollout_threads,1))
-            train_infos.append(train_info)      
+            train_infos[int(agent_id)] = train_info
             self.buffer[agent_id].after_update()
 
         return train_infos

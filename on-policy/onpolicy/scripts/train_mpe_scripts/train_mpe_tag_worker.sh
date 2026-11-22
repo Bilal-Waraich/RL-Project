@@ -25,6 +25,15 @@
 # STEPS=<env steps> (default 2000000). Other lengths use the prefix tag<N>M,
 # e.g. STEPS=10000000 -> ../results/tag10M_sweep/ and tag10M_ippo_... runs.
 # SNAPSHOT=<env steps> keeps a copy of all actors every N steps (default off).
+# STANDARD=1 runs with the original MPE physics (--standard_mpe: action force scaled
+#   by accel once instead of twice, landmarks in [-0.9, 0.9]).
+# FIXED_PREY=<path to EPyMARL prey_params.pt> freezes the prey (agent 3) to EPyMARL's
+#   pretrained MADDPG prey; only the predators learn.
+# PREFIX=<name> overrides the run/folder prefix (default tag / tag<N>M, see above).
+# N_ENV_WORKERS=<n> (default 8) runs the 128 rollout envs in n processes instead of 128
+#   (--n_env_workers). Results are bit-identical (each env keeps its own random stream),
+#   but a run needs ~3 GB instead of ~40 GB (every process loads PyTorch, ~360 MB).
+#   N_ENV_WORKERS=0 restores the original one-process-per-env behaviour.
 #
 # Per-update curves land in ../results/<prefix>_sweep/
 # <prefix>_<VARIANT>_<CFG>_ep<EPOCHS>_mb<MB>_seed<SEED>.csv with per-agent returns,
@@ -45,11 +54,23 @@ configs=${CONFIGS:-"A B C D E"}
 variant=${VARIANT:-ippo}
 steps=${STEPS:-2000000}
 snapshot=${SNAPSHOT:-0}
+standard=${STANDARD:-0}
+fixed_prey=${FIXED_PREY:-}
+n_env_workers=${N_ENV_WORKERS:-8}
 
-if [ "${steps}" = "2000000" ]; then
+if [ -n "${PREFIX}" ]; then
+    prefix="${PREFIX}"
+elif [ "${steps}" = "2000000" ]; then
     prefix="tag"
 else
     prefix="tag$(( steps / 1000000 ))M"
+fi
+
+extra_flags="--n_env_workers ${n_env_workers}"
+[ "${standard}" = "1" ] && extra_flags="${extra_flags} --standard_mpe"
+if [ -n "${fixed_prey}" ]; then
+    [ -f "${fixed_prey}" ] || { echo "FIXED_PREY ${fixed_prey} not found"; exit 1; }
+    extra_flags="${extra_flags} --fixed_prey_path ${fixed_prey}"
 fi
 
 case "${variant}" in
@@ -90,7 +111,7 @@ do
         --scenario_name ${scenario} --num_agents ${num_agents} --num_landmarks ${num_landmarks} \
         --num_adversaries ${num_adversaries} --num_good_agents ${num_good_agents} --seed ${seed} \
         --n_training_threads 1 --n_rollout_threads 128 --num_mini_batch ${num_mini_batch} --episode_length 25 --num_env_steps ${steps} --snapshot_interval ${snapshot} \
-        --ppo_epoch ${ppo_epoch} --use_ReLU --gain 0.01 --lr 7e-4 --critic_lr 7e-4 --use_wandb --share_policy ${critic_flag} \
+        --ppo_epoch ${ppo_epoch} --use_ReLU --gain 0.01 --lr 7e-4 --critic_lr 7e-4 --use_wandb --share_policy ${critic_flag} ${extra_flags} \
         > "${claim_dir}/${exp}/train.log" 2>&1 || { echo "worker $$: ${exp} FAILED, see ${claim_dir}/${exp}/train.log"; continue; }
 
         # collect the per-update curve of this run

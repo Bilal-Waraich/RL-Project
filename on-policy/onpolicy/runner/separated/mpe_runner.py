@@ -140,16 +140,25 @@ class MPERunner(Runner):
         rnn_states_critic = []
 
         for agent_id in range(self.num_agents):
-            self.trainer[agent_id].prep_rollout()
-            value, action, action_log_prob, rnn_state, rnn_state_critic \
-                = self.trainer[agent_id].policy.get_actions(self.buffer[agent_id].share_obs[step],
-                                                            self.buffer[agent_id].obs[step],
-                                                            self.buffer[agent_id].rnn_states[step],
-                                                            self.buffer[agent_id].rnn_states_critic[step],
-                                                            self.buffer[agent_id].masks[step])
+            if agent_id in self.fixed_agents:
+                # frozen pretrained agent: greedy action from its own network, nothing to learn
+                action = self.fixed_agents[agent_id].act(self.buffer[agent_id].obs[step])[:, None]
+                value = np.zeros((self.n_rollout_threads, 1), dtype=np.float32)
+                action_log_prob = np.zeros((self.n_rollout_threads, 1), dtype=np.float32)
+                rnn_state = np.zeros_like(self.buffer[agent_id].rnn_states[step])
+                rnn_state_critic = np.zeros_like(self.buffer[agent_id].rnn_states_critic[step])
+            else:
+                self.trainer[agent_id].prep_rollout()
+                value, action, action_log_prob, rnn_state, rnn_state_critic \
+                    = self.trainer[agent_id].policy.get_actions(self.buffer[agent_id].share_obs[step],
+                                                                self.buffer[agent_id].obs[step],
+                                                                self.buffer[agent_id].rnn_states[step],
+                                                                self.buffer[agent_id].rnn_states_critic[step],
+                                                                self.buffer[agent_id].masks[step])
+                value, action, action_log_prob = _t2n(value), _t2n(action), _t2n(action_log_prob)
+                rnn_state, rnn_state_critic = _t2n(rnn_state), _t2n(rnn_state_critic)
             # [agents, envs, dim]
-            values.append(_t2n(value))
-            action = _t2n(action)
+            values.append(value)
             # rearrange action
             if self.envs.action_space[agent_id].__class__.__name__ == 'MultiDiscrete':
                 for i in range(self.envs.action_space[agent_id].shape):
@@ -165,9 +174,9 @@ class MPERunner(Runner):
 
             actions.append(action)
             temp_actions_env.append(action_env)
-            action_log_probs.append(_t2n(action_log_prob))
-            rnn_states.append(_t2n(rnn_state))
-            rnn_states_critic.append( _t2n(rnn_state_critic))
+            action_log_probs.append(action_log_prob)
+            rnn_states.append(rnn_state)
+            rnn_states_critic.append(rnn_state_critic)
 
         # [envs, agents, dim]
         actions_env = []

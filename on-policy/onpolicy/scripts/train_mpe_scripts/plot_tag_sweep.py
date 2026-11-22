@@ -114,7 +114,8 @@ def plot_configs(cfgs, title, fname):
 name = variant.upper()
 plot_configs(sorted(merged["config"].unique()),
              "simple_tag (%s, 3 predators vs 1 prey%s): PPO epochs / mini-batches"
-             % (name, "" if prefix == "tag" else ", " + prefix[3:] + " steps"),
+             % (name, "" if prefix == "tag" else
+                ", " + (prefix[3:] + " steps" if prefix[3:-1].isdigit() else prefix)),
              "%s_%s_sweep_curves.png" % (prefix, variant))
 plot_configs(EPOCH_SWEEP,
              "simple_tag (%s): PPO epochs {5, 10, 15} (mini-batches = 1)" % name,

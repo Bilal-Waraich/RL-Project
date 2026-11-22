@@ -47,7 +47,10 @@ class Scenario(BaseScenario):
             agent.state.c = np.zeros(world.dim_c)
         for i, landmark in enumerate(world.landmarks):
             if not landmark.boundary:
-                landmark.state.p_pos = 0.8 * np.random.uniform(-1, +1, world.dim_p)
+                if getattr(world, 'standard_mpe', False):
+                    landmark.state.p_pos = np.random.uniform(-0.9, +0.9, world.dim_p)  # original MPE
+                else:
+                    landmark.state.p_pos = 0.8 * np.random.uniform(-1, +1, world.dim_p)
                 landmark.state.p_vel = np.zeros(world.dim_p)
 
 
