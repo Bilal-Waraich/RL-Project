@@ -55,12 +55,15 @@ from torchrl.objectives import QMixerLoss
 from torchrl.objectives.utils import distance_loss
 from tensordict.nn import TensorDictModule, TensorDictSequential
 from torchrl.data import Composite, Unbounded
-from torchrl.envs.utils import ExplorationType, exploration_type
+from torchrl.envs.utils import ExplorationType, exploration_type, set_exploration_type
+from torchrl.modules import EGreedyModule
 from torchrl.objectives import DDPGLoss, ValueEstimators
 from torchrl.objectives.utils import _reduce
 from benchmarl.environments import PettingZooTask
 from benchmarl.experiment import Experiment, ExperimentConfig
 from benchmarl.models.gru import GruConfig
+from benchmarl.models.mlp import MlpConfig
+from benchmarl.models.common import SequenceModelConfig
 
 import gymnasium
 import numpy as np
@@ -255,6 +258,40 @@ class GumbelDDPGLoss(DDPGLoss):
 
     logits_key = None
     p_reg = 1e-3
+    argmax_target = False        # authors' maddpg: target actions = argmax of the target actor
+    reward_norm_buffer = None    # authors' --use_reward_normalization: replay buffer to take
+                                 # the reward mean / std from
+
+    def _normalised(self, tensordict):
+        buf = self.reward_norm_buffer
+        if buf is None or len(buf) == 0:
+            return tensordict
+        key = ("next", *self.tensor_keys.reward)
+        stored = buf.storage[: len(buf)].get(key)
+        mean, std = stored.mean(), stored.std(correction=0).clamp_min(1e-8)
+        td = tensordict.clone(False)
+        td.set(key, (tensordict.get(key) - mean) / std)
+        return td
+
+    def loss_value(self, tensordict):
+        """torchrl's DDPG value loss, with optional reward standardisation by the replay
+        buffer's statistics (off-policy repo rec/mlp buffers) and argmax target actions."""
+        weights = self._maybe_get_priority_weight(tensordict)
+        td_copy = tensordict.select(*self.value_network.in_keys, strict=False).detach()
+        with self.value_network_params.to_module(self.value_network):
+            self.value_network(td_copy)
+        pred_val = td_copy.get(self.tensor_keys.state_action_value).squeeze(-1)
+        mode = ExplorationType.DETERMINISTIC if self.argmax_target else ExplorationType.RANDOM
+        with set_exploration_type(mode):
+            target_value = self.value_estimator.value_estimate(
+                self._normalised(tensordict), target_params=self._cached_target_params
+            ).squeeze(-1)
+        loss_value = distance_loss(pred_val, target_value, loss_function=self.loss_function)
+        td_error = (pred_val - target_value).pow(2).detach()
+        tensordict.set(self.tensor_keys.priority, td_error, inplace=True)
+        with torch.no_grad():
+            metadata = {"target_value_max": target_value.max(), "pred_value_max": pred_val.max()}
+        return _reduce(loss_value, self.reduction, weights=weights), metadata
 
     def loss_actor(self, tensordict):
         weights = self._maybe_get_priority_weight(tensordict)
@@ -266,13 +303,20 @@ class GumbelDDPGLoss(DDPGLoss):
             td_copy = self.value_network(td_copy)
         loss_actor = -td_copy.get(self.tensor_keys.state_action_value).squeeze(-1)
         loss_actor = _reduce(loss_actor, self.reduction, weights=weights)
-        logits = td_copy.get(self.logits_key)
-        loss_actor = loss_actor + self.p_reg * logits.pow(2).mean()
+        if self.p_reg:
+            loss_actor = loss_actor + self.p_reg * td_copy.get(self.logits_key).pow(2).mean()
         return loss_actor, {}
 
 
 class GumbelMaddpg(Maddpg):
-    """BenchMARL MADDPG extended to discrete (one-hot) actions with a Gumbel-softmax actor."""
+    """BenchMARL MADDPG extended to discrete (one-hot) actions with a Gumbel-softmax actor.
+    Class-level options (set by --authors_maddpg): eps_greedy adds annealed epsilon-greedy
+    random actions on top of the Gumbel samples during collection; p_reg / argmax_target are
+    copied into the loss."""
+
+    eps_greedy = False
+    p_reg = 1e-3
+    argmax_target = False
 
     def _get_loss(self, group, policy_for_loss, continuous):
         if continuous:
@@ -280,6 +324,8 @@ class GumbelMaddpg(Maddpg):
         loss = GumbelDDPGLoss(actor_network=policy_for_loss, value_network=self.get_value_module(group),
                               delay_value=self.delay_value, loss_function=self.loss_function)
         loss.logits_key = (group, "logits")
+        loss.p_reg = self.p_reg
+        loss.argmax_target = self.argmax_target
         loss.set_keys(state_action_value=(group, "state_action_value"), reward=(group, "reward"),
                       priority=(group, "td_error"), done=(group, "done"),
                       terminated=(group, "terminated"))
@@ -311,7 +357,15 @@ class GumbelMaddpg(Maddpg):
     def _get_policy_for_collection(self, policy_for_loss, group, continuous):
         if continuous:
             return super()._get_policy_for_collection(policy_for_loss, group, continuous)
-        return policy_for_loss          # the Gumbel noise is the exploration
+        if not self.eps_greedy:
+            return policy_for_loss      # the Gumbel noise is the exploration
+        greedy = EGreedyModule(
+            annealing_num_steps=self.experiment_config.get_exploration_anneal_frames(self.on_policy),
+            action_key=(group, "action"), spec=self.action_spec[(group, "action")],
+            action_mask_key=(group, "action_mask") if self.action_mask_spec is not None else None,
+            eps_init=self.experiment_config.exploration_eps_init,
+            eps_end=self.experiment_config.exploration_eps_end, device=self.device)
+        return TensorDictSequential(*policy_for_loss, greedy)
 
 
 class GumbelMaddpgConfig(MaddpgConfig):
@@ -368,6 +422,13 @@ def main():
                    help="hidden activation (tanh, as the MAPPO comm runs)")
     p.add_argument("--no_double_q", action="store_true",
                    help="plain QMIX target (max of the target network) instead of double Q")
+    p.add_argument("--authors_maddpg", action="store_true",
+                   help="MADDPG exactly as the MAPPO authors' off-policy repo runs it on MPE "
+                        "(train_mpe_maddpg.sh, algo maddpg): non-recurrent MLP, buffer 500k / "
+                        "batch 1000 transitions, 1 gradient step per 128 env steps (25 per "
+                        "collection), Gumbel + epsilon-greedy (1 -> 0.05 over 50k steps), argmax "
+                        "target actions, no logit regulariser, reward normalisation, 128 random "
+                        "warm-up episodes. Use --num_env_steps 10000000 for their length.")
     p.add_argument("--continuous_maddpg", action="store_true",
                    help="BenchMARL's continuous-action MADDPG instead of discrete Gumbel-softmax")
     p.add_argument("--separate_groups", action="store_true",
@@ -376,6 +437,12 @@ def main():
     p.add_argument("--loggers", nargs="*", default=["csv"])
     p.add_argument("--n_training_threads", type=int, default=1)
     args = p.parse_args()
+    authors = args.algo == "maddpg" and args.authors_maddpg
+    if authors:
+        assert not args.continuous_maddpg, "--authors_maddpg is the discrete version"
+        if args.updates_per_collection is None:
+            args.updates_per_collection = FRAMES_PER_BATCH // N_ROLLOUT_THREADS  # 25
+        args.anneal_frames = 50_000
     if args.updates_per_collection is None:
         args.updates_per_collection = 25 if args.algo == "qmix" else 100
     torch.set_num_threads(args.n_training_threads)
@@ -405,6 +472,14 @@ def main():
 
     # MAPPO's network (onpolicy MLPBase + GRU), with the NaN-aware input LayerNorm
     model = onpolicy_model_config(args.activation, GruConfig, blocks=PADDED_BLOCKS)
+    if authors:
+        # off-policy repo MLPBase + ACTLayer: LN(in) -> [Linear -> act -> LN] x 2 -> Linear
+        model = SequenceModelConfig(
+            model_configs=[MlpConfig(num_cells=[64], layer_class=PADDED_BLOCKS[args.activation],
+                                     activation_class=torch.nn.Identity),
+                           MlpConfig(num_cells=[], layer_class=torch.nn.Linear,
+                                     activation_class=torch.nn.Identity)],
+            intermediate_sizes=[64])
 
     exp = ExperimentConfig.get_from_yaml()
     exp.share_policy_params = False
@@ -421,10 +496,14 @@ def main():
     exp.off_policy_n_optimizer_steps = args.updates_per_collection
     exp.off_policy_train_batch_size = args.batch_episodes * EPISODE_LENGTH    # frames
     exp.off_policy_memory_size = args.buffer_episodes * EPISODE_LENGTH
+    if authors:
+        exp.off_policy_train_batch_size = 1000         # transitions
+        exp.off_policy_memory_size = 500_000
+        exp.off_policy_init_random_frames = FRAMES_PER_BATCH   # 128 random episodes
     if args.hard_target_every:
         exp.soft_target_update = False
         exp.hard_target_update_frequency = args.hard_target_every
-    exp.exploration_eps_init = 1.0 if args.algo == "qmix" else 0.8
+    exp.exploration_eps_init = 1.0 if (args.algo == "qmix" or authors) else 0.8
     exp.exploration_eps_end = 0.05 if args.algo == "qmix" else 0.05
     exp.exploration_anneal_frames = args.anneal_frames
     exp.evaluation = True
@@ -438,6 +517,8 @@ def main():
     exp.checkpoint_at_end = True
     exp.exclude_buffer_from_checkpoint = True
 
+    if authors:
+        GumbelMaddpg.eps_greedy, GumbelMaddpg.p_reg, GumbelMaddpg.argmax_target = True, 0.0, True
     experiment = Experiment(task=task, algorithm_config=algo, model_config=model,
                             critic_model_config=model, seed=args.seed, config=exp,
                             callbacks=[TruncationAsTermination()])
@@ -449,6 +530,8 @@ def main():
             onpolicy_init_(loss.value_network, args.activation, out_gain=1.0)
         if updater is not None:
             updater.init_()
+        if authors:
+            loss.reward_norm_buffer = experiment.replay_buffers[group]
     experiment.run()
     n = flush_to_disk(save_folder)
     print(f"{COMPLETE_MARKER}: {n} result files flushed to disk in {save_folder}", flush=True)
