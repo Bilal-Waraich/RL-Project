@@ -249,6 +249,9 @@ def main():
                         "common random numbers; matches EPyMARL's independent evaluation points")
     p.add_argument("--baseline", default=None, metavar="PREFIX",
                    help="evaluate all snapshots of PREFIX runs (trained vs the frozen prey) vs that prey")
+    p.add_argument("--skip_missing", action="store_true",
+                   help="--baseline only: skip config/seed pairs without a finished run (no curve "
+                        "in <prefix>_sweep/), e.g. 5 seeds for one config and 3 for the others")
     opts = p.parse_args()
 
     if "-" in opts.seeds:
@@ -262,11 +265,18 @@ def main():
     if opts.baseline:
         prefix = opts.baseline
         pairs = []
+        skipped = []
         for c in cfgs:
             for s in seeds:
+                finished = os.path.isfile(os.path.join(RESULTS, "%s_sweep" % prefix, run_name(prefix, c, s) + ".csv"))
+                if opts.skip_missing and not finished:
+                    skipped.append(run_name(prefix, c, s))
+                    continue
                 for step in snapshot_steps(prefix, c, s) + [None]:
                     pairs.append(((prefix, c, s, step), EPYMARL))
         pairs.append((RANDOM, EPYMARL))
+        if skipped:
+            print("skipped (no finished run): %s" % ", ".join(skipped), flush=True)
         out_dir = os.path.join(RESULTS, "%s_sweep" % prefix, "baseline")
         stem = "baseline"
     else:

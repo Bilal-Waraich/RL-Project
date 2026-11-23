@@ -42,7 +42,9 @@ N_PRED = 3
 EPY_NS = {"max": 18.46, "band": 5.19, "avg": 11.90, "avg_band": 3.31, "n": 5}   # Table 7 / 8
 EPY_SH = {"max": 19.44, "band": 2.94, "avg": 13.60, "avg_band": 2.95, "n": 5}   # Table 3 / 6
 INK, INK2, GRID = "#0b0b0b", "#52514e", "#e4e3df"
-OURS, REF = "#2a78d6", "#eb6834"
+# categorical slots 1-5 in fixed order (validated palette), one per config
+CFG_COLOR = {"A": "#2a78d6", "B": "#eb6834", "C": "#1baf7a", "D": "#eda100", "E": "#e87ba4"}
+CFG_LABEL = {"A": "A  ep5 mb1", "B": "B  ep10 mb1", "C": "C  ep15 mb1", "D": "D  ep10 mb2", "E": "E  ep10 mb4"}
 
 
 def band_and_ci(vals):
@@ -71,10 +73,12 @@ rand_touch = rand.touches.iloc[0] if len(rand) else np.nan
 df = df[df.pred_cfg != "random"].copy()
 
 rows = []
-fig, ax = plt.subplots(figsize=(8.5, 4.8))
+curves = {}
+fig, ax = plt.subplots(figsize=(9, 5))
 for cfg, g in df.groupby("pred_cfg"):
     snaps = g[g.pred_step >= 0]
     curve = snaps.pivot(index="pred_step", columns="pred_seed", values="touches").sort_index().dropna()
+    curves[cfg] = curve
     n = curve.shape[1]
     mean = curve.mean(axis=1)
     final = g[g.pred_step < 0].set_index("pred_seed")["touches"]
@@ -89,36 +93,68 @@ for cfg, g in df.groupby("pred_cfg"):
         # average over evaluation points incl. t = 0 (untrained predators ~ random predators)
         avg_per_seed = (c.sum(axis=0) + rand_touch) / (len(c) + 1)
         avg_band, avg_ci = band_and_ci(avg_per_seed)
+        # end of the budget: for the full run, the last snapshot and the final model are the same
+        # weights evaluated with different seeds, so both evaluations are averaged
+        end = (c.iloc[-1] + final) / 2 if budget >= curve.index.max() else c.iloc[-1]
+        reached = m[m >= 0.5]
         row = {"config": cfg, "budget_steps": int(c.index.max()), "seeds": n, "eval_points": len(c),
                "max_touches": m.max(), "max_band_sd0": band, "max_ci95": ci, "max_at_step": int(best),
-               "avg_touches": avg_per_seed.mean(), "avg_band_sd0": avg_band,
-               "final_touches": final.mean(), "final_band_sd0": band_and_ci(final)[0],
+               # EPyMARL-style average: eval points plus a t = 0 point at random-predator level
+               "avg_touches_epymarl_style": avg_per_seed.mean(), "avg_band_sd0": avg_band,
+               # plain mean of the snapshot evaluations (used for the config comparison)
+               "avg_touches": c.mean(axis=0).mean(), "avg_touches_sd": c.mean(axis=0).std(ddof=1),
+               "steps_to_0.5_touches": int(reached.index[0]) if len(reached) else np.nan,
+               "final_touches": end.mean(), "final_band_sd0": band_and_ci(end)[0],
                "last4_touches": c.iloc[-4:].mean(axis=1).mean()}
         for name, unit in (("per_agent", 10.0), ("team_sum", 10.0 * N_PRED)):
             t, pval = welch_vs_epymarl(vals, EPY_NS, unit)
             row["welch_p_vs_epymarl_ns_%s" % name] = pval
         rows.append(row)
-    ax.plot(curve.index, mean, color=OURS, lw=2, label="ours: IPPO config %s (mean of %d seeds)" % (cfg, n))
+    color = CFG_COLOR.get(cfg, INK2)
+    ax.plot(curve.index, mean, color=color, lw=2, label="%s (%d seeds)" % (CFG_LABEL.get(cfg, cfg), n))
     ax.fill_between(curve.index, mean - curve.std(axis=1, ddof=0), mean + curve.std(axis=1, ddof=0),
-                    color=OURS, alpha=0.15)
-ax.axhline(EPY_NS["max"] / 10, color=REF, lw=1.5, ls="--",
+                    color=color, alpha=0.12, lw=0)
+    ax.text(curve.index[-1], mean.iloc[-1], "  " + cfg, color=INK, fontsize=9, va="center")
+ax.axhline(EPY_NS["max"] / 10, color=INK2, lw=1.2, ls="--",
            label="EPyMARL IPPO (no sharing) max, per-agent reading: %.2f" % (EPY_NS["max"] / 10))
-ax.axhline(EPY_NS["max"] / 30, color=REF, lw=1.5, ls=":",
+ax.axhline(EPY_NS["max"] / 30, color=INK2, lw=1.2, ls=":",
            label="same, if it were the 3-predator sum: %.2f" % (EPY_NS["max"] / 30))
 if len(rand):
-    ax.axhline(rand_touch, color=INK2, lw=1, label="random predators: %.3f" % rand_touch)
+    ax.axhline(rand_touch, color=GRID, lw=2, label="random predators: %.3f" % rand_touch)
 ax.set_xlabel("Environment timesteps")
 ax.set_ylabel("Touches per episode vs frozen EPyMARL prey")
 ax.grid(color=GRID)
 ax.spines[["top", "right"]].set_visible(False)
-ax.legend(frameon=False, fontsize=8, loc="upper left")
-ax.set_title("simple_tag, predators trained against EPyMARL's frozen prey\n"
+ax.legend(frameon=False, fontsize=8, loc="upper left", bbox_to_anchor=(1.02, 1))
+ax.set_title("simple_tag, IPPO predators trained against EPyMARL's frozen prey\n"
              "(%s actions, %d episodes per point, band = s.d. over seeds)"
              % (mode, int(df.episodes.iloc[0])), color=INK, fontsize=10)
 fig.tight_layout()
 fig.savefig(os.path.join(DIR, "baseline_%s_curve.png" % mode), dpi=150)
 
 summary = pd.DataFrame(rows)
+
+
+def welch_two(x, y):
+    t, pval = stats.ttest_ind(x, y, equal_var=False)
+    return pval
+
+
+# config comparison at the common 10M budget, on the per-seed average over training.
+# (No test on the max point: its step is selected on the same data.) Unequal seeds: B has 5.
+cmp_rows = []
+if "B" in curves:
+    def at10(c):
+        return c[c.index <= 10_000_000 + 1000]
+    b10 = at10(curves["B"])
+    for cfg, c in curves.items():
+        c10 = at10(c)
+        if c10.empty or cfg == "B":
+            continue
+        cmp_rows.append({"config": cfg, "vs": "B", "budget_steps": int(c10.index.max()),
+                         "welch_p_avg_vs_B": welch_two(c10.mean(axis=0), b10.mean(axis=0))})
+summary = summary.merge(pd.DataFrame(cmp_rows).drop(columns="vs"), on=["config", "budget_steps"], how="left") \
+    if cmp_rows else summary
 summary.to_csv(os.path.join(DIR, "baseline_%s_summary.csv" % mode), index=False)
 pd.set_option("display.width", 200)
 print(summary.round(3).to_string(index=False))
