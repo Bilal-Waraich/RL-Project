@@ -196,6 +196,20 @@ class DoubleQMixerLoss(QMixerLoss):
     gamma = 0.99
     reward_norm_buffer = None    # authors' --use_reward_normalization (see GumbelDDPGLoss)
 
+    def _next_step_values(self, tensordict, params):
+        """Agent Q-values at s_{t+1} for every t, with the GRU run over the WHOLE episode from
+        its first step (obs_0 .. obs_T), as the authors' recurrent QMIX does. Running the network
+        on the 'next' observations alone would restart the GRU from a zero hidden state at step 1,
+        so the target's hidden state at t+1 would not match the online network's."""
+        net = self.local_value_network
+        in_keys = [k for k in net.in_keys]
+        cur = tensordict.select(*in_keys, strict=False)
+        last = tensordict.get("next")[..., -1:].select(*in_keys, strict=False)
+        ext = torch.cat([cur, last], dim=-1)               # [B, T+1]
+        with params.to_module(net):
+            net(ext)
+        return ext[..., 1:]                                # Q / greedy action at s_{t+1}
+
     def forward(self, tensordict):
         keys = self.tensor_keys
         td = tensordict.clone(False)
@@ -211,14 +225,11 @@ class DoubleQMixerLoss(QMixerLoss):
         pred = td.get(keys.global_value).squeeze(-1)
 
         with torch.no_grad():
-            nxt_online = tensordict.get("next").clone(False)
-            with self.local_value_network_params.to_module(self.local_value_network):
-                self.local_value_network(nxt_online)
-            best = nxt_online.get(keys.action)                     # online greedy, masked
-            nxt = tensordict.get("next").clone(False)
-            with self.target_local_value_network_params.to_module(self.local_value_network):
-                self.local_value_network(nxt)
-            target_av = nxt.get(keys.action_value)
+            best = self._next_step_values(tensordict, self.local_value_network_params).get(
+                keys.action)                                       # online greedy, masked
+            target_av = self._next_step_values(
+                tensordict, self.target_local_value_network_params).get(keys.action_value)
+            nxt = tensordict.get("next").clone(False)              # next state for the mixer
             if best.shape != target_av.shape:
                 best = best.unsqueeze(-1)
             nxt.set(keys.local_value, torch.gather(target_av, -1, best))
