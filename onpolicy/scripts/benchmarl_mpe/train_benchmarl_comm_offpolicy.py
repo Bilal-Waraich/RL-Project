@@ -194,6 +194,7 @@ class DoubleQMixerLoss(QMixerLoss):
     here that overestimation made Q_tot positive (rewards are all negative) and diverge."""
 
     gamma = 0.99
+    reward_norm_buffer = None    # authors' --use_reward_normalization (see GumbelDDPGLoss)
 
     def forward(self, tensordict):
         keys = self.tensor_keys
@@ -225,6 +226,10 @@ class DoubleQMixerLoss(QMixerLoss):
                 self.mixer_network(nxt)
             q_next = nxt.get(keys.global_value)
             reward = tensordict.get(("next", keys.reward))
+            buf = self.reward_norm_buffer
+            if buf is not None and len(buf):
+                stored = buf.storage[: len(buf)].get(("next", keys.reward))
+                reward = (reward - stored.mean()) / stored.std(correction=0).clamp_min(1e-8)
             terminated = tensordict.get(("next", keys.terminated))
             target = (reward + self.gamma * (~terminated).float() * q_next).squeeze(-1)
             tensordict.set(keys.priority, (pred - target).pow(2).unsqueeze(-1), inplace=True)
@@ -429,6 +434,13 @@ def main():
                         "collection), Gumbel + epsilon-greedy (1 -> 0.05 over 50k steps), argmax "
                         "target actions, no logit regulariser, reward normalisation, 128 random "
                         "warm-up episodes. Use --num_env_steps 10000000 for their length.")
+    p.add_argument("--authors_qmix", action="store_true",
+                   help="QMIX as the MAPPO authors' off-policy repo runs it on MPE "
+                        "(train_mpe_qmix.sh, recurrent): double Q, reward normalisation, "
+                        "1 gradient step of 32 episodes per 25 env steps (128 per collection), "
+                        "epsilon 1 -> 0.05 over 50k steps, buffer 5000 episodes, soft targets "
+                        "tau 0.005, random warm-up collection. Use --num_env_steps 10000000 for "
+                        "their length.")
     p.add_argument("--continuous_maddpg", action="store_true",
                    help="BenchMARL's continuous-action MADDPG instead of discrete Gumbel-softmax")
     p.add_argument("--separate_groups", action="store_true",
@@ -438,6 +450,12 @@ def main():
     p.add_argument("--n_training_threads", type=int, default=1)
     args = p.parse_args()
     authors = args.algo == "maddpg" and args.authors_maddpg
+    authors_qmix = args.algo == "qmix" and args.authors_qmix
+    if authors_qmix:
+        assert not args.no_double_q, "the authors' QMIX uses double Q"
+        if args.updates_per_collection is None:
+            args.updates_per_collection = FRAMES_PER_BATCH // EPISODE_LENGTH   # 128
+        args.anneal_frames = 50_000
     if authors:
         assert not args.continuous_maddpg, "--authors_maddpg is the discrete version"
         if args.updates_per_collection is None:
@@ -496,6 +514,8 @@ def main():
     exp.off_policy_n_optimizer_steps = args.updates_per_collection
     exp.off_policy_train_batch_size = args.batch_episodes * EPISODE_LENGTH    # frames
     exp.off_policy_memory_size = args.buffer_episodes * EPISODE_LENGTH
+    if authors_qmix:
+        exp.off_policy_init_random_frames = FRAMES_PER_BATCH   # >= 32 random episodes
     if authors:
         exp.off_policy_train_batch_size = 1000         # transitions
         exp.off_policy_memory_size = 500_000
@@ -530,7 +550,7 @@ def main():
             onpolicy_init_(loss.value_network, args.activation, out_gain=1.0)
         if updater is not None:
             updater.init_()
-        if authors:
+        if authors or authors_qmix:
             loss.reward_norm_buffer = experiment.replay_buffers[group]
     experiment.run()
     n = flush_to_disk(save_folder)
