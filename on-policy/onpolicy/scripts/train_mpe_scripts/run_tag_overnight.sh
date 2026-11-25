@@ -9,6 +9,10 @@
 #     3. tagstd     : config D x 5 seeds, 2M steps (completes A-E)
 #     2. evaluation : every snapshot of the tagstd runs (self-play) vs EPyMARL's prey,
 #                     and every snapshot of all tagfixprey runs vs that prey
+#   PLAN=nov24 (cooperative vs competitive comparison)
+#     3. tagfixprey : IPPO configs 5x2, 15x2 x 3 seeds, 10M steps (the E3 grid points on Tag)
+#     2. tagfixprey : MAPPO (centralized critic) configs A-E x 3 seeds, 10M steps
+#     then analyse_cross_env.py (cooperative vs Tag comparison, ../results/cross_env/)
 #
 # Two training runs at a time, each with 8 env processes (N_ENV_WORKERS, ~3 GB per run).
 # Finished runs are skipped, so the script can simply be started again after an
@@ -20,7 +24,7 @@
 # starts) before macOS starts killing processes or the disk fills with swap.
 #
 # Run from this directory:  PLAN=nov23 sh run_tag_overnight.sh
-# Logs: ../results/tag_<plan>_slot1.log, _slot2.log, _eval.log, _guard.log
+# Logs: ../results/tag_<plan>_slot1.log, _slot2.log, _eval.log / _analysis.log, _guard.log
 
 cd "$(dirname "$0")"
 export PYTHON_BIN=${PYTHON_BIN:-../../../../.venv/bin/python}
@@ -36,6 +40,8 @@ std() { STANDARD=1 PREFIX=tagstd CONFIGS="A B C E" SEED_MAX=5 SNAPSHOT=500000 sh
 fix() { STANDARD=1 PREFIX=tagfixprey STEPS=20000000 CONFIGS="B" SEED_MAX=5 SNAPSHOT=500000 FIXED_PREY="$PREY" sh train_mpe_tag_worker.sh; }
 fix10() { STANDARD=1 PREFIX=tagfixprey STEPS=10000000 CONFIGS="A C D E" SEED_MAX=3 SNAPSHOT=500000 FIXED_PREY="$PREY" sh train_mpe_tag_worker.sh; }
 stdD() { STANDARD=1 PREFIX=tagstd CONFIGS="D" SEED_MAX=5 SNAPSHOT=500000 sh train_mpe_tag_worker.sh; }
+fixGrid() { STANDARD=1 PREFIX=tagfixprey STEPS=10000000 CONFIGS="5x2 15x2" SEED_MAX=3 SNAPSHOT=500000 FIXED_PREY="$PREY" sh train_mpe_tag_worker.sh; }
+fixMappo() { VARIANT=mappo STANDARD=1 PREFIX=tagfixprey STEPS=10000000 CONFIGS="A B C D E" SEED_MAX=3 SNAPSHOT=500000 FIXED_PREY="$PREY" sh train_mpe_tag_worker.sh; }
 
 evals() {
     set -e
@@ -88,6 +94,14 @@ case "$PLAN" in
         wait $s1 $s2
         echo "$(date '+%F %T') training finished, starting evaluation" >> $LOG/tag_${PLAN}_guard.log
         (evals) > $LOG/tag_${PLAN}_eval.log 2>&1 ;;
+    nov24)
+        (fixGrid; fixMappo) > $LOG/tag_${PLAN}_slot1.log 2>&1 &
+        s1=$!; sleep 20
+        (fixGrid; fixMappo) > $LOG/tag_${PLAN}_slot2.log 2>&1 &
+        s2=$!
+        wait $s1 $s2
+        echo "$(date '+%F %T') training finished, starting the cross-environment analysis" >> $LOG/tag_${PLAN}_guard.log
+        $PYTHON_BIN analyse_cross_env.py > $LOG/tag_${PLAN}_analysis.log 2>&1 ;;
     guardtest)   # MIN_FREE_PCT=99 PLAN=guardtest sh run_tag_overnight.sh: the guard must end both runs
         (STANDARD=1 PREFIX=guardtest STEPS=50000000 CONFIGS="A" SEED_MAX=1 sh train_mpe_tag_worker.sh) > $LOG/tag_${PLAN}_slot1.log 2>&1 &
         s1=$!; sleep 5

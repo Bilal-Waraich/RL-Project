@@ -17,6 +17,8 @@
 #   C             | 15         |  1
 #   D             | 10         |  2
 #   E             | 10         |  4
+#   5x2           |  5         |  2   (extra grid points, as E2/E3 of the cooperative sweep)
+#   15x2          | 15         |  2
 #
 # Other hyperparameters as in train_mpe_comm.sh (2M steps, tanh, lr 7e-4).
 # NOTE: --use_ReLU is inverted in this repo: passing it selects nn.Tanh().
@@ -96,6 +98,9 @@ do
             C) ppo_epoch=15; num_mini_batch=1 ;;
             D) ppo_epoch=10; num_mini_batch=2 ;;
             E) ppo_epoch=10; num_mini_batch=4 ;;
+            5x2)  ppo_epoch=5;  num_mini_batch=2 ;;
+            15x2) ppo_epoch=15; num_mini_batch=2 ;;
+            *) echo "worker $$: unknown config ${cfg}, skipped"; continue ;;
         esac
 
         exp="${prefix}_${variant}_${cfg}_ep${ppo_epoch}_mb${num_mini_batch}_seed${seed}"

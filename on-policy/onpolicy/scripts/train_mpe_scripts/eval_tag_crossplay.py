@@ -68,7 +68,8 @@ RESULTS = os.path.join(HERE, "..", "results")
 MODELS = os.path.join(RESULTS, "MPE", "simple_tag", "rmappo")
 PREY_PATH = os.path.join(HERE, "..", "..", "pretrained_models", "epymarl_prey_params.pt")
 
-CONFIGS = {"A": (5, 1), "B": (10, 1), "C": (15, 1), "D": (10, 2), "E": (10, 4)}
+CONFIGS = {"A": (5, 1), "B": (10, 1), "C": (15, 1), "D": (10, 2), "E": (10, 4), "5x2": (5, 2), "15x2": (15, 2)}
+VARIANT = "ippo"   # set by --variant; the critic differs, the actors are the same architecture
 N_ADV = 3        # predators = agents 0..2, prey = agent 3
 N_AGENTS = 4
 EP_LEN = 25
@@ -102,7 +103,7 @@ def make_args(standard_mpe=False):
 # a run is (prefix, cfg, seed, step): step None = final model, else a snapshot
 def run_name(prefix, cfg, seed):
     ep, mb = CONFIGS[cfg]
-    return "%s_ippo_%s_ep%d_mb%d_seed%d" % (prefix, cfg, ep, mb, seed)
+    return "%s_%s_%s_ep%d_mb%d_seed%d" % (prefix, VARIANT, cfg, ep, mb, seed)
 
 
 def model_dir(prefix, cfg, seed, step=None):
@@ -166,7 +167,8 @@ def label(run):
 
 def play(job):
     """One matchup: predators of run `pred` vs prey of run `prey`."""
-    pred, prey, episodes, batch, deterministic, seed, standard_mpe = job
+    global VARIANT
+    pred, prey, episodes, batch, deterministic, seed, standard_mpe, VARIANT = job   # spawned workers re-import the module
     torch.set_num_threads(1)
     args = make_args(standard_mpe)
     envs = [MPEEnv(args) for _ in range(batch)]
@@ -252,7 +254,12 @@ def main():
     p.add_argument("--skip_missing", action="store_true",
                    help="--baseline only: skip config/seed pairs without a finished run (no curve "
                         "in <prefix>_sweep/), e.g. 5 seeds for one config and 3 for the others")
+    p.add_argument("--variant", default="ippo", choices=["ippo", "mappo"],
+                   help="run family: ippo (local critic) or mappo (centralized critic); only the actor is loaded")
+    p.add_argument("--out_tag", default="", help="suffix for the output file, so earlier results are not overwritten")
     opts = p.parse_args()
+    global VARIANT
+    VARIANT = opts.variant
 
     if "-" in opts.seeds:
         lo, hi = map(int, opts.seeds.split("-"))
@@ -305,12 +312,12 @@ def main():
         step_idx = 9999 if r[3] is None else r[3] // 500000
         return opts.seed + 1000 * r[2] + step_idx
 
-    jobs = [(pr, py, opts.episodes, opts.batch, opts.deterministic, job_seed(pr, py), opts.standard_mpe)
+    jobs = [(pr, py, opts.episodes, opts.batch, opts.deterministic, job_seed(pr, py), opts.standard_mpe, VARIANT)
             for pr, py in pairs]
 
     mode = "deterministic" if opts.deterministic else "stochastic"
     os.makedirs(out_dir, exist_ok=True)
-    out = os.path.join(out_dir, "%s_%s%s.csv" % (stem, mode, "_test" if opts.limit else ""))
+    out = os.path.join(out_dir, "%s_%s%s%s.csv" % (stem, mode, opts.out_tag, "_test" if opts.limit else ""))
     print("%d matchups x %d episodes (%s actions), %d workers -> %s"
           % (len(jobs), opts.episodes, mode, opts.workers, out), flush=True)
 
@@ -324,6 +331,7 @@ def main():
                 print("  %d/%d done, %.0fs" % (k, len(jobs), time.time() - start), flush=True)
     df = pd.DataFrame(rows).sort_values(["pred_cfg", "pred_seed", "pred_step", "prey_cfg", "prey_seed"])
     df["standard_mpe"] = opts.standard_mpe
+    df["variant"] = VARIANT
     df["independent_seeds"] = opts.independent_seeds
     df.to_csv(out, index=False)
     print("wrote %s in %.0fs" % (out, time.time() - start))
