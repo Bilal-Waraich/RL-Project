@@ -1,0 +1,462 @@
+==========================================================================================
+All environments, configurations A-E
+environments: spread, reference, comm, tag_fixprey, tag_fixprey_mappo, tag_selfplay_pred; configurations: A, B, C, D, E
+pooled A-E s.d.: spread 0.4615, reference 0.1518, comm 0.359, tag_fixprey 0.2163, tag_fixprey_mappo 0.1993, tag_selfplay_pred 0.09381
+  F_additive_vs_full     F(20, 177) =   43.90   p = 7.2e-58   residual-bootstrap p = 0.0005 (+- 0.000 Monte Carlo)
+  F_gain_vs_full         F(15, 177) =    5.42   p = 6.03e-09   residual-bootstrap p = 0.0005 (+- 0.000 Monte Carlo)
+  F_additive_vs_gain     F(5, 177) =  159.32   p = 1.41e-63   residual-bootstrap p = 0.0005 (+- 0.000 Monte Carlo)
+  share of the interaction captured by the gain model: 90.7 %
+  common profile h (unit norm, + = better):
+    A     +0.612  [+0.579, +0.645]
+    B     +0.418  [+0.376, +0.456]
+    C     -0.173  [-0.213, -0.132]
+    D     -0.263  [-0.297, -0.223]
+    E     -0.594  [-0.624, -0.562]
+  gain per environment (amplitude of the common profile, in seed-s.d. units; depends on the noisiest cells, see the sensitivity runs):
+    spread                   9.05  [8.43, 9.62]
+    reference                0.96  [0.39, 1.51]
+    comm                    -0.48  [-1.09, 0.09]
+    tag_fixprey              3.73  [2.92, 4.45]
+    tag_fixprey_mappo        4.53  [3.72, 5.35]
+    tag_selfplay_pred       11.13  [10.22, 11.95]
+==========================================================================================
+Hard environments only (Spread and Tag), configurations A-E
+environments: spread, tag_fixprey, tag_fixprey_mappo, tag_selfplay_pred; configurations: A, B, C, D, E
+pooled A-E s.d.: spread 0.4615, tag_fixprey 0.2163, tag_fixprey_mappo 0.1993, tag_selfplay_pred 0.09381
+  F_additive_vs_full     F(12, 87) =   18.94   p = 2.03e-19   residual-bootstrap p = 0.0005 (+- 0.000 Monte Carlo)
+  F_gain_vs_full         F(9, 87) =    8.44   p = 5.9e-09   residual-bootstrap p = 0.0005 (+- 0.000 Monte Carlo)
+  F_additive_vs_gain     F(3, 87) =   50.45   p = 5.48e-19   residual-bootstrap p = 0.0005 (+- 0.000 Monte Carlo)
+  share of the interaction captured by the gain model: 66.6 %
+  common profile h (unit norm, + = better):
+    A     +0.613  [+0.578, +0.645]
+    B     +0.417  [+0.372, +0.457]
+    C     -0.174  [-0.216, -0.133]
+    D     -0.264  [-0.298, -0.227]
+    E     -0.592  [-0.622, -0.559]
+  gain per environment (amplitude of the common profile, in seed-s.d. units; depends on the noisiest cells, see the sensitivity runs):
+    spread                   9.05  [8.43, 9.63]
+    tag_fixprey              3.73  [2.88, 4.44]
+    tag_fixprey_mappo        4.53  [3.72, 5.30]
+    tag_selfplay_pred       11.13  [10.27, 11.97]
+==========================================================================================
+Pair: spread vs tag_fixprey
+environments: spread, tag_fixprey; configurations: A, B, C, D, E
+pooled A-E s.d.: spread 0.4615, tag_fixprey 0.2163
+  F_additive_vs_full     F(4, 57) =   18.92   p = 6.04e-10   residual-bootstrap p = 0.0005 (+- 0.000 Monte Carlo)
+  F_gain_vs_full         F(3, 57) =    2.33   p = 0.0838   residual-bootstrap p = 0.049 (+- 0.005 Monte Carlo)
+  F_additive_vs_gain     F(1, 57) =   68.67   p = 2.3e-11   residual-bootstrap p = 0.0005 (+- 0.000 Monte Carlo)
+  share of the interaction captured by the gain model: 90.8 %
+  common profile h (unit norm, + = better):
+    A     +0.569  [+0.529, +0.604]
+    B     +0.397  [+0.354, +0.439]
+    C     -0.083  [-0.151, -0.022]
+    D     -0.193  [-0.239, -0.138]
+    E     -0.689  [-0.722, -0.650]
+  gain per environment (amplitude of the common profile, in seed-s.d. units; depends on the noisiest cells, see the sensitivity runs):
+    spread                   9.16  [8.57, 9.74]
+    tag_fixprey              3.81  [3.02, 4.48]
+==========================================================================================
+Pair: spread_10M vs tag_fixprey
+environments: spread_10M, tag_fixprey; configurations: A, B, C, D, E
+pooled A-E s.d.: spread_10M 0.6739, tag_fixprey 0.2163
+  F_additive_vs_full     F(4, 57) =   14.16   p = 4.38e-08   residual-bootstrap p = 0.0005 (+- 0.000 Monte Carlo)
+  F_gain_vs_full         F(3, 57) =    6.42   p = 0.0008   residual-bootstrap p = 0.0015 (+- 0.001 Monte Carlo)
+  F_additive_vs_gain     F(1, 57) =   37.37   p = 9.37e-08   residual-bootstrap p = 0.0005 (+- 0.000 Monte Carlo)
+  share of the interaction captured by the gain model: 66.0 %
+  common profile h (unit norm, + = better):
+    A     +0.325  [+0.263, +0.384]
+    B     +0.486  [+0.442, +0.535]
+    C     +0.039  [-0.004, +0.078]
+    D     -0.040  [-0.110, +0.021]
+    E     -0.809  [-0.832, -0.779]
+  gain per environment (amplitude of the common profile, in seed-s.d. units; depends on the noisiest cells, see the sensitivity runs):
+    spread_10M               7.21  [6.50, 8.10]
+    tag_fixprey              3.25  [2.30, 4.02]
+==========================================================================================
+Pair: spread vs tag_selfplay_pred
+environments: spread, tag_selfplay_pred; configurations: A, B, C, D, E
+pooled A-E s.d.: spread 0.4615, tag_selfplay_pred 0.09381
+  F_additive_vs_full     F(4, 65) =   17.44   p = 9.13e-10   residual-bootstrap p = 0.0005 (+- 0.000 Monte Carlo)
+  F_gain_vs_full         F(3, 65) =   18.32   p = 1e-08   residual-bootstrap p = 0.0005 (+- 0.000 Monte Carlo)
+  F_additive_vs_gain     F(1, 65) =   14.78   p = 0.000277   residual-bootstrap p = 0.0015 (+- 0.001 Monte Carlo)
+  share of the interaction captured by the gain model: 21.2 %
+  common profile h (unit norm, + = better):
+    A     +0.597  [+0.564, +0.630]
+    B     +0.442  [+0.399, +0.482]
+    C     -0.188  [-0.232, -0.145]
+    D     -0.266  [-0.304, -0.225]
+    E     -0.585  [-0.617, -0.549]
+  gain per environment (amplitude of the common profile, in seed-s.d. units; depends on the noisiest cells, see the sensitivity runs):
+    spread                   9.03  [8.45, 9.62]
+    tag_selfplay_pred       11.18  [10.34, 12.04]
+==========================================================================================
+Pair: tag_fixprey vs tag_selfplay_pred
+environments: tag_fixprey, tag_selfplay_pred; configurations: A, B, C, D, E
+pooled A-E s.d.: tag_fixprey 0.2163, tag_selfplay_pred 0.09381
+  F_additive_vs_full     F(4, 32) =   33.78   p = 4.55e-11   residual-bootstrap p = 0.0005 (+- 0.000 Monte Carlo)
+  F_gain_vs_full         F(3, 32) =    4.79   p = 0.00721   residual-bootstrap p = 0.0075 (+- 0.002 Monte Carlo)
+  F_additive_vs_gain     F(1, 32) =  120.75   p = 2.15e-12   residual-bootstrap p = 0.0005 (+- 0.000 Monte Carlo)
+  share of the interaction captured by the gain model: 89.4 %
+  common profile h (unit norm, + = better):
+    A     +0.641  [+0.582, +0.696]
+    B     +0.436  [+0.361, +0.506]
+    C     -0.292  [-0.323, -0.260]
+    D     -0.343  [-0.382, -0.295]
+    E     -0.443  [-0.475, -0.410]
+  gain per environment (amplitude of the common profile, in seed-s.d. units; depends on the noisiest cells, see the sensitivity runs):
+    tag_fixprey              3.49  [2.57, 4.23]
+    tag_selfplay_pred       11.44  [10.56, 12.28]
+==========================================================================================
+Pair: tag_fixprey_2M vs tag_selfplay_pred
+environments: tag_fixprey_2M, tag_selfplay_pred; configurations: A, B, C, D, E
+pooled A-E s.d.: tag_fixprey_2M 0.2632, tag_selfplay_pred 0.09381
+  F_additive_vs_full     F(4, 32) =   48.68   p = 3.66e-13   residual-bootstrap p = 0.0005 (+- 0.000 Monte Carlo)
+  F_gain_vs_full         F(3, 32) =    0.31   p = 0.816   residual-bootstrap p = 0.562 (+- 0.011 Monte Carlo)
+  F_additive_vs_gain     F(1, 32) =  193.77   p = 3.99e-15   residual-bootstrap p = 0.0005 (+- 0.000 Monte Carlo)
+  share of the interaction captured by the gain model: 99.5 %
+  common profile h (unit norm, + = better):
+    A     +0.623  [+0.565, +0.681]
+    B     +0.461  [+0.385, +0.525]
+    C     -0.308  [-0.342, -0.279]
+    D     -0.350  [-0.390, -0.302]
+    E     -0.426  [-0.458, -0.393]
+  gain per environment (amplitude of the common profile, in seed-s.d. units; depends on the noisiest cells, see the sensitivity runs):
+    tag_fixprey_2M           1.63  [0.71, 2.50]
+    tag_selfplay_pred       11.45  [10.60, 12.27]
+==========================================================================================
+Pair: spread vs tag_fixprey_mappo
+environments: spread, tag_fixprey_mappo; configurations: A, B, C, D, E
+pooled A-E s.d.: spread 0.4615, tag_fixprey_mappo 0.1993
+  F_additive_vs_full     F(4, 55) =   14.40   p = 4.16e-08   residual-bootstrap p = 0.0005 (+- 0.000 Monte Carlo)
+  F_gain_vs_full         F(3, 55) =    3.41   p = 0.0237   residual-bootstrap p = 0.067 (+- 0.006 Monte Carlo)
+  F_additive_vs_gain     F(1, 55) =   47.38   p = 5.85e-09   residual-bootstrap p = 0.0005 (+- 0.000 Monte Carlo)
+  share of the interaction captured by the gain model: 82.2 %
+  common profile h (unit norm, + = better):
+    A     +0.572  [+0.531, +0.607]
+    B     +0.393  [+0.349, +0.437]
+    C     -0.080  [-0.150, -0.019]
+    D     -0.197  [-0.243, -0.143]
+    E     -0.688  [-0.721, -0.649]
+  gain per environment (amplitude of the common profile, in seed-s.d. units; depends on the noisiest cells, see the sensitivity runs):
+    spread                   9.16  [8.62, 9.72]
+    tag_fixprey_mappo        4.60  [3.84, 5.35]
+==========================================================================================
+Pair: tag_fixprey vs tag_fixprey_mappo
+environments: tag_fixprey, tag_fixprey_mappo; configurations: A, B, C, D, E
+pooled A-E s.d.: tag_fixprey 0.2163, tag_fixprey_mappo 0.1993
+  F_additive_vs_full     F(4, 22) =    0.24   p = 0.915   residual-bootstrap p = 0.717 (+- 0.010 Monte Carlo)
+  F_gain_vs_full         F(3, 22) =    0.07   p = 0.977   residual-bootstrap p = 0.925 (+- 0.006 Monte Carlo)
+  F_additive_vs_gain     F(1, 22) =    0.74   p = 0.398   residual-bootstrap p = 0.127 (+- 0.007 Monte Carlo)
+  share of the interaction captured by the gain model: 78.9 %
+  common profile h (unit norm, + = better):
+    A     +0.731  [+0.653, +0.786]
+    B     +0.118  [-0.083, +0.283]
+    C     +0.008  [-0.044, +0.067]
+    D     -0.223  [-0.316, -0.135]
+    E     -0.634  [-0.678, -0.567]
+  gain per environment (amplitude of the common profile, in seed-s.d. units; depends on the noisiest cells, see the sensitivity runs):
+    tag_fixprey              4.22  [3.78, 4.72]
+    tag_fixprey_mappo        4.93  [4.66, 5.38]
+==========================================================================================
+Sensitivity: all environments without the low Tag runs
+environments: spread, reference, comm, tag_fixprey, tag_fixprey_mappo, tag_selfplay_pred; configurations: A, B, C, D, E
+without: tag_fixprey B seed 2, tag_fixprey_mappo B seed 2, tag_fixprey_mappo D seed 2
+pooled A-E s.d.: spread 0.4615, reference 0.1518, comm 0.359, tag_fixprey 0.1072, tag_fixprey_mappo 0.09707, tag_selfplay_pred 0.09381
+  F_additive_vs_full     F(20, 174) =   50.61   p = 9.48e-62   residual-bootstrap p = 0.0005 (+- 0.000 Monte Carlo)
+  F_gain_vs_full         F(15, 174) =    5.93   p = 7.29e-10   residual-bootstrap p = 0.0005 (+- 0.000 Monte Carlo)
+  F_additive_vs_gain     F(5, 174) =  184.65   p = 1.27e-67   residual-bootstrap p = 0.0005 (+- 0.000 Monte Carlo)
+  share of the interaction captured by the gain model: 91.2 %
+  common profile h (unit norm, + = better):
+    A     +0.618  [+0.587, +0.646]
+    B     +0.395  [+0.357, +0.435]
+    C     -0.148  [-0.181, -0.117]
+    D     -0.252  [-0.280, -0.219]
+    E     -0.614  [-0.638, -0.588]
+  gain per environment (amplitude of the common profile, in seed-s.d. units; depends on the noisiest cells, see the sensitivity runs):
+    spread                   9.08  [8.50, 9.65]
+    reference                0.96  [0.44, 1.53]
+    comm                    -0.48  [-1.07, 0.10]
+    tag_fixprey              8.52  [7.64, 9.43]
+    tag_fixprey_mappo       10.24  [9.46, 11.03]
+    tag_selfplay_pred       11.02  [10.17, 11.82]
+==========================================================================================
+Sensitivity: spread vs tag_fixprey without the low Tag runs
+environments: spread, tag_fixprey; configurations: A, B, C, D, E
+without: tag_fixprey B seed 2, tag_fixprey_mappo B seed 2, tag_fixprey_mappo D seed 2
+pooled A-E s.d.: spread 0.4615, tag_fixprey 0.1072
+  F_additive_vs_full     F(4, 56) =    2.21   p = 0.08   residual-bootstrap p = 0.067 (+- 0.006 Monte Carlo)
+  F_gain_vs_full         F(3, 56) =    2.69   p = 0.0547   residual-bootstrap p = 0.0465 (+- 0.005 Monte Carlo)
+  F_additive_vs_gain     F(1, 56) =    0.74   p = 0.392   residual-bootstrap p = 0.387 (+- 0.011 Monte Carlo)
+  share of the interaction captured by the gain model: 8.4 %
+  common profile h (unit norm, + = better):
+    A     +0.584  [+0.545, +0.617]
+    B     +0.379  [+0.339, +0.423]
+    C     -0.077  [-0.136, -0.022]
+    D     -0.200  [-0.239, -0.154]
+    E     -0.685  [-0.715, -0.649]
+  gain per environment (amplitude of the common profile, in seed-s.d. units; depends on the noisiest cells, see the sensitivity runs):
+    spread                   9.15  [8.56, 9.74]
+    tag_fixprey              8.59  [7.74, 9.51]
+==========================================================================================
+Sensitivity: spread vs tag_fixprey_mappo without the low Tag runs
+environments: spread, tag_fixprey_mappo; configurations: A, B, C, D, E
+without: tag_fixprey B seed 2, tag_fixprey_mappo B seed 2, tag_fixprey_mappo D seed 2
+pooled A-E s.d.: spread 0.4615, tag_fixprey_mappo 0.09707
+  F_additive_vs_full     F(4, 53) =    2.95   p = 0.0284   residual-bootstrap p = 0.271 (+- 0.010 Monte Carlo)
+  F_gain_vs_full         F(3, 53) =    3.03   p = 0.0374   residual-bootstrap p = 0.292 (+- 0.010 Monte Carlo)
+  F_additive_vs_gain     F(1, 53) =    2.71   p = 0.106   residual-bootstrap p = 0.128 (+- 0.007 Monte Carlo)
+  share of the interaction captured by the gain model: 23.0 %
+  common profile h (unit norm, + = better):
+    A     +0.584  [+0.547, +0.622]
+    B     +0.376  [+0.326, +0.423]
+    C     -0.078  [-0.130, -0.025]
+    D     -0.193  [-0.232, -0.143]
+    E     -0.689  [-0.716, -0.657]
+  gain per environment (amplitude of the common profile, in seed-s.d. units; depends on the noisiest cells, see the sensitivity runs):
+    spread                   9.15  [8.57, 9.70]
+    tag_fixprey_mappo       10.26  [9.49, 11.05]
+==========================================================================================
+Sensitivity: tag_fixprey vs tag_fixprey_mappo without the low Tag runs
+environments: tag_fixprey, tag_fixprey_mappo; configurations: A, B, C, D, E
+without: tag_fixprey B seed 2, tag_fixprey_mappo B seed 2, tag_fixprey_mappo D seed 2
+pooled A-E s.d.: tag_fixprey 0.1072, tag_fixprey_mappo 0.09707
+  F_additive_vs_full     F(4, 19) =    0.86   p = 0.504   residual-bootstrap p = 0.503 (+- 0.011 Monte Carlo)
+  F_gain_vs_full         F(3, 19) =    0.13   p = 0.939   residual-bootstrap p = 0.86 (+- 0.008 Monte Carlo)
+  F_additive_vs_gain     F(1, 19) =    3.05   p = 0.0968   residual-bootstrap p = 0.111 (+- 0.007 Monte Carlo)
+  share of the interaction captured by the gain model: 88.4 %
+  common profile h (unit norm, + = better):
+    A     +0.667  [+0.605, +0.717]
+    B     +0.249  [+0.145, +0.350]
+    C     -0.040  [-0.072, -0.008]
+    D     -0.206  [-0.243, -0.166]
+    E     -0.670  [-0.694, -0.643]
+  gain per environment (amplitude of the common profile, in seed-s.d. units; depends on the noisiest cells, see the sensitivity runs):
+    tag_fixprey              8.80  [8.03, 9.71]
+    tag_fixprey_mappo       10.24  [9.65, 10.97]
+==========================================================================================
+Order of the means: one-sided Welch test per adjacent pair; bootstrap probability that the full order survives seed resampling
+  spread                 A>B>C>D>E   P(order) = 0.98   pairs: A>B p=0.001, B>C p=0.000, C>D p=0.033, D>E p=0.000
+  spread_10M             B>A>C>D>E   P(order) = 0.97   pairs: B>A p=0.000, A>C p=0.000, C>D p=0.071, D>E p=0.000
+  reference              B>A>C>D>E   P(order) = 0.20   pairs: B>A p=0.218, A>C p=0.280, C>D p=0.484, D>E p=0.035
+  comm                   C>D>E>B>A   P(order) = 0.06   pairs: C>D p=0.446, D>E p=0.440, E>B p=0.466, B>A p=0.086
+  tag_fixprey            A>B>C>D>E   P(order) = 0.84   pairs: A>B p=0.014, B>C p=0.221, C>D p=0.010, D>E p=0.001
+  tag_fixprey_mappo      A>B>C>D>E   P(order) = 0.62   pairs: A>B p=0.053, B>C p=0.395, C>D p=0.080, D>E p=0.038
+  tag_fixprey_2M         B>A>C>D>E   P(order) = 0.29   pairs: B>A p=0.342, A>C p=0.144, C>D p=0.298, D>E p=0.345
+  tag_selfplay_pred      A>B>C>D>E   P(order) = 0.85   pairs: A>B p=0.028, B>C p=0.000, C>D p=0.176, D>E p=0.057
+  tag_fixprey_greedy     A>B>C>D>E   P(order) = 0.97   pairs: A>B p=0.016, B>C p=0.064, C>D p=0.096, D>E p=0.015
+  tag_fixprey_mappo_greedy A>B>C>D>E   P(order) = 0.70   pairs: A>B p=0.065, B>C p=0.323, C>D p=0.087, D>E p=0.019
+  tag_selfplay_touches   A>B>E>C>D   P(order) = 0.68   pairs: A>B p=0.000, B>E p=0.003, E>C p=0.333, C>D p=0.011
+  spread_2M              B>D>C>E>A   P(order) = 0.21   pairs: B>D p=0.134, D>C p=0.495, C>E p=0.000, E>A p=0.491
+  spread_5M              B>C>D>A>E   P(order) = 0.50   pairs: B>C p=0.000, C>D p=0.044, D>A p=0.014, A>E p=0.493
+  spread_15M             B>A>C>D>E   P(order) = 0.55   pairs: B>A p=0.428, A>C p=0.000, C>D p=0.058, D>E p=0.000
+  tag_fixprey_mappo_2M   B>A>C>D>E   P(order) = 0.41   pairs: B>A p=0.436, A>C p=0.057, C>D p=0.069, D>E p=0.405
+  tag_fixprey_5M         A>B>C>E>D   P(order) = 0.61   pairs: A>B p=0.075, B>C p=0.093, C>E p=0.021, E>D p=0.435
+  tag_fixprey_mappo_5M   A>B>C>D>E   P(order) = 0.36   pairs: A>B p=0.033, B>C p=0.332, C>D p=0.193, D>E p=0.407
+==========================================================================================
+Ranking of the A-E means by training budget (1 = best)
+  spread_2M                B>D>C>E>A   (A -139.463, B -124.968, C -125.970, D -125.963, E -139.388)
+  spread_5M                B>C>D>A>E   (A -125.693, B -117.276, C -119.364, D -119.886, E -125.737)
+  spread_10M               B>A>C>D>E   (A -115.825, B -114.722, C -117.020, D -117.353, E -121.144)
+  spread_15M               B>A>C>D>E   (A -113.648, B -113.612, C -115.846, D -116.161, E -118.791)
+  spread                   A>B>C>D>E   (A -112.288, B -112.883, C -115.009, D -115.452, E -117.548)
+  tag_fixprey_2M           B>A>C>D>E   (A 0.444, B 0.554, C 0.169, D 0.113, E 0.079)
+  tag_fixprey_5M           A>B>C>E>D   (A 1.537, B 1.227, C 0.926, D 0.392, E 0.433)
+  tag_fixprey              A>B>C>D>E   (A 1.870, B 1.343, C 1.206, D 1.028, E 0.621)
+  tag_fixprey_mappo_2M     B>A>C>D>E   (A 0.429, B 0.474, C 0.233, D 0.046, E 0.044)
+  tag_fixprey_mappo_5M     A>B>C>D>E   (A 1.712, B 0.945, C 0.823, D 0.529, E 0.457)
+  tag_fixprey_mappo        A>B>C>D>E   (A 1.903, B 1.266, C 1.197, D 0.942, E 0.565)
+==========================================================================================
+Spread vs Tag fixed prey with the extra grid points
+environments: spread, tag_fixprey; configurations: A, B, C, D, E, 5x2, 15x2
+pooled A-E s.d.: spread 0.4615, tag_fixprey 0.2163
+  F_additive_vs_full     F(6, 79) =   18.77   p = 1.89e-13   residual-bootstrap p = 0.0005 (+- 0.000 Monte Carlo)
+  F_gain_vs_full         F(5, 79) =    1.35   p = 0.252   residual-bootstrap p = 0.049 (+- 0.005 Monte Carlo)
+  F_additive_vs_gain     F(1, 79) =  105.87   p = 3.05e-16   residual-bootstrap p = 0.0005 (+- 0.000 Monte Carlo)
+  share of the interaction captured by the gain model: 94.0 %
+  common profile h (unit norm, + = better):
+    A     +0.411  [+0.381, +0.438]
+    B     +0.291  [+0.258, +0.323]
+    C     -0.039  [-0.088, +0.009]
+    D     -0.115  [-0.150, -0.075]
+    E     -0.456  [-0.503, -0.407]
+    5x2   +0.464  [+0.439, +0.486]
+    15x2  -0.556  [-0.609, -0.500]
+  gain per environment (amplitude of the common profile, in seed-s.d. units; depends on the noisiest cells, see the sensitivity runs):
+    spread                  13.27  [12.52, 14.13]
+    tag_fixprey              5.65  [5.00, 6.18]
+==========================================================================================
+Sensitivity: Spread vs Tag fixed prey with the extra grid points, without the low Tag runs
+environments: spread, tag_fixprey; configurations: A, B, C, D, E, 5x2, 15x2
+without: tag_fixprey B seed 2, tag_fixprey_mappo B seed 2, tag_fixprey_mappo D seed 2
+pooled A-E s.d.: spread 0.4615, tag_fixprey 0.1072
+  F_additive_vs_full     F(6, 78) =    1.75   p = 0.12   residual-bootstrap p = 0.0395 (+- 0.004 Monte Carlo)
+  F_gain_vs_full         F(5, 78) =    1.64   p = 0.16   residual-bootstrap p = 0.056 (+- 0.005 Monte Carlo)
+  F_additive_vs_gain     F(1, 78) =    2.32   p = 0.132   residual-bootstrap p = 0.08 (+- 0.006 Monte Carlo)
+  share of the interaction captured by the gain model: 22.1 %
+  common profile h (unit norm, + = better):
+    A     +0.420  [+0.391, +0.447]
+    B     +0.279  [+0.249, +0.312]
+    C     -0.037  [-0.079, +0.005]
+    D     -0.123  [-0.154, -0.086]
+    E     -0.459  [-0.500, -0.415]
+    5x2   +0.467  [+0.445, +0.491]
+    15x2  -0.547  [-0.597, -0.500]
+  gain per environment (amplitude of the common profile, in seed-s.d. units; depends on the noisiest cells, see the sensitivity runs):
+    spread                  13.26  [12.49, 14.18]
+    tag_fixprey             12.12  [11.37, 12.89]
+==========================================================================================
+Pair: tag_fixprey vs tag_fixprey_greedy
+environments: tag_fixprey, tag_fixprey_greedy; configurations: A, B, C, D, E
+pooled A-E s.d.: tag_fixprey 0.2163, tag_fixprey_greedy 0.2318
+  F_additive_vs_full     F(4, 24) =    0.18   p = 0.945   residual-bootstrap p = 0.799 (+- 0.009 Monte Carlo)
+  F_gain_vs_full         F(3, 24) =    0.19   p = 0.9   residual-bootstrap p = 0.727 (+- 0.010 Monte Carlo)
+  F_additive_vs_gain     F(1, 24) =    0.15   p = 0.698   residual-bootstrap p = 0.624 (+- 0.011 Monte Carlo)
+  share of the interaction captured by the gain model: 21.1 %
+  common profile h (unit norm, + = better):
+    A     +0.742  [+0.663, +0.803]
+    B     +0.154  [-0.026, +0.296]
+    C     -0.061  [-0.107, +0.002]
+    D     -0.227  [-0.291, -0.159]
+    E     -0.608  [-0.658, -0.550]
+  gain per environment (amplitude of the common profile, in seed-s.d. units; depends on the noisiest cells, see the sensitivity runs):
+    tag_fixprey              4.20  [3.76, 4.71]
+    tag_fixprey_greedy       4.52  [3.70, 5.29]
+==========================================================================================
+Pair: tag_fixprey_mappo vs tag_fixprey_mappo_greedy
+environments: tag_fixprey_mappo, tag_fixprey_mappo_greedy; configurations: A, B, C, D, E
+pooled A-E s.d.: tag_fixprey_mappo 0.1993, tag_fixprey_mappo_greedy 0.2774
+  F_additive_vs_full     F(4, 20) =    0.44   p = 0.777   residual-bootstrap p = 0.611 (+- 0.011 Monte Carlo)
+  F_gain_vs_full         F(3, 20) =    0.12   p = 0.945   residual-bootstrap p = 0.878 (+- 0.007 Monte Carlo)
+  F_additive_vs_gain     F(1, 20) =    1.40   p = 0.251   residual-bootstrap p = 0.0865 (+- 0.006 Monte Carlo)
+  share of the interaction captured by the gain model: 79.0 %
+  common profile h (unit norm, + = better):
+    A     +0.758  [+0.657, +0.812]
+    B     +0.091  [-0.144, +0.310]
+    C     -0.013  [-0.082, +0.057]
+    D     -0.236  [-0.343, -0.125]
+    E     -0.601  [-0.653, -0.522]
+  gain per environment (amplitude of the common profile, in seed-s.d. units; depends on the noisiest cells, see the sensitivity runs):
+    tag_fixprey_mappo        4.93  [4.64, 5.42]
+    tag_fixprey_mappo_greedy   3.96  [3.43, 4.54]
+==========================================================================================
+Pair: tag_fixprey_greedy vs tag_fixprey_mappo_greedy
+environments: tag_fixprey_greedy, tag_fixprey_mappo_greedy; configurations: A, B, C, D, E
+pooled A-E s.d.: tag_fixprey_greedy 0.2318, tag_fixprey_mappo_greedy 0.2774
+  F_additive_vs_full     F(4, 22) =    0.18   p = 0.944   residual-bootstrap p = 0.843 (+- 0.008 Monte Carlo)
+  F_gain_vs_full         F(3, 22) =    0.08   p = 0.97   residual-bootstrap p = 0.921 (+- 0.006 Monte Carlo)
+  F_additive_vs_gain     F(1, 22) =    0.50   p = 0.488   residual-bootstrap p = 0.415 (+- 0.011 Monte Carlo)
+  share of the interaction captured by the gain model: 67.6 %
+  common profile h (unit norm, + = better):
+    A     +0.767  [+0.669, +0.828]
+    B     +0.138  [-0.055, +0.318]
+    C     -0.092  [-0.147, -0.032]
+    D     -0.243  [-0.324, -0.161]
+    E     -0.570  [-0.627, -0.502]
+  gain per environment (amplitude of the common profile, in seed-s.d. units; depends on the noisiest cells, see the sensitivity runs):
+    tag_fixprey_greedy       4.54  [3.61, 5.31]
+    tag_fixprey_mappo_greedy   3.96  [3.36, 4.57]
+==========================================================================================
+Paired by seed: each configuration vs B on the seeds both have (mean difference, + = better; wins = seeds where the config beats B; paired t and Wilcoxon p, two-sided)
+  spread                   seed share of within-config variance 0.34 | A +0.595 (8/10, t p=0.0042, W p=0.0137); C -2.126 (0/10, t p=7.65e-07, W p=0.00195); D -2.569 (0/10, t p=2.12e-08, W p=0.00195); E -4.665 (0/10, t p=4.86e-10, W p=0.00195); 5x2 +0.931 (10/10, t p=8.14e-05, W p=0.00195); 15x2 -5.296 (0/10, t p=1.65e-07, W p=0.00195); 15x4 -14.741 (0/10, t p=1.43e-06, W p=0.00195)
+  spread_10M               seed share of within-config variance 0.22 | A -1.103 (1/10, t p=0.00186, W p=0.00586); C -2.298 (0/10, t p=7.67e-08, W p=0.00195); D -2.631 (0/10, t p=1.11e-08, W p=0.00195); E -6.422 (0/10, t p=8.34e-09, W p=0.00195); 5x2 +0.263 (7/10, t p=0.113, W p=0.131); 15x2 -6.591 (0/10, t p=2.68e-08, W p=0.00195); 15x4 -23.037 (0/10, t p=1.13e-07, W p=0.00195)
+  reference                seed share of within-config variance 0.91 | A -0.050 (2/10, t p=0.104, W p=0.084); C -0.093 (1/10, t p=0.0014, W p=0.00586); D -0.096 (1/10, t p=0.000799, W p=0.00391); E -0.227 (0/10, t p=1.19e-09, W p=0.00195); 5x2 +0.007 (5/10, t p=0.738, W p=0.846); 15x2 -0.281 (0/10, t p=4.95e-06, W p=0.00195); 15x4 -0.553 (0/10, t p=1.96e-06, W p=0.00195)
+  comm                     seed share of within-config variance 0.97 | A -0.238 (0/10, t p=2.19e-06, W p=0.00195); C +0.059 (10/10, t p=0.0012, W p=0.00195); D +0.037 (7/10, t p=0.0892, W p=0.105); E +0.014 (6/10, t p=0.732, W p=0.275); 5x2 -0.063 (1/10, t p=0.00402, W p=0.00586); 15x2 +0.077 (10/10, t p=0.0004, W p=0.00195); 15x4 +0.045 (7/10, t p=0.0191, W p=0.0371)
+  tag_fixprey              seed share of within-config variance 0.11 | A +0.579 (3/3, t p=0.235); C -0.085 (1/3, t p=0.798); D -0.263 (1/3, t p=0.413); E -0.670 (0/3, t p=0.17); 5x2 +0.599 (3/3, t p=0.224); 15x2 -0.706 (0/3, t p=0.139)
+  tag_fixprey_mappo        seed share of within-config variance 0.40 | A +0.637 (3/3, t p=0.11); C -0.069 (1/3, t p=0.782); D -0.324 (0/3, t p=0.11); E -0.701 (0/3, t p=0.0766)
+  tag_fixprey_2M           seed share of within-config variance 0.06 | A -0.170 (1/3, t p=0.688); C -0.445 (0/3, t p=0.185); D -0.501 (0/3, t p=0.0819); E -0.535 (0/3, t p=0.12); 5x2 +0.074 (1/3, t p=0.876); 15x2 -0.496 (0/3, t p=0.139)
+  tag_selfplay_pred        seed share of within-config variance 0.20 | A +0.181 (5/5, t p=0.0785); C -0.824 (0/5, t p=0.000322); D -0.867 (0/5, t p=0.000242); E -0.949 (0/5, t p=0.000157)
+  tag_fixprey_greedy       seed share of within-config variance 0.43 | A +0.630 (3/3, t p=0.0331); C -0.278 (1/3, t p=0.399); D -0.427 (1/3, t p=0.289); E -0.765 (0/3, t p=0.072); 5x2 +0.402 (3/3, t p=0.19); 15x2 -0.880 (0/3, t p=0.0613)
+  tag_fixprey_mappo_greedy seed share of within-config variance 0.53 | A +0.763 (3/3, t p=0.0816); C -0.173 (1/3, t p=0.619); D -0.355 (0/3, t p=0.298); E -0.722 (0/3, t p=0.121)
+  tag_selfplay_touches     seed share of within-config variance 0.09 | A +0.373 (5/5, t p=0.00348); C -0.215 (1/5, t p=0.0334); D -0.310 (0/5, t p=0.00319); E -0.196 (1/5, t p=0.0468)
+  spread_2M                seed share of within-config variance 0.15 | A -14.495 (1/10, t p=0.00189, W p=0.00391); C -1.002 (3/10, t p=0.243, W p=0.16); D -0.995 (3/10, t p=0.321, W p=0.16); E -14.420 (0/10, t p=9.62e-07, W p=0.00195); 5x2 -0.484 (3/10, t p=0.542, W p=0.232); 15x2 -16.924 (0/10, t p=9.12e-07, W p=0.00195); 15x4 -34.751 (0/10, t p=1.14e-09, W p=0.00195)
+  spread_5M                seed share of within-config variance 0.13 | A -8.417 (0/10, t p=0.00511, W p=0.00195); C -2.088 (0/10, t p=1.12e-06, W p=0.00195); D -2.610 (0/10, t p=1.11e-07, W p=0.00195); E -8.460 (0/10, t p=1.59e-09, W p=0.00195); 5x2 -0.054 (4/10, t p=0.721, W p=0.77); 15x2 -9.659 (0/10, t p=1.97e-08, W p=0.00195); 15x4 -30.766 (0/10, t p=1.47e-09, W p=0.00195)
+  spread_15M               seed share of within-config variance 0.19 | A -0.037 (5/10, t p=0.836, W p=0.922); C -2.234 (0/10, t p=1.46e-07, W p=0.00195); D -2.549 (0/10, t p=2.54e-09, W p=0.00195); E -5.179 (0/10, t p=4.24e-09, W p=0.00195); 5x2 +0.886 (10/10, t p=4.09e-05, W p=0.00195); 15x2 -5.775 (0/10, t p=1.3e-08, W p=0.00195); 15x4 -17.937 (0/10, t p=5.13e-07, W p=0.00195)
+  tag_fixprey_mappo_2M     seed share of within-config variance 0.27 | A -0.044 (1/3, t p=0.875); C -0.241 (0/3, t p=0.303); D -0.427 (0/3, t p=0.212); E -0.430 (0/3, t p=0.222)
+  tag_fixprey_5M           seed share of within-config variance 0.33 | A +0.334 (3/3, t p=0.29); C -0.277 (1/3, t p=0.472); D -0.811 (0/3, t p=0.045); E -0.770 (0/3, t p=0.131); 5x2 +0.411 (3/3, t p=0.391); 15x2 -0.669 (0/3, t p=0.168)
+  tag_fixprey_mappo_5M     seed share of within-config variance 0.61 | A +0.767 (3/3, t p=0.0366); C -0.122 (2/3, t p=0.554); D -0.416 (0/3, t p=0.095); E -0.488 (0/3, t p=0.157)
+==========================================================================================
+Relative size: change from the best to the worst A-E configuration, in % of the best mean
+  spread                   best A -112.288, worst E -117.548: -4.7 %   (A to E: -4.7 %)
+  spread_10M               best B -114.722, worst E -121.144: -5.6 %   (A to E: -4.6 %)
+  reference                best B -9.582, worst E -9.809: -2.4 %   (A to E: -1.8 %)
+  comm                     best C -12.335, worst A -12.631: -2.4 %   (A to E: +2.0 %)
+  tag_fixprey              best A 1.870, worst E 0.621: -66.8 %   (A to E: -66.8 %)
+  tag_fixprey_mappo        best A 1.903, worst E 0.565: -70.3 %   (A to E: -70.3 %)
+  tag_fixprey_2M           best B 0.554, worst E 0.079: -85.7 %   (A to E: -82.2 %)
+  tag_fixprey_greedy       best A 2.192, worst E 0.797: -63.7 %   (A to E: -63.7 %)
+  tag_fixprey_mappo_greedy best A 2.240, worst E 0.755: -66.3 %   (A to E: -66.3 %)
+  tag_selfplay_touches     best A 1.167, worst D 0.484: -58.5 %   (A to E: -48.8 %)
+  spread_2M                best B -124.968, worst A -139.463: -11.6 %   (A to E: +0.1 %)
+  spread_5M                best B -117.276, worst E -125.737: -7.2 %   (A to E: -0.0 %)
+  spread_15M               best B -113.612, worst E -118.791: -4.6 %   (A to E: -4.5 %)
+  tag_fixprey_mappo_2M     best B 0.474, worst E 0.044: -90.8 %   (A to E: -89.8 %)
+  tag_fixprey_5M           best A 1.537, worst D 0.392: -74.5 %   (A to E: -71.8 %)
+  tag_fixprey_mappo_5M     best A 1.712, worst E 0.457: -73.3 %   (A to E: -73.3 %)
+==========================================================================================
+Final policy entropy and result per seed, configuration B (low entropy = early collapse)
+  spread                   seed 1: entropy 0.408, score -112.425, seed 2: entropy 0.403, score -113.258, seed 3: entropy 0.408, score -112.985, seed 4: entropy 0.404, score -112.763, seed 5: entropy 0.396, score -113.273, seed 6: entropy 0.399, score -112.813, seed 7: entropy 0.395, score -113.263, seed 8: entropy 0.411, score -112.182, seed 9: entropy 0.382, score -112.733, seed 10: entropy 0.396, score -113.133
+  tag_fixprey              seed 1: entropy 0.277, score 1.729, seed 2: entropy 0.122, score 0.753, seed 3: entropy 0.281, score 1.391, seed 4: entropy 0.258, score 1.380, seed 5: entropy 0.242, score 1.464
+  tag_fixprey_mappo        seed 1: entropy 0.201, score 1.288, seed 2: entropy 0.128, score 0.864, seed 3: entropy 0.332, score 1.646
+==========================================================================================
+Learning speed: median steps (M) until the curve stays above the threshold (rolling mean of 5 points; never = some seeds never stay above)
+  (* = some seeds never stay above; + = some seeds cross only in the last 5 % of the run, so the value is a lower bound)
+  comm                 A  1.16  B  0.89  C  0.56  D  0.68  E  0.70   (thr -14.0)
+  reference            A  1.69  B  1.02  C  0.96  D  0.92  E  1.18   (thr -11.0)
+  spread               A  6.49  B  3.46  C  5.92  D  6.19  E 15.18+   (thr -120.0)
+  tag_fixprey          A  2.06  B  1.67  C  2.99  D  5.46  E  9.93+   (thr 0.5)
+  tag_fixprey_mappo    A  1.97  B  3.39  C  3.71  D  5.08  E  9.94*+   (thr 0.5)
+  comm                 A vs B steps: Mann-Whitney p = 0.140
+  reference            A vs B steps: Mann-Whitney p = 0.000
+  spread               A vs B steps: Mann-Whitney p = 0.000
+  tag_fixprey          A vs B steps: Mann-Whitney p = 1.000
+  tag_fixprey_mappo    A vs B steps: Mann-Whitney p = 0.700
+  speed ranks comm         vs reference          Spearman rho = +0.80
+  speed ranks comm         vs spread             Spearman rho = +0.20
+  speed ranks comm         vs tag_fixprey        Spearman rho = -0.50
+  speed ranks comm         vs tag_fixprey_mappo  Spearman rho = -0.60
+  speed ranks reference    vs spread             Spearman rho = +0.50
+  speed ranks reference    vs tag_fixprey        Spearman rho = -0.20
+  speed ranks reference    vs tag_fixprey_mappo  Spearman rho = -0.40
+  speed ranks spread       vs tag_fixprey        Spearman rho = +0.70
+  speed ranks spread       vs tag_fixprey_mappo  Spearman rho = +0.40
+  speed ranks tag_fixprey  vs tag_fixprey_mappo  Spearman rho = +0.90
+==========================================================================================
+Policy movement (mean |ratio - 1| over updates) and final entropy
+  spread                 all configs rho(updates, movement) +0.96 | rho(movement, result) -0.95 | within config -0.11 (p 0.34) | rho(updates, final entropy) -0.69 (p 0.00) | n = 80
+  spread                 A-E only    rho(updates, movement) +0.94 | rho(movement, result) -0.91 | within config -0.16 (p 0.28) | rho(updates, final entropy) -0.34 (p 0.01) | n = 50
+                         final entropy A-E: A 0.386, B 0.400, C 0.361, D 0.383, E 0.375
+  spread_10M             all configs rho(updates, movement) +0.96 | rho(movement, result) -0.89 | within config -0.06 (p 0.62) | rho(updates, final entropy) -0.92 (p 0.00) | n = 80
+  spread_10M             A-E only    rho(updates, movement) +0.97 | rho(movement, result) -0.83 | within config -0.34 (p 0.02) | rho(updates, final entropy) -0.89 (p 0.00) | n = 50
+                         final entropy A-E: A 0.508, B 0.481, C 0.465, D 0.456, E 0.392
+  reference              all configs rho(updates, movement) +0.96 | rho(movement, result) -0.63 | within config -0.18 (p 0.11) | rho(updates, final entropy) -0.66 (p 0.00) | n = 80
+  reference              A-E only    rho(updates, movement) +0.94 | rho(movement, result) -0.36 | within config +0.11 (p 0.46) | rho(updates, final entropy) -0.37 (p 0.01) | n = 50
+                         final entropy A-E: A 0.416, B 0.409, C 0.420, D 0.425, E 0.352
+  comm                   all configs rho(updates, movement) +0.79 | rho(movement, result) +0.39 | within config +0.36 (p 0.00) | rho(updates, final entropy) -0.05 (p 0.68) | n = 80
+  comm                   A-E only    rho(updates, movement) +0.71 | rho(movement, result) +0.45 | within config +0.43 (p 0.00) | rho(updates, final entropy) -0.34 (p 0.02) | n = 50
+                         final entropy A-E: A 0.314, B 0.195, C 0.162, D 0.183, E 0.226
+  tag_fixprey            all configs rho(updates, movement) +0.94 | rho(movement, result) -0.94 | within config -0.30 (p 0.16) | rho(updates, final entropy) +0.50 (p 0.02) | n = 23
+  tag_fixprey            A-E only    rho(updates, movement) +0.96 | rho(movement, result) -0.91 | within config -0.32 (p 0.21) | rho(updates, final entropy) +0.36 (p 0.15) | n = 17
+                         final entropy A-E: A 0.740, B 0.236, C 0.389, D 0.539, E 0.861
+  tag_fixprey_mappo      A-E only    rho(updates, movement) +0.91 | rho(movement, result) -0.82 | within config -0.32 (p 0.24) | rho(updates, final entropy) +0.39 (p 0.15) | n = 15
+                         final entropy A-E: A 0.791, B 0.220, C 0.454, D 0.651, E 0.956
+  tag_fixprey_2M         all configs rho(updates, movement) +0.92 | rho(movement, result) -0.59 | within config +0.11 (p 0.63) | rho(updates, final entropy) +0.52 (p 0.01) | n = 23
+  tag_fixprey_2M         A-E only    rho(updates, movement) +0.92 | rho(movement, result) -0.52 | within config +0.03 (p 0.90) | rho(updates, final entropy) +0.43 (p 0.08) | n = 17
+                         final entropy A-E: A 1.114, B 0.738, C 0.805, D 1.125, E 1.303
+  tag_selfplay_touches   A-E only    rho(updates, movement) +0.96 | rho(movement, result) -0.73 | within config -0.25 (p 0.22) | rho(updates, final entropy) -0.29 (p 0.17) | n = 25
+                         final entropy A-E: A 0.909, B 0.526, C 0.416, D 0.462, E 0.622
+  spread_2M              all configs rho(updates, movement) +0.96 | rho(movement, result) -0.51 | within config +0.01 (p 0.90) | rho(updates, final entropy) -0.69 (p 0.00) | n = 80
+  spread_2M              A-E only    rho(updates, movement) +0.94 | rho(movement, result) -0.07 | within config +0.01 (p 0.95) | rho(updates, final entropy) -0.34 (p 0.02) | n = 50
+                         final entropy A-E: A 0.657, B 0.727, C 0.702, D 0.705, E 0.583
+  spread_5M              all configs rho(updates, movement) +0.97 | rho(movement, result) -0.66 | within config -0.08 (p 0.46) | rho(updates, final entropy) -0.84 (p 0.00) | n = 80
+  spread_5M              A-E only    rho(updates, movement) +0.96 | rho(movement, result) -0.30 | within config -0.07 (p 0.61) | rho(updates, final entropy) -0.69 (p 0.00) | n = 50
+                         final entropy A-E: A 0.572, B 0.568, C 0.564, D 0.553, E 0.432
+  spread_15M             all configs rho(updates, movement) +0.96 | rho(movement, result) -0.93 | within config -0.06 (p 0.58) | rho(updates, final entropy) -0.88 (p 0.00) | n = 80
+  spread_15M             A-E only    rho(updates, movement) +0.95 | rho(movement, result) -0.88 | within config -0.23 (p 0.10) | rho(updates, final entropy) -0.80 (p 0.00) | n = 50
+                         final entropy A-E: A 0.443, B 0.436, C 0.398, D 0.399, E 0.383
+  tag_fixprey_mappo_2M   A-E only    rho(updates, movement) +0.85 | rho(movement, result) -0.65 | within config +0.22 (p 0.44) | rho(updates, final entropy) +0.50 (p 0.06) | n = 15
+                         final entropy A-E: A 1.188, B 0.730, C 0.913, D 1.205, E 1.364
+  tag_fixprey_5M         all configs rho(updates, movement) +0.93 | rho(movement, result) -0.77 | within config +0.24 (p 0.27) | rho(updates, final entropy) +0.47 (p 0.02) | n = 23
+  tag_fixprey_5M         A-E only    rho(updates, movement) +0.93 | rho(movement, result) -0.72 | within config +0.23 (p 0.37) | rho(updates, final entropy) +0.46 (p 0.06) | n = 17
+                         final entropy A-E: A 0.820, B 0.286, C 0.479, D 0.817, E 0.923
+  tag_fixprey_mappo_5M   A-E only    rho(updates, movement) +0.89 | rho(movement, result) -0.76 | within config -0.42 (p 0.12) | rho(updates, final entropy) +0.51 (p 0.05) | n = 15
+                         final entropy A-E: A 0.778, B 0.337, C 0.498, D 0.855, E 0.893
