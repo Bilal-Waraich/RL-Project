@@ -8,7 +8,8 @@ __pycache__/
 on-policy/onpolicy/scripts/results/MPE/
 kaggle/kernels/
 # Raw sweep / KL results: kept locally only (sibling backup, not in main history).
-# README.md under results/ stays tracked for context.
+# README.md and summary.csv under results/ stay tracked for context.
 on-policy/onpolicy/scripts/results/**/*.csv
+!on-policy/onpolicy/scripts/results/**/summary.csv
 on-policy/onpolicy/scripts/results/**/*.png
 on-policy/onpolicy/scripts/results/**/*.json

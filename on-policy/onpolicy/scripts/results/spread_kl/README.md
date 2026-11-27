@@ -11,6 +11,20 @@ Configs are PPO epochs × num-mini-batches: **A** = 5×1, **5x2** = 5×2, **C** 
 
 ## Files
 
+Tracked in git (small, recomputable):
+
+- `summary.csv` — one row per run (24 runs: 4 configs × 3 seeds × 2 phases,
+  smoke runs excluded) with `final_return`, `return_last10pct_mean`, per-run
+  `kl_median`/`kl_p95`/`kl_mean`/`kl_max`, `kl_last_update_median`,
+  `eff_updates_per_iter`, `kl_early_stops`, wall time and repo commit.
+  Group by `phase`/`config` to recompute the mean ± SD tables below; add new
+  seeds as extra rows. Regenerate from the raw files with
+  `python3 make_summary.py <raw_dir>` (see `make_summary.py` docstring).
+- `make_summary.py` — stdlib-only generator of `summary.csv` from the raw files.
+
+Not tracked in git (55 MB of per-step traces; on the `feature/kl-diagnostics`
+branch and the sibling raw-results backup, gitignored here):
+
 - `spr_<CFG>_ep<E>_mb<M>_seed<S>_kllog.csv` — learning curve of phase 1
 - `spr_<CFG>_ep<E>_mb<M>_seed<S>_kllog_kl.csv` — per-update KL trace of phase 1
 - `spr_<CFG>_ep<E>_mb<M>_seed<S>_klstop00078.csv` / `_kl.csv` — phase 2 (early stop)
