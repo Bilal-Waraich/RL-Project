@@ -29,6 +29,7 @@ LOGGERS=${LOGGERS:-"csv"}
 DEVICE=${DEVICE:-"cpu"}
 JOBS=${JOBS:-1}
 PYTHON=${PYTHON:-python}
+EXTRA=${EXTRA:-}             # extra flags for every run, e.g. EXTRA="--no_value_norm --no_adv_norm"
 WORK=${WORK:-${TMPDIR:-/tmp}/benchmarl_work/comm}
 LIVE_COPY=${LIVE_COPY:-60}   # seconds between copies of the running log into OUT
 OUT=${OUT:-"../results/MPE/simple_speaker_listener/benchmarl_rmappo"}
@@ -110,7 +111,7 @@ for cfg in ${CONFIGS}; do
     run_one "${dir}" "${WORK}/${run}" "config ${cfg} seed ${seed}" train_benchmarl_comm.py \
       --ppo_epoch "${EPOCH[$cfg]}" --num_mini_batch "${MB[$cfg]}" --seed "${seed}" \
       --num_env_steps "${NUM_ENV_STEPS}" \
-      --loggers ${LOGGERS} --device "${DEVICE}" &
+      --loggers ${LOGGERS} --device "${DEVICE}" ${EXTRA} &
     while [ "$(jobs -rp | wc -l)" -ge "${JOBS}" ]; do wait -n; done
   done
 done
