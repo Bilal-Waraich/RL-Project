@@ -9,10 +9,12 @@ from onpolicy.utils.util import tile_images
 
 
 def _stack_obs(obs_list):
-    """np.stack that also accepts agents with different observation sizes (object array, n_envs x n_agents)."""
+    """Patched: np.stack that tolerates agents with different observation sizes (e.g. MPE speaker/listener).
+    NumPy >= 1.24 raises on ragged input; older NumPy silently built an object array. We build it explicitly:
+    shape (n_envs, n_agents), each cell holding that agent's 1-D observation vector."""
     try:
         return np.stack(obs_list)
-    except ValueError:  # NumPy >= 1.24 rejects ragged input
+    except ValueError:
         n_envs, n_agents = len(obs_list), len(obs_list[0])
         out = np.empty((n_envs, n_agents), dtype=object)
         for e in range(n_envs):

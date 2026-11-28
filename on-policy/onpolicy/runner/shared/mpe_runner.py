@@ -26,6 +26,12 @@ class MPERunner(Runner):
             f.write('total_num_steps,episode,average_episode_rewards,'
                     + ','.join('agent%i_rewards' % a for a in range(self.num_agents)) + '\n')
 
+        # per-update KL log (one row per executed mini-batch update, for diagnosing
+        # how far the policy moves per update under different epoch/mini-batch settings)
+        kl_csv_path = os.path.join(str(self.run_dir), 'kl_curve.csv')
+        with open(kl_csv_path, 'w') as f:
+            f.write('total_num_steps,episode,update_idx,approx_kl,early_stop\n')
+
         for episode in range(episodes):
             if self.use_linear_lr_decay:
                 self.trainer.policy.lr_decay(episode, episodes)
@@ -48,6 +54,15 @@ class MPERunner(Runner):
             
             # post process
             total_num_steps = (episode + 1) * self.episode_length * self.n_rollout_threads
+
+            # log per-update KL of this PPO iteration
+            if hasattr(self.trainer, 'last_kl_trace'):
+                kl_trace = self.trainer.last_kl_trace
+                with open(kl_csv_path, 'a') as f:
+                    for update_idx, kl in enumerate(kl_trace):
+                        triggered = self.trainer.last_kl_early_stopped and update_idx == len(kl_trace) - 1
+                        f.write('%d,%d,%d,%.8f,%d\n'
+                                % (total_num_steps, episode, update_idx, kl, 1 if triggered else 0))
 
             # log per-timestep episode reward (mean episode return of the rollout)
             agent_episode_rewards = [np.mean(self.buffer.rewards[:, :, agent_id]) * self.episode_length

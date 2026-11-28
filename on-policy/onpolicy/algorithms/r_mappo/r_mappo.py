@@ -39,7 +39,14 @@ class R_MAPPO():
         self._use_valuenorm = args.use_valuenorm
         self._use_value_active_masks = args.use_value_active_masks
         self._use_policy_active_masks = args.use_policy_active_masks
-        
+
+        self._use_kl_early_stop = getattr(args, 'use_kl_early_stop', False)
+        self.kl_threshold = args.kl_threshold
+
+        # per-update KL trace of the most recent train() call, for logging
+        self.last_kl_trace = []
+        self.last_kl_early_stopped = False
+
         assert (self._use_popart and self._use_valuenorm) == False, ("self._use_popart and self._use_valuenorm can not be set True simultaneously")
         
         if self._use_popart:
@@ -100,6 +107,7 @@ class R_MAPPO():
         :return dist_entropy: (torch.Tensor) action entropies.
         :return actor_grad_norm: (torch.Tensor) gradient norm from actor update.
         :return imp_weights: (torch.Tensor) importance sampling weights.
+        :return approx_kl: (torch.Tensor) approximate KL(new || old) of this mini-batch update.
         """
         if len(sample) == 12:
             share_obs_batch, obs_batch, rnn_states_batch, rnn_states_critic_batch, actions_batch, \
@@ -127,6 +135,11 @@ class R_MAPPO():
                                                                               active_masks_batch)
         # actor update
         imp_weights = torch.exp(action_log_probs - old_action_log_probs_batch)
+
+        # unbiased k3 estimator of KL(new policy || old policy) for this mini-batch update:
+        # mean(r - 1 - log r) with r = pi_new / pi_old (always >= 0, no clipping)
+        log_ratio = action_log_probs - old_action_log_probs_batch
+        approx_kl = (imp_weights - 1.0 - log_ratio).mean()
 
         surr1 = imp_weights * adv_targ
         surr2 = torch.clamp(imp_weights, 1.0 - self.clip_param, 1.0 + self.clip_param) * adv_targ
@@ -166,7 +179,7 @@ class R_MAPPO():
 
         self.policy.critic_optimizer.step()
 
-        return value_loss, critic_grad_norm, policy_loss, dist_entropy, actor_grad_norm, imp_weights
+        return value_loss, critic_grad_norm, policy_loss, dist_entropy, actor_grad_norm, imp_weights, approx_kl
 
     def train(self, buffer, update_actor=True):
         """
@@ -195,8 +208,15 @@ class R_MAPPO():
         train_info['actor_grad_norm'] = 0
         train_info['critic_grad_norm'] = 0
         train_info['ratio'] = 0
+        train_info['approx_kl'] = 0
+
+        # approx KL of each executed mini-batch update, in execution order
+        kl_trace = []
+        early_stopped = False
 
         for _ in range(self.ppo_epoch):
+            if early_stopped:
+                break
             if self._use_recurrent_policy:
                 data_generator = buffer.recurrent_generator(advantages, self.num_mini_batch, self.data_chunk_length)
             elif self._use_naive_recurrent:
@@ -206,7 +226,7 @@ class R_MAPPO():
 
             for sample in data_generator:
 
-                value_loss, critic_grad_norm, policy_loss, dist_entropy, actor_grad_norm, imp_weights \
+                value_loss, critic_grad_norm, policy_loss, dist_entropy, actor_grad_norm, imp_weights, approx_kl \
                     = self.ppo_update(sample, update_actor)
 
                 train_info['value_loss'] += value_loss.item()
@@ -215,12 +235,25 @@ class R_MAPPO():
                 train_info['actor_grad_norm'] += actor_grad_norm
                 train_info['critic_grad_norm'] += critic_grad_norm
                 train_info['ratio'] += imp_weights.mean()
+                train_info['approx_kl'] += approx_kl.item()
+                kl_trace.append(approx_kl.item())
 
-        num_updates = self.ppo_epoch * self.num_mini_batch
+                if self._use_kl_early_stop and approx_kl.item() > self.kl_threshold:
+                    early_stopped = True
+                    break
 
-        for k in train_info.keys():
+        # with early stopping, fewer updates than ppo_epoch * num_mini_batch may have run
+        num_updates = len(kl_trace)
+
+        for k in ('value_loss', 'policy_loss', 'dist_entropy',
+                  'actor_grad_norm', 'critic_grad_norm', 'ratio', 'approx_kl'):
             train_info[k] /= num_updates
- 
+        train_info['kl_updates'] = num_updates
+
+        # expose the per-update trace of this iteration to the runner for logging
+        self.last_kl_trace = kl_trace
+        self.last_kl_early_stopped = early_stopped
+
         return train_info
 
     def prep_training(self):
