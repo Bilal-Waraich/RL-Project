@@ -1,4 +1,5 @@
 import time
+import os
 import numpy as np
 import torch
 from onpolicy.runner.shared.base_runner import Runner
@@ -18,6 +19,12 @@ class MPERunner(Runner):
 
         start = time.time()
         episodes = int(self.num_env_steps) // self.episode_length // self.n_rollout_threads
+
+        # per-timestep episode reward log (for external result comparison)
+        csv_path = os.path.join(str(self.run_dir), 'learning_curve.csv')
+        with open(csv_path, 'w') as f:
+            f.write('total_num_steps,episode,average_episode_rewards,'
+                    + ','.join('agent%i_rewards' % a for a in range(self.num_agents)) + '\n')
 
         for episode in range(episodes):
             if self.use_linear_lr_decay:
@@ -41,6 +48,14 @@ class MPERunner(Runner):
             
             # post process
             total_num_steps = (episode + 1) * self.episode_length * self.n_rollout_threads
+
+            # log per-timestep episode reward (mean episode return of the rollout)
+            agent_episode_rewards = [np.mean(self.buffer.rewards[:, :, agent_id]) * self.episode_length
+                                     for agent_id in range(self.num_agents)]
+            with open(csv_path, 'a') as f:
+                f.write('%d,%d,%.6f,%s\n'
+                        % (total_num_steps, episode, float(np.mean(agent_episode_rewards)),
+                           ','.join('%.6f' % r for r in agent_episode_rewards)))
             
             # save model
             if (episode % self.save_interval == 0 or episode == episodes - 1):

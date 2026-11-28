@@ -7,6 +7,19 @@ from multiprocessing import Process, Pipe
 from abc import ABC, abstractmethod
 from onpolicy.utils.util import tile_images
 
+
+def _stack_obs(obs_list):
+    """np.stack that also accepts agents with different observation sizes (object array, n_envs x n_agents)."""
+    try:
+        return np.stack(obs_list)
+    except ValueError:  # NumPy >= 1.24 rejects ragged input
+        n_envs, n_agents = len(obs_list), len(obs_list[0])
+        out = np.empty((n_envs, n_agents), dtype=object)
+        for e in range(n_envs):
+            for a in range(n_agents):
+                out[e, a] = obs_list[e][a]
+        return out
+
 class CloudpickleWrapper(object):
     """
     Uses cloudpickle to serialize contents (otherwise multiprocessing tries to use pickle)
@@ -174,6 +187,105 @@ def worker(remote, parent_remote, env_fn_wrapper):
             raise NotImplementedError
 
 
+def chunk_worker(remote, parent_remote, env_fn_wrappers):
+    """Run several envs in one process (see ChunkedSubprocVecEnv).
+
+    Each env keeps its own copy of numpy's global RNG state, swapped in around every
+    call, so every env draws exactly the random numbers it would draw alone in its
+    own process: results are identical to SubprocVecEnv, with far fewer processes.
+    """
+    parent_remote.close()
+    envs, states = [], []
+    for fn in env_fn_wrappers.x:
+        envs.append(fn())                      # init_env seeds numpy's global RNG
+        states.append(np.random.get_state())
+    def call(i, f):
+        np.random.set_state(states[i])
+        out = f(envs[i])
+        states[i] = np.random.get_state()
+        return out
+    def step_one(env, a):
+        ob, reward, done, info = env.step(a)
+        if 'bool' in done.__class__.__name__:
+            if done:
+                ob = env.reset()
+        elif np.all(done):
+            ob = env.reset()
+        return ob, reward, done, info
+    while True:
+        cmd, data = remote.recv()
+        if cmd == 'step':
+            remote.send([call(i, lambda e, a=a: step_one(e, a)) for i, a in enumerate(data)])
+        elif cmd == 'reset':
+            remote.send([call(i, lambda e: e.reset()) for i in range(len(envs))])
+        elif cmd == 'close':
+            for e in envs:
+                e.close()
+            remote.close()
+            break
+        elif cmd == 'get_spaces':
+            e = envs[0]
+            remote.send((e.observation_space, e.share_observation_space, e.action_space))
+        else:
+            raise NotImplementedError(cmd)
+
+
+class ChunkedSubprocVecEnv(ShareVecEnv):
+    """SubprocVecEnv with n_workers processes, each running a contiguous chunk of envs.
+
+    With 128 rollout threads the original starts 128 processes (~70-85 MB each, ~9-11 GB
+    per run); 16 workers need ~1.5 GB. Env order, seeding and random streams are unchanged.
+    """
+    def __init__(self, env_fns, n_workers):
+        self.waiting = False
+        self.closed = False
+        nenvs = len(env_fns)
+        n_workers = max(1, min(n_workers, nenvs))
+        bounds = np.linspace(0, nenvs, n_workers + 1).astype(int)
+        self.chunks = [list(range(bounds[k], bounds[k + 1])) for k in range(n_workers)]
+        self.remotes, self.work_remotes = zip(*[Pipe() for _ in range(n_workers)])
+        self.ps = [Process(target=chunk_worker,
+                           args=(work_remote, remote, CloudpickleWrapper([env_fns[i] for i in chunk])))
+                   for (work_remote, remote, chunk) in zip(self.work_remotes, self.remotes, self.chunks)]
+        for p in self.ps:
+            p.daemon = True
+            p.start()
+        for remote in self.work_remotes:
+            remote.close()
+        self.remotes[0].send(('get_spaces', None))
+        observation_space, share_observation_space, action_space = self.remotes[0].recv()
+        ShareVecEnv.__init__(self, nenvs, observation_space, share_observation_space, action_space)
+
+    def step_async(self, actions):
+        for remote, chunk in zip(self.remotes, self.chunks):
+            remote.send(('step', [actions[i] for i in chunk]))
+        self.waiting = True
+
+    def step_wait(self):
+        results = [r for remote in self.remotes for r in remote.recv()]
+        self.waiting = False
+        obs, rews, dones, infos = zip(*results)
+        return _stack_obs(obs), np.stack(rews), np.stack(dones), infos
+
+    def reset(self):
+        for remote in self.remotes:
+            remote.send(('reset', None))
+        obs = [o for remote in self.remotes for o in remote.recv()]
+        return _stack_obs(obs)
+
+    def close(self):
+        if self.closed:
+            return
+        if self.waiting:
+            for remote in self.remotes:
+                remote.recv()
+        for remote in self.remotes:
+            remote.send(('close', None))
+        for p in self.ps:
+            p.join()
+        self.closed = True
+
+
 class GuardSubprocVecEnv(ShareVecEnv):
     def __init__(self, env_fns, spaces=None):
         """
@@ -206,13 +318,13 @@ class GuardSubprocVecEnv(ShareVecEnv):
         results = [remote.recv() for remote in self.remotes]
         self.waiting = False
         obs, rews, dones, infos = zip(*results)
-        return np.stack(obs), np.stack(rews), np.stack(dones), infos
+        return _stack_obs(obs), np.stack(rews), np.stack(dones), infos
 
     def reset(self):
         for remote in self.remotes:
             remote.send(('reset', None))
         obs = [remote.recv() for remote in self.remotes]
-        return np.stack(obs)
+        return _stack_obs(obs)
 
     def reset_task(self):
         for remote in self.remotes:
@@ -263,13 +375,13 @@ class SubprocVecEnv(ShareVecEnv):
         results = [remote.recv() for remote in self.remotes]
         self.waiting = False
         obs, rews, dones, infos = zip(*results)
-        return np.stack(obs), np.stack(rews), np.stack(dones), infos
+        return _stack_obs(obs), np.stack(rews), np.stack(dones), infos
 
     def reset(self):
         for remote in self.remotes:
             remote.send(('reset', None))
         obs = [remote.recv() for remote in self.remotes]
-        return np.stack(obs)
+        return _stack_obs(obs)
 
 
     def reset_task(self):
@@ -369,14 +481,14 @@ class ShareSubprocVecEnv(ShareVecEnv):
         results = [remote.recv() for remote in self.remotes]
         self.waiting = False
         obs, share_obs, rews, dones, infos, available_actions = zip(*results)
-        return np.stack(obs), np.stack(share_obs), np.stack(rews), np.stack(dones), infos, np.stack(available_actions)
+        return _stack_obs(obs), np.stack(share_obs), np.stack(rews), np.stack(dones), infos, np.stack(available_actions)
 
     def reset(self):
         for remote in self.remotes:
             remote.send(('reset', None))
         results = [remote.recv() for remote in self.remotes]
         obs, share_obs, available_actions = zip(*results)
-        return np.stack(obs), np.stack(share_obs), np.stack(available_actions)
+        return _stack_obs(obs), np.stack(share_obs), np.stack(available_actions)
 
     def reset_task(self):
         for remote in self.remotes:
@@ -457,13 +569,13 @@ class ChooseSimpleSubprocVecEnv(ShareVecEnv):
         results = [remote.recv() for remote in self.remotes]
         self.waiting = False
         obs, rews, dones, infos = zip(*results)
-        return np.stack(obs), np.stack(rews), np.stack(dones), infos
+        return _stack_obs(obs), np.stack(rews), np.stack(dones), infos
 
     def reset(self, reset_choose):
         for remote, choose in zip(self.remotes, reset_choose):
             remote.send(('reset', choose))
         obs = [remote.recv() for remote in self.remotes]
-        return np.stack(obs)
+        return _stack_obs(obs)
 
     def render(self, mode="rgb_array"):
         for remote in self.remotes:
@@ -548,14 +660,14 @@ class ChooseSubprocVecEnv(ShareVecEnv):
         results = [remote.recv() for remote in self.remotes]
         self.waiting = False
         obs, share_obs, rews, dones, infos, available_actions = zip(*results)
-        return np.stack(obs), np.stack(share_obs), np.stack(rews), np.stack(dones), infos, np.stack(available_actions)
+        return _stack_obs(obs), np.stack(share_obs), np.stack(rews), np.stack(dones), infos, np.stack(available_actions)
 
     def reset(self, reset_choose):
         for remote, choose in zip(self.remotes, reset_choose):
             remote.send(('reset', choose))
         results = [remote.recv() for remote in self.remotes]
         obs, share_obs, available_actions = zip(*results)
-        return np.stack(obs), np.stack(share_obs), np.stack(available_actions)
+        return _stack_obs(obs), np.stack(share_obs), np.stack(available_actions)
 
     def reset_task(self):
         for remote in self.remotes:
@@ -631,13 +743,13 @@ class ChooseGuardSubprocVecEnv(ShareVecEnv):
         results = [remote.recv() for remote in self.remotes]
         self.waiting = False
         obs, rews, dones, infos = zip(*results)
-        return np.stack(obs), np.stack(rews), np.stack(dones), infos
+        return _stack_obs(obs), np.stack(rews), np.stack(dones), infos
 
     def reset(self, reset_choose):
         for remote, choose in zip(self.remotes, reset_choose):
             remote.send(('reset', choose))
         obs = [remote.recv() for remote in self.remotes]
-        return np.stack(obs)
+        return _stack_obs(obs)
 
     def reset_task(self):
         for remote in self.remotes:

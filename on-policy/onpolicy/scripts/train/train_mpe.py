@@ -9,7 +9,7 @@ from pathlib import Path
 import torch
 from onpolicy.config import get_config
 from onpolicy.envs.mpe.MPE_env import MPEEnv
-from onpolicy.envs.env_wrappers import SubprocVecEnv, DummyVecEnv
+from onpolicy.envs.env_wrappers import SubprocVecEnv, DummyVecEnv, ChunkedSubprocVecEnv
 
 """Train script for MPEs."""
 
@@ -27,6 +27,10 @@ def make_train_env(all_args):
         return init_env
     if all_args.n_rollout_threads == 1:
         return DummyVecEnv([get_env_fn(0)])
+    elif 0 < getattr(all_args, 'n_env_workers', 0) < all_args.n_rollout_threads:
+        # same envs and random streams, but grouped into n_env_workers processes (saves memory)
+        return ChunkedSubprocVecEnv([get_env_fn(i) for i in range(all_args.n_rollout_threads)],
+                                    all_args.n_env_workers)
     else:
         return SubprocVecEnv([get_env_fn(i) for i in range(all_args.n_rollout_threads)])
 
@@ -55,8 +59,26 @@ def parse_args(args, parser):
     parser.add_argument("--num_landmarks", type=int, default=3)
     parser.add_argument('--num_agents', type=int,
                         default=2, help="number of players")
+    # simple_tag: num_agents must equal num_adversaries + num_good_agents
+    parser.add_argument("--num_adversaries", type=int, default=3, help="simple_tag predators")
+    parser.add_argument("--num_good_agents", type=int, default=1, help="simple_tag prey")
+    parser.add_argument("--snapshot_interval", type=int, default=0,
+                        help="keep a copy of all actors every N env steps (0 = off)")
+    parser.add_argument("--n_env_workers", type=int, default=0,
+                        help="run the rollout envs in this many processes instead of one process per env "
+                             "(0 = original behaviour). Results are identical; 16 cuts memory ~8x")
+    parser.add_argument("--standard_mpe", action='store_true', default=False,
+                        help="physics/reset as in the original MPE: action force scaled by accel once "
+                             "(this repo scales it twice), simple_tag landmarks in [-0.9, 0.9]")
+    parser.add_argument("--fixed_prey_path", type=str, default=None,
+                        help="simple_tag: replace the last agent (prey) by the frozen MADDPG prey of "
+                             "EPyMARL (prey_params.pt); it acts greedily and is not trained")
 
-    all_args = parser.parse_known_args(args)[0]
+    all_args, unknown = parser.parse_known_args(args)
+    if unknown:
+        print("WARNING: ignoring unknown arguments %s" % unknown)
+    if all_args.standard_mpe:
+        print("standard_mpe: original MPE physics (accel applied once)")
 
     return all_args
 
@@ -90,6 +112,11 @@ def main(args):
         if all_args.cuda_deterministic:
             torch.backends.cudnn.benchmark = False
             torch.backends.cudnn.deterministic = True
+    elif os.environ.get("ONPOLICY_MPS") == "1" and torch.backends.mps.is_available():
+        # opt-in Apple GPU (only used when CUDA is unavailable)
+        print("choose to use mps...")
+        device = torch.device("mps")
+        torch.set_num_threads(all_args.n_training_threads)
     else:
         print("choose to use cpu...")
         device = torch.device("cpu")
@@ -126,6 +153,10 @@ def main(args):
         run_dir = run_dir / curr_run
         if not run_dir.exists():
             os.makedirs(str(run_dir))
+        # record every argument (physics flag, fixed prey, ...) next to the results
+        import json
+        with open(str(run_dir / 'config.json'), 'w') as f:
+            json.dump(vars(all_args), f, indent=1, sort_keys=True, default=str)
 
     setproctitle.setproctitle(str(all_args.algorithm_name) + "-" + \
         str(all_args.env_name) + "-" + str(all_args.experiment_name) + "@" + str(all_args.user_name))
@@ -150,6 +181,8 @@ def main(args):
     }
 
     # run experiments
+    if all_args.fixed_prey_path:
+        assert not all_args.share_policy, "--fixed_prey_path needs the separated runner (pass --share_policy)"
     if all_args.share_policy:
         from onpolicy.runner.shared.mpe_runner import MPERunner as Runner
     else:

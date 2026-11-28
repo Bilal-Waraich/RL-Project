@@ -23,17 +23,30 @@ class MPERunner(Runner):
         start = time.time()
         episodes = int(self.num_env_steps) // self.episode_length // self.n_rollout_threads
 
+        # per-timestep episode reward log (for external result comparison)
+        csv_path = os.path.join(str(self.run_dir), 'learning_curve.csv')
+        # simple_tag: agents [0, num_adversaries) are predators, the rest prey
+        is_tag = self.all_args.scenario_name == 'simple_tag'
+        n_adv = self.all_args.num_adversaries if is_tag else 0
+        with open(csv_path, 'w') as f:
+            f.write('total_num_steps,episode,average_episode_rewards,'
+                    + ','.join('agent%i_rewards' % a for a in range(self.num_agents))
+                    + (',predator_return,prey_return,touches_per_episode' if is_tag else '') + '\n')
+
         for episode in range(episodes):
             if self.use_linear_lr_decay:
                 for agent_id in range(self.num_agents):
                     self.trainer[agent_id].policy.lr_decay(episode, episodes)
 
+            touches = 0
             for step in range(self.episode_length):
                 # Sample actions
                 values, actions, action_log_probs, rnn_states, rnn_states_critic, actions_env = self.collect(step)
                     
                 # Obser reward and next obs
                 obs, rewards, dones, infos = self.envs.step(actions_env)
+                if is_tag:
+                    touches += sum(info[a].get('collisions', 0) for info in infos for a in range(n_adv))
 
                 data = obs, rewards, dones, infos, values, actions, action_log_probs, rnn_states, rnn_states_critic 
                 
@@ -46,10 +59,33 @@ class MPERunner(Runner):
             
             # post process
             total_num_steps = (episode + 1) * self.episode_length * self.n_rollout_threads
+
+            # log per-timestep episode reward (mean episode return of the rollout)
+            agent_episode_rewards = [np.mean(self.buffer[agent_id].rewards) * self.episode_length
+                                     for agent_id in range(self.num_agents)]
+            tag_cols = ''
+            if is_tag:
+                # one rollout = one episode per env (episode_length == world_length == 25)
+                tag_cols = ',%.6f,%.6f,%.6f' % (np.mean(agent_episode_rewards[:n_adv]),
+                                                np.mean(agent_episode_rewards[n_adv:]),
+                                                touches / self.n_rollout_threads)
+            with open(csv_path, 'a') as f:
+                f.write('%d,%d,%.6f,%s%s\n'
+                        % (total_num_steps, episode, float(np.mean(agent_episode_rewards)),
+                           ','.join('%.6f' % r for r in agent_episode_rewards), tag_cols))
             
             # save model
             if (episode % self.save_interval == 0 or episode == episodes - 1):
                 self.save()
+
+            # keep actor snapshots (models/snapshots/<steps>/) for cross-play over training
+            snap = getattr(self.all_args, 'snapshot_interval', 0)
+            if snap > 0 and (total_num_steps // snap) > ((total_num_steps - self.episode_length * self.n_rollout_threads) // snap):
+                snap_dir = os.path.join(str(self.save_dir), 'snapshots', str(total_num_steps))
+                os.makedirs(snap_dir, exist_ok=True)
+                for agent_id in range(self.num_agents):
+                    torch.save(self.trainer[agent_id].policy.actor.state_dict(),
+                               os.path.join(snap_dir, 'actor_agent%i.pt' % agent_id))
 
             # log information
             if episode % self.log_interval == 0:
@@ -104,16 +140,25 @@ class MPERunner(Runner):
         rnn_states_critic = []
 
         for agent_id in range(self.num_agents):
-            self.trainer[agent_id].prep_rollout()
-            value, action, action_log_prob, rnn_state, rnn_state_critic \
-                = self.trainer[agent_id].policy.get_actions(self.buffer[agent_id].share_obs[step],
-                                                            self.buffer[agent_id].obs[step],
-                                                            self.buffer[agent_id].rnn_states[step],
-                                                            self.buffer[agent_id].rnn_states_critic[step],
-                                                            self.buffer[agent_id].masks[step])
+            if agent_id in self.fixed_agents:
+                # frozen pretrained agent: greedy action from its own network, nothing to learn
+                action = self.fixed_agents[agent_id].act(self.buffer[agent_id].obs[step])[:, None]
+                value = np.zeros((self.n_rollout_threads, 1), dtype=np.float32)
+                action_log_prob = np.zeros((self.n_rollout_threads, 1), dtype=np.float32)
+                rnn_state = np.zeros_like(self.buffer[agent_id].rnn_states[step])
+                rnn_state_critic = np.zeros_like(self.buffer[agent_id].rnn_states_critic[step])
+            else:
+                self.trainer[agent_id].prep_rollout()
+                value, action, action_log_prob, rnn_state, rnn_state_critic \
+                    = self.trainer[agent_id].policy.get_actions(self.buffer[agent_id].share_obs[step],
+                                                                self.buffer[agent_id].obs[step],
+                                                                self.buffer[agent_id].rnn_states[step],
+                                                                self.buffer[agent_id].rnn_states_critic[step],
+                                                                self.buffer[agent_id].masks[step])
+                value, action, action_log_prob = _t2n(value), _t2n(action), _t2n(action_log_prob)
+                rnn_state, rnn_state_critic = _t2n(rnn_state), _t2n(rnn_state_critic)
             # [agents, envs, dim]
-            values.append(_t2n(value))
-            action = _t2n(action)
+            values.append(value)
             # rearrange action
             if self.envs.action_space[agent_id].__class__.__name__ == 'MultiDiscrete':
                 for i in range(self.envs.action_space[agent_id].shape):
@@ -129,9 +174,9 @@ class MPERunner(Runner):
 
             actions.append(action)
             temp_actions_env.append(action_env)
-            action_log_probs.append(_t2n(action_log_prob))
-            rnn_states.append(_t2n(rnn_state))
-            rnn_states_critic.append( _t2n(rnn_state_critic))
+            action_log_probs.append(action_log_prob)
+            rnn_states.append(rnn_state)
+            rnn_states_critic.append(rnn_state_critic)
 
         # [envs, agents, dim]
         actions_env = []
