@@ -23,7 +23,7 @@ Tracked in git (small, recomputable):
 - `make_summary.py` — stdlib-only generator of `summary.csv` from the raw files.
 
 Not tracked in git (55 MB of per-step traces; on the `feature/kl-diagnostics`
-branch and the sibling raw-results backup, gitignored here):
+branch and the sibling raw-results backup):
 
 - `spr_<CFG>_ep<E>_mb<M>_seed<S>_kllog.csv` — learning curve of phase 1
 - `spr_<CFG>_ep<E>_mb<M>_seed<S>_kllog_kl.csv` — per-update KL trace of phase 1
