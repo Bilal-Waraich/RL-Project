@@ -1,0 +1,5 @@
+  0%|          | 0/938 [00:00<?, ?it/s]wandb: WARNING Symlinked 1 file into the W&B run directory; call wandb.save again to sync new files.
+[92m2026-11-14 14:30:46,679 [torchrl][INFO][0m    Initialized LazyTensorStorage with torch.Size([320, 10]) shape[92m [END][0m
+mean return = -15.07934284210205:  16%|█▌        | 152/938 [16:06<1:21:32,  6.22s/it] Transient error Service Unavailable encountered while exporting metrics batch, retrying in 1.20s.
+mean return = -8.040783882141113:  88%|████████▊ | 827/938 [1:27:23<11:21,  6.14s/it] Transient error Service Unavailable encountered while exporting metrics batch, retrying in 1.10s.
+mean return = -7.360655307769775: 100%|██████████| 938/938 [1:46:56<00:00, 133.87s/it]

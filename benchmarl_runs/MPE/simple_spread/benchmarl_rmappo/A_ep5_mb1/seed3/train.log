@@ -1,0 +1,82 @@
+/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/pygame/pkgdata.py:25: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  from pkg_resources import resource_stream, resource_exists
+/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/torchrl/envs/libs/pettingzoo.py:1018: UserWarning: PettingZoo failed to load all modules with error message No module named 'multi_agent_ale_py', trying to load individual modules.
+  warnings.warn(
+/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/torchrl/envs/libs/pettingzoo.py:51: UserWarning: SISL environments failed to load with error message No module named 'Box2D'.
+  warnings.warn(f"SISL environments failed to load with error message {err}.")
+/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/torchrl/envs/libs/pettingzoo.py:57: UserWarning: Classic environments failed to load with error message No module named 'chess'.
+  warnings.warn(f"Classic environments failed to load with error message {err}.")
+/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/torchrl/envs/libs/pettingzoo.py:63: UserWarning: Atari environments failed to load with error message No module named 'multi_agent_ale_py'.
+  warnings.warn(f"Atari environments failed to load with error message {err}.")
+/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/torchrl/envs/libs/pettingzoo.py:69: UserWarning: Butterfly environments failed to load with error message No module named 'pymunk'.
+  warnings.warn(
+/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/torchrl/envs/transforms/transforms.py:857: FutureWarning: The default behavior of TransformedEnv will change in version 0.9. Nested TransformedEnvs will no longer be automatically unwrapped by default. To prepare for this change, use set_auto_unwrap_transformed_env(val: bool) as a decorator or context manager, or set the environment variable AUTO_UNWRAP_TRANSFORMED_ENV to 'False'.
+  instance: EnvBase = super(_EnvPostInit, self).__call__(*args, **kwargs)
+/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/torchrl/objectives/common.py:331: UserWarning: The name actor_network wasn't part of the annotations (dict_keys([])). Make sure it is present in the definition class.
+  warnings.warn(
+/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/torchrl/objectives/common.py:331: UserWarning: The name actor_network_params wasn't part of the annotations (dict_keys([])). Make sure it is present in the definition class.
+  warnings.warn(
+/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/torchrl/objectives/common.py:331: UserWarning: The name target_actor_network_params wasn't part of the annotations (dict_keys([])). Make sure it is present in the definition class.
+  warnings.warn(
+/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/torchrl/objectives/common.py:331: UserWarning: The name critic_network wasn't part of the annotations (dict_keys([])). Make sure it is present in the definition class.
+  warnings.warn(
+/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/torchrl/objectives/common.py:331: UserWarning: The name critic_network_params wasn't part of the annotations (dict_keys([])). Make sure it is present in the definition class.
+  warnings.warn(
+/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/torchrl/objectives/common.py:331: UserWarning: The name target_critic_network_params wasn't part of the annotations (dict_keys([])). Make sure it is present in the definition class.
+  warnings.warn(
+/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/torchrl/collectors/_base.py:1045: DeprecationWarning: SyncDataCollector has been deprecated and will be removed in v0.13. Please use Collector instead.
+  warnings.warn(
+/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/torchrl/envs/libs/pettingzoo.py:1018: UserWarning: PettingZoo failed to load all modules with error message No module named 'multi_agent_ale_py', trying to load individual modules.
+  warnings.warn(
+/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/torchrl/envs/libs/pettingzoo.py:51: UserWarning: SISL environments failed to load with error message No module named 'Box2D'.
+  warnings.warn(f"SISL environments failed to load with error message {err}.")
+/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/torchrl/envs/libs/pettingzoo.py:57: UserWarning: Classic environments failed to load with error message No module named 'chess'.
+  warnings.warn(f"Classic environments failed to load with error message {err}.")
+/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/torchrl/envs/libs/pettingzoo.py:63: UserWarning: Atari environments failed to load with error message No module named 'multi_agent_ale_py'.
+  warnings.warn(f"Atari environments failed to load with error message {err}.")
+/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/torchrl/envs/libs/pettingzoo.py:69: UserWarning: Butterfly environments failed to load with error message No module named 'pymunk'.
+  warnings.warn(
+Traceback (most recent call last):
+  File "/home/renku/work/RL-Project/onpolicy/scripts/benchmarl_mpe/train_benchmarl_spread.py", line 36, in <module>
+    main()
+  File "/home/renku/work/RL-Project/onpolicy/scripts/benchmarl_mpe/train_benchmarl_spread.py", line 32, in main
+    run(task, args, share_policy=not args.no_share_policy, project_name="benchmarl_mpe_spread")
+  File "/home/renku/work/RL-Project/onpolicy/scripts/benchmarl_mpe/onpolicy_mappo.py", line 721, in run
+    experiment = build(task, args.ppo_epoch, args.num_mini_batch, args.seed, args.num_env_steps,
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/renku/work/RL-Project/onpolicy/scripts/benchmarl_mpe/onpolicy_mappo.py", line 640, in build
+    experiment = Experiment(
+                 ^^^^^^^^^^^
+  File "/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/benchmarl/experiment/experiment.py", line 371, in __init__
+    self._setup()
+  File "/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/benchmarl/experiment/experiment.py", line 395, in _setup
+    self._setup_logger()
+  File "/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/benchmarl/experiment/experiment.py", line 634, in _setup_logger
+    self.logger = Logger(
+                  ^^^^^^^
+  File "/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/benchmarl/experiment/logger.py", line 72, in __init__
+    get_logger(
+  File "/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/torchrl/record/loggers/utils.py", line 54, in get_logger
+    logger = WandbLogger(
+             ^^^^^^^^^^^^
+  File "/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/torchrl/record/loggers/wandb.py", line 87, in __init__
+    super().__init__(exp_name=exp_name, log_dir=save_dir)
+  File "/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/torchrl/record/loggers/common.py", line 22, in __init__
+    self.experiment = self._create_experiment()
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/torchrl/record/loggers/wandb.py", line 107, in _create_experiment
+    return wandb.init(**self._wandb_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/wandb/sdk/wandb_init.py", line 1464, in init
+    wi.maybe_login(init_settings)
+  File "/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/wandb/sdk/wandb_init.py", line 211, in maybe_login
+    wandb_login._login(
+  File "/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/wandb/sdk/wandb_login.py", line 209, in _login
+    auth = _find_or_prompt_for_key(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/wandb/sdk/wandb_login.py", line 291, in _find_or_prompt_for_key
+    auth = wbauth.authenticate_session(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/layers/paketo-buildpacks_conda-env-update/conda-env/lib/python3.11/site-packages/wandb/sdk/lib/wbauth/authenticate.py", line 141, in authenticate_session
+    raise UsageError(
+wandb.errors.errors.UsageError: No API key configured. Use `wandb login` to log in.
