@@ -24,6 +24,9 @@ def MPEEnv(args):
     scenario = load(args.scenario_name + ".py").Scenario()
     # create world
     world = scenario.make_world(args)
+    world.standard_mpe = getattr(args, 'standard_mpe', False)
+    if world.standard_mpe:
+        scenario.reset_world(world)  # make_world already reset once with the old settings
     # create multiagent environment
     env = MultiAgentEnv(world, scenario.reset_world,
                         scenario.reward, scenario.observation, scenario.info)

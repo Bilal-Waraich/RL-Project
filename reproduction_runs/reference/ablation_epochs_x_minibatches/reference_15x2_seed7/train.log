@@ -1,0 +1,761 @@
+Gym has been unmaintained since 2022 and does not support NumPy 2.0 amongst other critical functionality.
+Please upgrade to Gymnasium, the maintained drop-in replacement of Gym, or contact the authors of your software and request that they upgrade.
+Users of this version of Gym should be able to simply replace 'import gym' with 'import gymnasium as gym' in the vast majority of cases.
+See the migration guide at https://gymnasium.farama.org/introduction/migration_guide/ for additional information.
+u are choosing to use rmappo, we set use_recurrent_policy to be True
+choose to use cpu...
+obs_space:  [Box(-inf, inf, (21,), float32), Box(-inf, inf, (21,), float32)]
+share_obs_space:  [Box(-inf, inf, (42,), float32), Box(-inf, inf, (42,), float32)]
+act_space:  [MultiDiscrete2, MultiDiscrete2]
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 0/937 episodes, total num timesteps 3200/3000000, FPS 1025.
+
+average episode rewards is -63.39096450805664
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 5/937 episodes, total num timesteps 19200/3000000, FPS 1047.
+
+average episode rewards is -41.77851867675781
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 10/937 episodes, total num timesteps 35200/3000000, FPS 1045.
+
+average episode rewards is -31.307453155517578
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 15/937 episodes, total num timesteps 51200/3000000, FPS 1046.
+
+average episode rewards is -29.54115867614746
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 20/937 episodes, total num timesteps 67200/3000000, FPS 1043.
+
+average episode rewards is -26.33252716064453
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 25/937 episodes, total num timesteps 83200/3000000, FPS 1044.
+
+average episode rewards is -23.546663284301758
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 30/937 episodes, total num timesteps 99200/3000000, FPS 1044.
+
+average episode rewards is -23.93256378173828
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 35/937 episodes, total num timesteps 115200/3000000, FPS 1043.
+
+average episode rewards is -25.740442276000977
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 40/937 episodes, total num timesteps 131200/3000000, FPS 1043.
+
+average episode rewards is -22.917827606201172
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 45/937 episodes, total num timesteps 147200/3000000, FPS 1042.
+
+average episode rewards is -23.220264434814453
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 50/937 episodes, total num timesteps 163200/3000000, FPS 1041.
+
+average episode rewards is -24.9014892578125
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 55/937 episodes, total num timesteps 179200/3000000, FPS 1039.
+
+average episode rewards is -24.155107498168945
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 60/937 episodes, total num timesteps 195200/3000000, FPS 1037.
+
+average episode rewards is -23.887466430664062
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 65/937 episodes, total num timesteps 211200/3000000, FPS 1037.
+
+average episode rewards is -21.319190979003906
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 70/937 episodes, total num timesteps 227200/3000000, FPS 1037.
+
+average episode rewards is -22.831295013427734
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 75/937 episodes, total num timesteps 243200/3000000, FPS 1037.
+
+average episode rewards is -21.972942352294922
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 80/937 episodes, total num timesteps 259200/3000000, FPS 1036.
+
+average episode rewards is -20.486066818237305
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 85/937 episodes, total num timesteps 275200/3000000, FPS 1036.
+
+average episode rewards is -19.100027084350586
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 90/937 episodes, total num timesteps 291200/3000000, FPS 1036.
+
+average episode rewards is -20.262147903442383
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 95/937 episodes, total num timesteps 307200/3000000, FPS 1035.
+
+average episode rewards is -20.232038497924805
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 100/937 episodes, total num timesteps 323200/3000000, FPS 1035.
+
+average episode rewards is -20.23082733154297
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 105/937 episodes, total num timesteps 339200/3000000, FPS 1035.
+
+average episode rewards is -19.842025756835938
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 110/937 episodes, total num timesteps 355200/3000000, FPS 1035.
+
+average episode rewards is -19.72564697265625
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 115/937 episodes, total num timesteps 371200/3000000, FPS 1035.
+
+average episode rewards is -21.41405487060547
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 120/937 episodes, total num timesteps 387200/3000000, FPS 1035.
+
+average episode rewards is -17.794200897216797
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 125/937 episodes, total num timesteps 403200/3000000, FPS 1035.
+
+average episode rewards is -19.57259750366211
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 130/937 episodes, total num timesteps 419200/3000000, FPS 1035.
+
+average episode rewards is -17.965702056884766
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 135/937 episodes, total num timesteps 435200/3000000, FPS 1035.
+
+average episode rewards is -18.059165954589844
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 140/937 episodes, total num timesteps 451200/3000000, FPS 1034.
+
+average episode rewards is -17.650127410888672
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 145/937 episodes, total num timesteps 467200/3000000, FPS 1034.
+
+average episode rewards is -19.18358039855957
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 150/937 episodes, total num timesteps 483200/3000000, FPS 1034.
+
+average episode rewards is -18.361072540283203
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 155/937 episodes, total num timesteps 499200/3000000, FPS 1034.
+
+average episode rewards is -17.445261001586914
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 160/937 episodes, total num timesteps 515200/3000000, FPS 1034.
+
+average episode rewards is -18.36505126953125
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 165/937 episodes, total num timesteps 531200/3000000, FPS 1035.
+
+average episode rewards is -16.335819244384766
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 170/937 episodes, total num timesteps 547200/3000000, FPS 1035.
+
+average episode rewards is -15.817462921142578
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 175/937 episodes, total num timesteps 563200/3000000, FPS 1035.
+
+average episode rewards is -14.857627868652344
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 180/937 episodes, total num timesteps 579200/3000000, FPS 1035.
+
+average episode rewards is -16.508731842041016
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 185/937 episodes, total num timesteps 595200/3000000, FPS 1035.
+
+average episode rewards is -16.43145751953125
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 190/937 episodes, total num timesteps 611200/3000000, FPS 1035.
+
+average episode rewards is -15.012906074523926
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 195/937 episodes, total num timesteps 627200/3000000, FPS 1036.
+
+average episode rewards is -15.078300476074219
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 200/937 episodes, total num timesteps 643200/3000000, FPS 1036.
+
+average episode rewards is -15.432257652282715
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 205/937 episodes, total num timesteps 659200/3000000, FPS 1036.
+
+average episode rewards is -14.222576141357422
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 210/937 episodes, total num timesteps 675200/3000000, FPS 1037.
+
+average episode rewards is -16.162378311157227
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 215/937 episodes, total num timesteps 691200/3000000, FPS 1037.
+
+average episode rewards is -13.635209083557129
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 220/937 episodes, total num timesteps 707200/3000000, FPS 1038.
+
+average episode rewards is -16.457901000976562
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 225/937 episodes, total num timesteps 723200/3000000, FPS 1038.
+
+average episode rewards is -14.208526611328125
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 230/937 episodes, total num timesteps 739200/3000000, FPS 1038.
+
+average episode rewards is -13.223016738891602
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 235/937 episodes, total num timesteps 755200/3000000, FPS 1039.
+
+average episode rewards is -13.983078002929688
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 240/937 episodes, total num timesteps 771200/3000000, FPS 1039.
+
+average episode rewards is -13.637269973754883
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 245/937 episodes, total num timesteps 787200/3000000, FPS 1039.
+
+average episode rewards is -14.481059074401855
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 250/937 episodes, total num timesteps 803200/3000000, FPS 1039.
+
+average episode rewards is -13.20008373260498
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 255/937 episodes, total num timesteps 819200/3000000, FPS 1039.
+
+average episode rewards is -13.425904273986816
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 260/937 episodes, total num timesteps 835200/3000000, FPS 1039.
+
+average episode rewards is -13.233598709106445
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 265/937 episodes, total num timesteps 851200/3000000, FPS 1040.
+
+average episode rewards is -14.216012954711914
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 270/937 episodes, total num timesteps 867200/3000000, FPS 1040.
+
+average episode rewards is -12.608742713928223
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 275/937 episodes, total num timesteps 883200/3000000, FPS 1040.
+
+average episode rewards is -11.383834838867188
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 280/937 episodes, total num timesteps 899200/3000000, FPS 1041.
+
+average episode rewards is -11.802865982055664
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 285/937 episodes, total num timesteps 915200/3000000, FPS 1041.
+
+average episode rewards is -13.483206748962402
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 290/937 episodes, total num timesteps 931200/3000000, FPS 1041.
+
+average episode rewards is -12.28857135772705
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 295/937 episodes, total num timesteps 947200/3000000, FPS 1041.
+
+average episode rewards is -12.656407356262207
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 300/937 episodes, total num timesteps 963200/3000000, FPS 1041.
+
+average episode rewards is -12.309679985046387
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 305/937 episodes, total num timesteps 979200/3000000, FPS 1041.
+
+average episode rewards is -12.555471420288086
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 310/937 episodes, total num timesteps 995200/3000000, FPS 1041.
+
+average episode rewards is -13.13741397857666
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 315/937 episodes, total num timesteps 1011200/3000000, FPS 1041.
+
+average episode rewards is -12.274648666381836
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 320/937 episodes, total num timesteps 1027200/3000000, FPS 1042.
+
+average episode rewards is -12.362353324890137
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 325/937 episodes, total num timesteps 1043200/3000000, FPS 1042.
+
+average episode rewards is -10.844768524169922
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 330/937 episodes, total num timesteps 1059200/3000000, FPS 1042.
+
+average episode rewards is -11.646455764770508
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 335/937 episodes, total num timesteps 1075200/3000000, FPS 1042.
+
+average episode rewards is -10.906519889831543
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 340/937 episodes, total num timesteps 1091200/3000000, FPS 1042.
+
+average episode rewards is -11.119144439697266
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 345/937 episodes, total num timesteps 1107200/3000000, FPS 1042.
+
+average episode rewards is -10.86877727508545
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 350/937 episodes, total num timesteps 1123200/3000000, FPS 1042.
+
+average episode rewards is -12.407448768615723
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 355/937 episodes, total num timesteps 1139200/3000000, FPS 1042.
+
+average episode rewards is -10.97184944152832
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 360/937 episodes, total num timesteps 1155200/3000000, FPS 1042.
+
+average episode rewards is -12.42874526977539
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 365/937 episodes, total num timesteps 1171200/3000000, FPS 1042.
+
+average episode rewards is -12.02059555053711
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 370/937 episodes, total num timesteps 1187200/3000000, FPS 1042.
+
+average episode rewards is -10.671514511108398
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 375/937 episodes, total num timesteps 1203200/3000000, FPS 1042.
+
+average episode rewards is -10.096301078796387
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 380/937 episodes, total num timesteps 1219200/3000000, FPS 1042.
+
+average episode rewards is -9.959290504455566
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 385/937 episodes, total num timesteps 1235200/3000000, FPS 1042.
+
+average episode rewards is -11.76516342163086
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 390/937 episodes, total num timesteps 1251200/3000000, FPS 1042.
+
+average episode rewards is -10.87520694732666
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 395/937 episodes, total num timesteps 1267200/3000000, FPS 1042.
+
+average episode rewards is -10.323506355285645
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 400/937 episodes, total num timesteps 1283200/3000000, FPS 1042.
+
+average episode rewards is -10.183687210083008
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 405/937 episodes, total num timesteps 1299200/3000000, FPS 1043.
+
+average episode rewards is -10.458331108093262
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 410/937 episodes, total num timesteps 1315200/3000000, FPS 1043.
+
+average episode rewards is -10.481657981872559
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 415/937 episodes, total num timesteps 1331200/3000000, FPS 1043.
+
+average episode rewards is -10.358138084411621
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 420/937 episodes, total num timesteps 1347200/3000000, FPS 1043.
+
+average episode rewards is -9.587149620056152
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 425/937 episodes, total num timesteps 1363200/3000000, FPS 1043.
+
+average episode rewards is -9.88666820526123
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 430/937 episodes, total num timesteps 1379200/3000000, FPS 1043.
+
+average episode rewards is -10.82692813873291
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 435/937 episodes, total num timesteps 1395200/3000000, FPS 1043.
+
+average episode rewards is -9.951406478881836
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 440/937 episodes, total num timesteps 1411200/3000000, FPS 1043.
+
+average episode rewards is -11.268665313720703
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 445/937 episodes, total num timesteps 1427200/3000000, FPS 1043.
+
+average episode rewards is -9.623991966247559
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 450/937 episodes, total num timesteps 1443200/3000000, FPS 1043.
+
+average episode rewards is -11.991621971130371
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 455/937 episodes, total num timesteps 1459200/3000000, FPS 1043.
+
+average episode rewards is -9.948591232299805
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 460/937 episodes, total num timesteps 1475200/3000000, FPS 1043.
+
+average episode rewards is -10.927389144897461
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 465/937 episodes, total num timesteps 1491200/3000000, FPS 1043.
+
+average episode rewards is -11.352237701416016
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 470/937 episodes, total num timesteps 1507200/3000000, FPS 1043.
+
+average episode rewards is -10.243685722351074
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 475/937 episodes, total num timesteps 1523200/3000000, FPS 1043.
+
+average episode rewards is -9.963590621948242
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 480/937 episodes, total num timesteps 1539200/3000000, FPS 1043.
+
+average episode rewards is -10.127392768859863
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 485/937 episodes, total num timesteps 1555200/3000000, FPS 1043.
+
+average episode rewards is -9.39540958404541
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 490/937 episodes, total num timesteps 1571200/3000000, FPS 1043.
+
+average episode rewards is -9.667110443115234
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 495/937 episodes, total num timesteps 1587200/3000000, FPS 1043.
+
+average episode rewards is -10.28377628326416
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 500/937 episodes, total num timesteps 1603200/3000000, FPS 1043.
+
+average episode rewards is -9.5711088180542
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 505/937 episodes, total num timesteps 1619200/3000000, FPS 1043.
+
+average episode rewards is -9.545331954956055
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 510/937 episodes, total num timesteps 1635200/3000000, FPS 1043.
+
+average episode rewards is -10.57652473449707
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 515/937 episodes, total num timesteps 1651200/3000000, FPS 1043.
+
+average episode rewards is -10.048440933227539
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 520/937 episodes, total num timesteps 1667200/3000000, FPS 1043.
+
+average episode rewards is -9.629279136657715
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 525/937 episodes, total num timesteps 1683200/3000000, FPS 1043.
+
+average episode rewards is -9.74654769897461
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 530/937 episodes, total num timesteps 1699200/3000000, FPS 1043.
+
+average episode rewards is -9.711028099060059
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 535/937 episodes, total num timesteps 1715200/3000000, FPS 1043.
+
+average episode rewards is -9.992734909057617
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 540/937 episodes, total num timesteps 1731200/3000000, FPS 1043.
+
+average episode rewards is -9.429091453552246
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 545/937 episodes, total num timesteps 1747200/3000000, FPS 1043.
+
+average episode rewards is -9.327338218688965
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 550/937 episodes, total num timesteps 1763200/3000000, FPS 1044.
+
+average episode rewards is -10.983207702636719
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 555/937 episodes, total num timesteps 1779200/3000000, FPS 1044.
+
+average episode rewards is -10.062536239624023
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 560/937 episodes, total num timesteps 1795200/3000000, FPS 1044.
+
+average episode rewards is -9.97970199584961
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 565/937 episodes, total num timesteps 1811200/3000000, FPS 1044.
+
+average episode rewards is -10.1683988571167
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 570/937 episodes, total num timesteps 1827200/3000000, FPS 1044.
+
+average episode rewards is -9.774154663085938
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 575/937 episodes, total num timesteps 1843200/3000000, FPS 1044.
+
+average episode rewards is -9.782889366149902
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 580/937 episodes, total num timesteps 1859200/3000000, FPS 1044.
+
+average episode rewards is -10.289251327514648
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 585/937 episodes, total num timesteps 1875200/3000000, FPS 1044.
+
+average episode rewards is -8.782783508300781
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 590/937 episodes, total num timesteps 1891200/3000000, FPS 1044.
+
+average episode rewards is -10.2265043258667
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 595/937 episodes, total num timesteps 1907200/3000000, FPS 1044.
+
+average episode rewards is -9.858062744140625
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 600/937 episodes, total num timesteps 1923200/3000000, FPS 1044.
+
+average episode rewards is -9.424124717712402
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 605/937 episodes, total num timesteps 1939200/3000000, FPS 1044.
+
+average episode rewards is -9.780782699584961
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 610/937 episodes, total num timesteps 1955200/3000000, FPS 1044.
+
+average episode rewards is -10.68950366973877
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 615/937 episodes, total num timesteps 1971200/3000000, FPS 1044.
+
+average episode rewards is -9.984160423278809
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 620/937 episodes, total num timesteps 1987200/3000000, FPS 1044.
+
+average episode rewards is -10.820018768310547
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 625/937 episodes, total num timesteps 2003200/3000000, FPS 1044.
+
+average episode rewards is -10.458054542541504
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 630/937 episodes, total num timesteps 2019200/3000000, FPS 1044.
+
+average episode rewards is -9.999484062194824
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 635/937 episodes, total num timesteps 2035200/3000000, FPS 1044.
+
+average episode rewards is -10.029661178588867
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 640/937 episodes, total num timesteps 2051200/3000000, FPS 1044.
+
+average episode rewards is -10.211016654968262
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 645/937 episodes, total num timesteps 2067200/3000000, FPS 1044.
+
+average episode rewards is -9.720059394836426
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 650/937 episodes, total num timesteps 2083200/3000000, FPS 1044.
+
+average episode rewards is -10.427395820617676
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 655/937 episodes, total num timesteps 2099200/3000000, FPS 1044.
+
+average episode rewards is -9.445890426635742
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 660/937 episodes, total num timesteps 2115200/3000000, FPS 1044.
+
+average episode rewards is -9.642560958862305
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 665/937 episodes, total num timesteps 2131200/3000000, FPS 1044.
+
+average episode rewards is -10.391104698181152
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 670/937 episodes, total num timesteps 2147200/3000000, FPS 1044.
+
+average episode rewards is -8.924789428710938
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 675/937 episodes, total num timesteps 2163200/3000000, FPS 1044.
+
+average episode rewards is -8.961828231811523
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 680/937 episodes, total num timesteps 2179200/3000000, FPS 1044.
+
+average episode rewards is -9.525264739990234
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 685/937 episodes, total num timesteps 2195200/3000000, FPS 1044.
+
+average episode rewards is -8.746903419494629
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 690/937 episodes, total num timesteps 2211200/3000000, FPS 1044.
+
+average episode rewards is -9.311168670654297
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 695/937 episodes, total num timesteps 2227200/3000000, FPS 1045.
+
+average episode rewards is -9.597956657409668
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 700/937 episodes, total num timesteps 2243200/3000000, FPS 1045.
+
+average episode rewards is -9.820068359375
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 705/937 episodes, total num timesteps 2259200/3000000, FPS 1045.
+
+average episode rewards is -10.073233604431152
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 710/937 episodes, total num timesteps 2275200/3000000, FPS 1045.
+
+average episode rewards is -11.277300834655762
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 715/937 episodes, total num timesteps 2291200/3000000, FPS 1045.
+
+average episode rewards is -10.396293640136719
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 720/937 episodes, total num timesteps 2307200/3000000, FPS 1045.
+
+average episode rewards is -8.872166633605957
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 725/937 episodes, total num timesteps 2323200/3000000, FPS 1045.
+
+average episode rewards is -9.986104011535645
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 730/937 episodes, total num timesteps 2339200/3000000, FPS 1045.
+
+average episode rewards is -10.140725135803223
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 735/937 episodes, total num timesteps 2355200/3000000, FPS 1045.
+
+average episode rewards is -10.45461654663086
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 740/937 episodes, total num timesteps 2371200/3000000, FPS 1045.
+
+average episode rewards is -9.730509757995605
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 745/937 episodes, total num timesteps 2387200/3000000, FPS 1045.
+
+average episode rewards is -9.49653148651123
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 750/937 episodes, total num timesteps 2403200/3000000, FPS 1045.
+
+average episode rewards is -11.2096529006958
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 755/937 episodes, total num timesteps 2419200/3000000, FPS 1045.
+
+average episode rewards is -10.4046049118042
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 760/937 episodes, total num timesteps 2435200/3000000, FPS 1045.
+
+average episode rewards is -10.861209869384766
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 765/937 episodes, total num timesteps 2451200/3000000, FPS 1045.
+
+average episode rewards is -11.110965728759766
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 770/937 episodes, total num timesteps 2467200/3000000, FPS 1045.
+
+average episode rewards is -9.880180358886719
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 775/937 episodes, total num timesteps 2483200/3000000, FPS 1045.
+
+average episode rewards is -10.69715404510498
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 780/937 episodes, total num timesteps 2499200/3000000, FPS 1045.
+
+average episode rewards is -10.404095649719238
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 785/937 episodes, total num timesteps 2515200/3000000, FPS 1045.
+
+average episode rewards is -10.59168529510498
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 790/937 episodes, total num timesteps 2531200/3000000, FPS 1045.
+
+average episode rewards is -10.031386375427246
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 795/937 episodes, total num timesteps 2547200/3000000, FPS 1045.
+
+average episode rewards is -9.614224433898926
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 800/937 episodes, total num timesteps 2563200/3000000, FPS 1045.
+
+average episode rewards is -10.07918643951416
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 805/937 episodes, total num timesteps 2579200/3000000, FPS 1045.
+
+average episode rewards is -9.388504981994629
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 810/937 episodes, total num timesteps 2595200/3000000, FPS 1045.
+
+average episode rewards is -10.781070709228516
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 815/937 episodes, total num timesteps 2611200/3000000, FPS 1045.
+
+average episode rewards is -9.211627960205078
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 820/937 episodes, total num timesteps 2627200/3000000, FPS 1045.
+
+average episode rewards is -9.759963989257812
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 825/937 episodes, total num timesteps 2643200/3000000, FPS 1045.
+
+average episode rewards is -10.775518417358398
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 830/937 episodes, total num timesteps 2659200/3000000, FPS 1045.
+
+average episode rewards is -9.968252182006836
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 835/937 episodes, total num timesteps 2675200/3000000, FPS 1045.
+
+average episode rewards is -10.069598197937012
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 840/937 episodes, total num timesteps 2691200/3000000, FPS 1045.
+
+average episode rewards is -9.346296310424805
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 845/937 episodes, total num timesteps 2707200/3000000, FPS 1045.
+
+average episode rewards is -9.978307723999023
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 850/937 episodes, total num timesteps 2723200/3000000, FPS 1045.
+
+average episode rewards is -9.536778450012207
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 855/937 episodes, total num timesteps 2739200/3000000, FPS 1045.
+
+average episode rewards is -10.657883644104004
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 860/937 episodes, total num timesteps 2755200/3000000, FPS 1045.
+
+average episode rewards is -9.71173095703125
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 865/937 episodes, total num timesteps 2771200/3000000, FPS 1045.
+
+average episode rewards is -9.823805809020996
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 870/937 episodes, total num timesteps 2787200/3000000, FPS 1045.
+
+average episode rewards is -9.525676727294922
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 875/937 episodes, total num timesteps 2803200/3000000, FPS 1045.
+
+average episode rewards is -10.006535530090332
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 880/937 episodes, total num timesteps 2819200/3000000, FPS 1045.
+
+average episode rewards is -10.827969551086426
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 885/937 episodes, total num timesteps 2835200/3000000, FPS 1045.
+
+average episode rewards is -9.46725845336914
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 890/937 episodes, total num timesteps 2851200/3000000, FPS 1045.
+
+average episode rewards is -9.039878845214844
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 895/937 episodes, total num timesteps 2867200/3000000, FPS 1045.
+
+average episode rewards is -9.707317352294922
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 900/937 episodes, total num timesteps 2883200/3000000, FPS 1045.
+
+average episode rewards is -11.023448944091797
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 905/937 episodes, total num timesteps 2899200/3000000, FPS 1045.
+
+average episode rewards is -9.690420150756836
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 910/937 episodes, total num timesteps 2915200/3000000, FPS 1045.
+
+average episode rewards is -9.756362915039062
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 915/937 episodes, total num timesteps 2931200/3000000, FPS 1045.
+
+average episode rewards is -9.975141525268555
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 920/937 episodes, total num timesteps 2947200/3000000, FPS 1044.
+
+average episode rewards is -9.421866416931152
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 925/937 episodes, total num timesteps 2963200/3000000, FPS 1044.
+
+average episode rewards is -7.839062690734863
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 930/937 episodes, total num timesteps 2979200/3000000, FPS 1044.
+
+average episode rewards is -8.54942798614502
+
+ Scenario simple_reference Algo rmappo Exp reference_15x2_seed7 updates 935/937 episodes, total num timesteps 2995200/3000000, FPS 1044.
+
+average episode rewards is -10.641961097717285

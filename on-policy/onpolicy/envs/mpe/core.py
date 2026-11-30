@@ -138,6 +138,12 @@ class World(object):
         self.world_step = 0
         self.num_agents = 0
         self.num_landmarks = 0
+        # standard_mpe: physics as in the original MPE (openai/multiagent-particle-envs).
+        # This code base multiplies the action by agent.accel twice (environment._set_action
+        # and apply_action_force below), so agents with accel set (simple_tag) get a 3x/4x
+        # stronger action force and push through obstacles. Off by default so results of
+        # the paper's scenarios (no accel set, mass 1) and of earlier runs stay reproducible.
+        self.standard_mpe = False
 
     # return all entities in the world
     @property
@@ -232,9 +238,13 @@ class World(object):
             if agent.movable:
                 noise = np.random.randn(
                     *agent.action.u.shape) * agent.u_noise if agent.u_noise else 0.0
-                # force = mass * a * action + n
-                p_force[i] = (
-                    agent.mass * agent.accel if agent.accel is not None else agent.mass) * agent.action.u + noise
+                if self.standard_mpe:
+                    # original MPE: action.u is already scaled by accel in _set_action
+                    p_force[i] = agent.action.u + noise
+                else:
+                    # force = mass * a * action + n
+                    p_force[i] = (
+                        agent.mass * agent.accel if agent.accel is not None else agent.mass) * agent.action.u + noise
         return p_force
 
     # gather physical forces acting on entities

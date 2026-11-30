@@ -252,6 +252,9 @@ def get_config():
                         default=1, help='value loss coefficient (default: 0.5)')
     parser.add_argument("--use_max_grad_norm",
                         action='store_false', default=True, help="by default, use max norm of gradients. If set, do not use.")
+    parser.add_argument("--use_kl_early_stop",
+                        action='store_true', default=False,
+                        help="stop the PPO update early once a mini-batch update exceeds --kl_threshold (default: False)")
     parser.add_argument("--max_grad_norm", type=float, default=10.0,
                         help='max norm of gradients (default: 0.5)')
     parser.add_argument("--use_gae", action='store_false',
