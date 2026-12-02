@@ -19,6 +19,15 @@ python -m pip install -r requirements.txt
 `pettingzoo` is pinned to 1.24.3 because later versions moved MPE into `mpe2`, and torchrl still imports
 `pettingzoo.mpe`.
 
+The runs in `benchmarl_runs/` were made on Renku with the conda environment in
+[`environment-benchmarl.yml`](../../../../environment-benchmarl.yml) at the repo root (Python 3.11). It installs
+[`requirements-benchmarl.txt`](../../../../requirements-benchmarl.txt): the original code's dependencies plus the
+same BenchMARL pins as `requirements.txt`. From the repo root:
+
+```bash
+conda env create -n benchmarl -f environment-benchmarl.yml
+```
+
 ## Sweeps (configs A–E)
 
 | Script | Task | Defaults |
