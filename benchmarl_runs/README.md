@@ -4,6 +4,10 @@ Training results of the BenchMARL implementation (TorchRL) on the three MPE task
 SWITCHdrive share `xafyTjjtyFpCoaD`. The folder layout matches the run output folder
 `onpolicy/scripts/results/MPE/` (which is gitignored).
 
+The code that produced these runs is in
+[`on-policy/onpolicy/scripts/benchmarl_mpe/`](../on-policy/onpolicy/scripts/benchmarl_mpe/), which has its own
+README on setup and on how to rerun each folder.
+
 Only results are kept: scalar CSVs, BenchMARL JSON summaries, `hparams0.txt`, `train.log` and
 `wandb/.../output.log`. Model checkpoints (`*.pt`), `config.pkl`, wandb binaries and debug logs are left out.
 

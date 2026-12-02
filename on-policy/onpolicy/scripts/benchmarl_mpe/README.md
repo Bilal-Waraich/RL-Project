@@ -1,0 +1,64 @@
+# BenchMARL MAPPO on MPE
+
+A reimplementation of the original `rmappo` MPE runs in [BenchMARL](https://github.com/facebookresearch/BenchMARL)
+(TorchRL), written by Xingrun. `onpolicy_mappo.py` holds the setup that all tasks share. Its docstrings list every
+change made to match the original code (ValueNorm, network and initialisation, MPE physics, reward, action heads).
+These scripts do not import the `onpolicy` package: the environments come from PettingZoo.
+
+The results of these runs are in [`benchmarl_runs/`](../../../../benchmarl_runs/) at the repo root.
+
+## Setup
+
+Separate from the environment used for the original code (tested on Python 3.13, CPU):
+
+```bash
+cd on-policy/onpolicy/scripts/benchmarl_mpe
+python -m pip install -r requirements.txt
+```
+
+`pettingzoo` is pinned to 1.24.3 because later versions moved MPE into `mpe2`, and torchrl still imports
+`pettingzoo.mpe`.
+
+## Sweeps (configs A–E)
+
+| Script | Task | Defaults |
+| --- | --- | --- |
+| `train_benchmarl_spread_sweep.sh` | `simple_spread` | 20M steps, shared policy, Tanh |
+| `train_benchmarl_reference_sweep.sh` | `simple_reference` | 3M steps, shared policy, ReLU |
+| `train_benchmarl_comm_sweep.sh` | `simple_speaker_listener` | 2M steps, separate policies, Tanh |
+| `train_benchmarl_tag_sweep.sh` | `simple_tag` | 2M steps, predators and prey both learned, each team in its own group |
+| `train_benchmarl_tag_comm_sweep.sh` | Comm and Tag | runs both sweeps with the same settings |
+
+```bash
+SEEDS="1 2 3" CONFIGS="A B C D E" JOBS=5 bash train_benchmarl_comm_sweep.sh
+```
+
+Environment variables: `SEEDS`, `CONFIGS`, `JOBS` (runs in parallel, about 1.1 GB of RAM and one core each),
+`NUM_ENV_STEPS`, `LOGGERS` (`"csv wandb"` also logs to Weights & Biases, which needs `WANDB_API_KEY`), `DEVICE`,
+`PYTHON` and `OUT` (output folder). The Comm and Tag sweeps also take `EXTRA` (flags added to every run).
+
+Output goes to `../results/MPE/<scenario>/benchmarl_rmappo/<config>/seed<N>/`, which is gitignored. Copy finished runs
+to `benchmarl_runs/` by hand: pointing `OUT` at `benchmarl_runs/` directly would overwrite the committed results.
+
+The Comm variants in `benchmarl_runs/MPE/simple_speaker_listener/`:
+
+- `benchmarl_rmappo` (ReLU, as in the shipped `train_mpe_comm.sh`): `EXTRA="--activation relu"`
+- `benchmarl_rmappo_tanh` (Tanh, as in paper Table 16): the default
+- `benchmarl_rmappo_tanh_nonorm`: `EXTRA="--no_value_norm --no_adv_norm"`
+
+Set `OUT` to keep the variants in separate folders.
+
+## Off-policy baselines on Comm
+
+`train_benchmarl_comm_offpolicy.py` trains QMIX or MADDPG on `simple_speaker_listener` with the same network and
+environment as the MAPPO runs (`compare_tanh_same/` in `benchmarl_runs/`). See its docstring for the options,
+including the `--authors_qmix` and `--authors_maddpg` presets.
+
+```bash
+python train_benchmarl_comm_offpolicy.py --algo qmix --seed 1
+```
+
+## Reward scale
+
+The original MPE code gives every agent the sum of all agents' rewards. BenchMARL logs the mean. Multiply BenchMARL
+returns by 2 for Comm and Reference and by 3 for Spread before comparing them with `reproduction_runs/`.
