@@ -15,7 +15,7 @@ eval/agent/reward/episode_reward_mean (prey). They are opposed, so read them tog
 """
 from benchmarl.environments import PettingZooTask
 
-from onpolicy_mappo import base_parser, run
+from onpolicy_mappo import base_parser, run, use_onpolicy_landmark_spawn
 
 
 def main():
@@ -31,6 +31,9 @@ def main():
     task.config["num_adversaries"] = args.num_adversaries
     task.config["num_good"] = args.num_good_agents
     task.config["num_obstacles"] = args.num_landmarks
+    # obstacles: onpolicy 0.8 * U(-1, 1), PettingZoo U(-0.9, 0.9)
+    from pettingzoo.mpe.simple_tag.simple_tag import Scenario
+    use_onpolicy_landmark_spawn(Scenario, 0.8 / 0.9)
     run(task, args, share_policy=args.share_policy, project_name="benchmarl_mpe_tag")
 
 

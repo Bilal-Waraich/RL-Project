@@ -25,7 +25,7 @@ defaults in onpolicy/config.py:
   huber(delta=10) * value_loss_coef 1    l2 loss * 0.5  (== huber for |err| < 10)
   advantage normalisation                ClipPPOLoss.normalize_advantage = True
   n_training_threads 1                   torch.set_num_threads(1)
-  rmappo: MLP 64 (ReLU, LayerNorm)+GRU64 Sequence[MLP(64, ReLU, LayerNorm) -> GRU(64) -> linear head]
+  rmappo: MLP 64 (Tanh, LayerNorm)+GRU64 Sequence[MLP(64, Tanh, LayerNorm) -> GRU(64) -> linear head]
   done at episode_length => no bootstrap truncation is treated as termination (callback below)
 
 The shared setup lives in onpolicy_mappo.py.
@@ -40,7 +40,11 @@ from onpolicy_mappo import base_parser, run
 
 
 def main():
-    args = base_parser("MPE/simple_speaker_listener/benchmarl_rmappo/single_run").parse_args()
+    p = base_parser("MPE/simple_speaker_listener/benchmarl_rmappo/single_run")
+    # Tanh by default (as onpolicy with --use_ReLU); train_mpe_comm.sh itself uses ReLU,
+    # which --activation relu restores.
+    p.set_defaults(activation="tanh")
+    args = p.parse_args()
     task = PettingZooTask.SIMPLE_SPEAKER_LISTENER.get_from_yaml()
     # --share_policy in train_mpe_comm.sh disables sharing -> separated policies/critics
     run(task, args, share_policy=False, project_name="benchmarl_mpe_comm")
