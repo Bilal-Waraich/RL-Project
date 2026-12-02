@@ -1,0 +1,14 @@
+name: base
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.11
+  - pip
+  - cmake=3.26
+  - make
+  - cxx-compiler
+  - pip:
+      - torch
+      - setuptools<81
+      - -r requirements-benchmarl.txt
