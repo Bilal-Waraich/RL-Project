@@ -67,6 +67,26 @@ including the `--authors_qmix` and `--authors_maddpg` presets.
 python train_benchmarl_comm_offpolicy.py --algo qmix --seed 1
 ```
 
+The folders in `benchmarl_runs/MPE/simple_speaker_listener/compare_tanh_same/` and the flags that reproduce them
+(add `--seed N`; every run is 2M steps with Tanh networks):
+
+| Folder | Flags | Settings |
+| --- | --- | --- |
+| `qmix` | `--algo qmix --no_double_q --updates_per_collection 100` | plain QMIX target, 100 gradient steps per collection |
+| `qmix_doubleq` | `--algo qmix` | double Q, 25 gradient steps per collection (default) |
+| `qmix_doubleq_u10` | `--algo qmix --updates_per_collection 10` | double Q, 10 gradient steps per collection |
+| `qmix_authors` | `--algo qmix --authors_qmix` | authors' preset: reward normalisation, 128 steps, epsilon over 50k, warm-up |
+| `qmix_doubleq_fix` | `--algo qmix` | as `qmix_doubleq`, rerun after the target fix below |
+| `qmix_authors_fix` | `--algo qmix --authors_qmix` | as `qmix_authors`, rerun after the target fix below |
+| `maddpg` | `--algo maddpg --continuous_maddpg` | BenchMARL's continuous-action MADDPG (easier task, see the docstring) |
+| `maddpg_discrete` | `--algo maddpg` | Gumbel-softmax MADDPG, 100 gradient steps per collection |
+| `maddpg_authors` | `--algo maddpg --authors_maddpg` | authors' preset: MLP, reward normalisation, epsilon over 50k, warm-up |
+
+`qmix_doubleq`, `qmix_doubleq_u10` and `qmix_authors` were made before a fix to the double-Q target (24 Nov):
+before it, the target ran the GRU on the next observations only, restarting from a zero hidden state, so the target
+Q(s_{t+1}) did not match the online network's. The script here has the fix, so its flags reproduce the `_fix` runs,
+not those three folders. The plain-QMIX target (`--no_double_q`, folder `qmix`) and MADDPG were not changed.
+
 ## Reward scale
 
 The original MPE code gives every agent the sum of all agents' rewards. BenchMARL logs the mean. Multiply BenchMARL
