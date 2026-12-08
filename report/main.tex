@@ -566,11 +566,11 @@ Finally, we tested whether epoch/mini-batch sensitivity generalizes to competiti
 \begin{center}
 \includegraphics[width=\linewidth]{figures/fig6_simple_tag_selfplay_crossplay.pdf}
 \end{center}
-\caption{Competitive simple\_tag self-play and cross-play (2M steps). \textbf{Left:} Self-play predator touches per episode for IPPO configs A--E (3 seeds in \texttt{tag\_sweep}). \textbf{Right:} Additive decomposition ($\text{touches} = \mu + \text{predator effect} + \text{prey effect}$) from $15 \times 15$ cross-play ($\mu = 1.10$ touches/ep), showing that fewer updates primarily strengthen predators.}
+\caption{Competitive simple\_tag self-play and cross-play (IPPO, 2M steps, \texttt{--standard\_mpe}). \textbf{Left:} Self-play predator touches per episode for configs A--E (5 seeds; mean $\pm$ SD, smoothed over 48k steps). \textbf{Right:} Additive decomposition ($\text{touches} = \mu + \text{predator effect} + \text{prey effect}$) from the $25 \times 25$ cross-play ($2{,}000$ episodes per pairing, $\mu = 1.04$ touches/ep; mean $\pm$ SD over the 5 seeds of each config), showing that fewer updates primarily strengthen predators.}
 \label{fig:simple-tag-selfplay}
 \end{figure}
 
-In self-play (2M steps, 5 seeds with \texttt{--standard\_mpe}), final touches are A $1.17 \pm 0.10$, B $0.79 \pm 0.09$, C $0.58 \pm 0.06$, D $0.48 \pm 0.04$, and E $0.60 \pm 0.07$. Because self-play touches confound predator and prey strength, we evaluated all $25 \times 25$ predator--prey pairings (2,000 episodes each) and fit $\text{touches} = \mu + \text{predator effect} + \text{prey effect}$, which explains $91\%$ of the variance. Predator strength varies far more than prey strength (A $+0.67$, B $+0.49$, C $-0.33$, D $-0.38$, E $-0.46$ vs.\ $-0.21$ to $+0.27$ for prey; the same qualitative pattern appears in the 3-seed $15 \times 15$ cross-play shown in Figure~\ref{fig:simple-tag-selfplay}).
+In self-play (2M steps, 5 seeds with \texttt{--standard\_mpe}), final touches are A $1.17 \pm 0.10$, B $0.79 \pm 0.09$, C $0.58 \pm 0.06$, D $0.48 \pm 0.04$, and E $0.60 \pm 0.07$. Because self-play touches confound predator and prey strength, we evaluated all $25 \times 25$ predator--prey pairings (2,000 episodes each) and fit $\text{touches} = \mu + \text{predator effect} + \text{prey effect}$, which explains $91\%$ of the variance. Predator strength varies far more than prey strength (A $+0.67$, B $+0.49$, C $-0.33$, D $-0.38$, E $-0.46$ vs.\ $-0.21$ to $+0.27$ for prey; Figure~\ref{fig:simple-tag-selfplay}).
 
 \begin{figure}[t]
 \begin{center}

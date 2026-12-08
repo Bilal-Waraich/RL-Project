@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Figures 6 and 7 for the RL report from origin/simple-tag results."""
+"""Generate Figures 6 and 7 for the RL report from the simple_tag results exported to report/data/."""
 
 import io
 import os
@@ -59,10 +59,16 @@ def setup_style() -> None:
 
 
 def plot_fig6() -> dict:
-    """Generate Figure 6: simple_tag self-play curves and 15x15 cross-play additive model."""
-    df_sp = read_data_csv("tag_sweep/tag_ippo_sweep_merged.csv")
-    df_cp = read_data_csv("tag_sweep/crossplay/crossplay_stochastic.csv")
-    df_cp_sum = read_data_csv("tag_sweep/crossplay/crossplay_stochastic_summary.csv")
+    """Generate Figure 6: simple_tag self-play curves and 25x25 cross-play additive model.
+
+    Uses the --standard_mpe runs (tagstd_sweep: 5 seeds per config, standard MPE physics),
+    the runs the report text describes. tag_sweep holds the earlier 3-seed runs with
+    on-policy's double-acceleration physics.
+    """
+    df_sp = read_data_csv("tagstd_sweep/tagstd_ippo_sweep_merged.csv")
+    df_cp = read_data_csv("tagstd_sweep/crossplay/crossplay_stochastic.csv")
+    df_cp_sum = read_data_csv("tagstd_sweep/crossplay/crossplay_stochastic_summary.csv")
+    n_seeds = int(df_sp.groupby("config")["seed"].nunique().min())
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.3))
 
@@ -89,7 +95,7 @@ def plot_fig6() -> dict:
         tail = piv.iloc[-int(len(piv) * 0.1) :].mean(axis=0)
         sp_stats[cfg] = (float(tail.mean()), float(tail.std(ddof=1)))
 
-    ax1.set_title("(a) Self-Play Learning Curves (2M Steps, 3 Seeds)")
+    ax1.set_title(rf"(a) Self-Play Learning Curves (2M Steps, {n_seeds} Seeds)")
     ax1.set_xlabel("Environment Steps (M)")
     ax1.set_ylabel("Predator Touches per Episode")
     ax1.set_xlim(0, 2.0)
@@ -98,9 +104,11 @@ def plot_fig6() -> dict:
     ax1.legend(loc="upper right", frameon=True, framealpha=0.9)
 
     # --- Panel (b): Cross-play additive model ---
-    # Compute grand mean from 15x15 cross-play (exclude random)
-    cp_15 = df_cp[(df_cp["pred_cfg"] != "random") & (df_cp["prey_cfg"] != "random")]
-    mu = float(cp_15["touches"].mean())
+    # Grand mean over the learned-vs-learned cross-play matrix (exclude the random and
+    # EPyMARL anchor opponents), as in analyse_tag_crossplay.py
+    cp_learned = df_cp[df_cp["pred_cfg"].isin(CONFIGS) & df_cp["prey_cfg"].isin(CONFIGS)]
+    mu = float(cp_learned["touches"].mean())
+    n_runs = int((cp_learned["pred_cfg"] + cp_learned["pred_seed"].astype(str)).nunique())
 
     ax2.axvline(0.0, color="gray", linestyle="--", lw=1.0, alpha=0.7)
     ax2.axhline(0.0, color="gray", linestyle="--", lw=1.0, alpha=0.7)
@@ -110,7 +118,7 @@ def plot_fig6() -> dict:
         "B": (-0.06, -0.03),
         "C": (0.02, -0.025),
         "D": (-0.06, 0.018),
-        "E": (0.02, 0.015),
+        "E": (-0.11, -0.012),
     }
     cp_stats = {}
     for _, row in df_cp_sum.iterrows():
@@ -145,11 +153,11 @@ def plot_fig6() -> dict:
             color=COLORS[cfg],
         )
 
-    ax2.set_title(rf"(b) $15\times 15$ Cross-Play Additive Model ($\mu = {mu:.2f}$ touches/ep)")
+    ax2.set_title(rf"(b) ${n_runs}\times {n_runs}$ Cross-Play Additive Model ($\mu = {mu:.2f}$ touches/ep)")
     ax2.set_xlabel(r"Predator Strength Effect (touches above $\mu$)")
     ax2.set_ylabel("Prey Strength Effect (touches prevented)")
-    ax2.set_xlim(-0.65, 0.78)
-    ax2.set_ylim(-0.36, 0.30)
+    ax2.set_xlim(-0.62, 0.86)
+    ax2.set_ylim(-0.42, 0.36)
 
     fig.tight_layout(w_pad=2.2)
     out_path = os.path.join(FIG_DIR, "fig6_simple_tag_selfplay_crossplay.pdf")
