@@ -1,0 +1,23 @@
+{
+ "tag": "spread_C_seed2_klstop00078",
+ "config": "C",
+ "seed": 2,
+ "epochs": 15,
+ "minibatches": 1,
+ "mode": "stop",
+ "kl_threshold": "0.0078",
+ "steps": 20000000,
+ "envs": 128,
+ "final_return": -112.5643998413086,
+ "kl_updates_total": 40271,
+ "kl_early_stops": 6245,
+ "wall_s": 17847.8,
+ "returncode": 0,
+ "repo": "Bilal-Waraich/RL-Project",
+ "branch": "feature/kl-diagnostics",
+ "repo_commit": "5f7c3e3",
+ "python": "3.13.18",
+ "torch": "2.11.0+cpu",
+ "numpy": "2.1.3",
+ "gym": "0.26.2"
+}
