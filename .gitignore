@@ -16,6 +16,8 @@ report/.agents/
 report/.claude/
 report/.codex/
 report/.cursor/
+report/AGENTS.md
+report/CLAUDE.md
 report/*.db
 
 # LaTeX build artifacts
