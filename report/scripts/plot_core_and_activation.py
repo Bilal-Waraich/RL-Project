@@ -14,8 +14,9 @@ import pandas as pd
 
 # Publication-quality matplotlib configuration
 mpl.rcParams.update({
-    "font.family": "sans-serif",
-    "font.sans-serif": ["DejaVu Sans", "Arial", "Helvetica"],
+    "text.usetex": True,
+    "font.family": "serif",
+    "text.latex.preamble": r"\usepackage{lmodern}",
     "font.size": 9.5,
     "axes.titlesize": 10.5,
     "axes.titleweight": "bold",
@@ -50,11 +51,11 @@ def load_paper_curves():
 T_CRIT_95 = 2.262157
 
 CONFIG_META = {
-    "A": {"label": "A (5×1)", "color": "#0072B2"},
-    "B": {"label": "B (10×1)", "color": "#009E73"},
-    "C": {"label": "C (15×1)", "color": "#D55E00"},
-    "D": {"label": "D (10×2)", "color": "#CC79A7"},
-    "E": {"label": "E (10×4)", "color": "#E69F00"},
+    "A": {"label": r"A ($5\times 1$)", "color": "#0072B2"},
+    "B": {"label": r"B ($10\times 1$)", "color": "#009E73"},
+    "C": {"label": r"C ($15\times 1$)", "color": "#D55E00"},
+    "D": {"label": r"D ($10\times 2$)", "color": "#CC79A7"},
+    "E": {"label": r"E ($10\times 4$)", "color": "#E69F00"},
 }
 
 
@@ -197,22 +198,45 @@ def plot_fig1():
             if c_idx == 0:
                 ax.set_ylabel(f"{row_info['row_label']}\nEpisode Return")
 
-            handles, labels = ax.get_legend_handles_labels()
             if c_idx == 2:
-                handles.extend([
-                    Line2D([0], [0], color="#333333", linestyle="-", linewidth=1.6),
-                    Line2D([0], [0], color="#333333", linestyle="--", linewidth=1.35),
-                ])
-                labels.extend(["Ours (mean ± 95% CI)", "Paper (Yu et al.)"])
-            ax.legend(handles, labels, loc="lower right", frameon=True, framealpha=0.9, edgecolor="#CCCCCC", fontsize=8.0)
+                handles, labels = ax.get_legend_handles_labels()
+                ax.legend(
+                    handles,
+                    labels,
+                    loc="center left",
+                    bbox_to_anchor=(1.03, 0.5),
+                    frameon=True,
+                    framealpha=0.9,
+                    edgecolor="#CCCCCC",
+                    fontsize=8.2,
+                )
 
+    style_handles = [
+        Line2D([0], [0], color="#333333", linestyle="-", linewidth=1.6),
+        Line2D([0], [0], color="#333333", linestyle="--", linewidth=1.35),
+    ]
+    style_labels = [
+        r"Ours (mean $\pm$ 95\% CI, $n = 10$)",
+        r"Original paper (Yu et al., 2022)",
+    ]
+    fig.legend(
+        style_handles,
+        style_labels,
+        loc="upper center",
+        bbox_to_anchor=(0.47, 0.945),
+        ncol=2,
+        frameon=True,
+        framealpha=0.9,
+        edgecolor="#CCCCCC",
+        fontsize=8.5,
+    )
     fig.suptitle(
-        "Core MAPPO Reproduction vs. Original Paper (Solid: Ours, mean ± 95% CI, n = 10; Dashed: Yu et al., 2022)",
+        "Core MAPPO Reproduction vs. Original Paper",
         fontsize=11.0,
         fontweight="bold",
-        y=0.98,
+        y=0.985,
     )
-    fig.tight_layout(rect=[0.0, 0.0, 1.0, 0.94])
+    fig.tight_layout(rect=[0.0, 0.0, 0.90, 0.89])
 
     out_path = OUT_DIR / "fig1_core_reproduction.pdf"
     fig.savefig(out_path, bbox_inches="tight", dpi=300)
@@ -257,10 +281,10 @@ def plot_fig2():
         mean_t, ci_t = mean_and_ci95(sm_t)
         x_t = steps_t / 1e6
 
-        ax.plot(x_r, mean_r, color=relu_color, label="ReLU (mean ± 95% CI)")
+        ax.plot(x_r, mean_r, color=relu_color, label=r"ReLU (mean $\pm$ 95\% CI)")
         ax.fill_between(x_r, mean_r - ci_r, mean_r + ci_r, color=relu_color, alpha=0.18, linewidth=0)
 
-        ax.plot(x_t, mean_t, color=tanh_color, label="Tanh (mean ± 95% CI)")
+        ax.plot(x_t, mean_t, color=tanh_color, label=r"Tanh (mean $\pm$ 95\% CI)")
         ax.fill_between(x_t, mean_t - ci_t, mean_t + ci_t, color=tanh_color, alpha=0.18, linewidth=0)
 
         # Highlight non-converging Tanh A seed (seed 8, index 7)
@@ -330,7 +354,7 @@ def plot_fig2():
         h = bar.get_height()
         ax6.text(bar.get_x() + bar.get_width() / 2 + 0.02, h + 0.04, f"{h:.2f}", ha="center", va="bottom", fontsize=6.6, color=tanh_color, fontweight="bold")
 
-    ax6.set_title("Convergence Speed (Steps to Return ≥ -14)", pad=6)
+    ax6.set_title(r"Convergence Speed (Steps to Return $\ge -14$)", pad=6)
     ax6.set_xticks(x_pos)
     ax6.set_xticklabels([CONFIG_META[c]["label"] for c in configs], fontsize=8.0)
     ax6.set_ylabel("Environment Steps (M)")
@@ -339,7 +363,7 @@ def plot_fig2():
     ax6.legend(loc="upper right", frameon=True, framealpha=0.9, edgecolor="#CCCCCC", fontsize=8.0)
 
     fig.suptitle(
-        "Comm (simple_speaker_listener): ReLU vs. Tanh Activation Across Configs A–E (n = 10 seeds)",
+        r"Comm (simple\_speaker\_listener): ReLU vs. Tanh Activation Across Configs A--E ($n = 10$ seeds)",
         fontsize=11.5,
         fontweight="bold",
         y=0.98,

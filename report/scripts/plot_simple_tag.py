@@ -17,11 +17,11 @@ FIG_DIR = os.path.join(REPORT_DIR, "figures")
 
 CONFIGS = ["A", "B", "C", "D", "E"]
 CONFIG_LABELS = {
-    "A": "A (5×1)",
-    "B": "B (10×1, default)",
-    "C": "C (15×1)",
-    "D": "D (10×2)",
-    "E": "E (10×4)",
+    "A": r"A ($5\times 1$)",
+    "B": r"B ($10\times 1$, default)",
+    "C": r"C ($15\times 1$)",
+    "D": r"D ($10\times 2$)",
+    "E": r"E ($10\times 4$)",
 }
 COLORS = {
     "A": "#1f77b4",
@@ -39,6 +39,11 @@ def read_data_csv(rel_path: str) -> pd.DataFrame:
 
 def setup_style() -> None:
     plt.rcParams.update({
+        "text.usetex": True,
+        "font.family": "serif",
+        "text.latex.preamble": r"\usepackage{lmodern}",
+        "pdf.fonttype": 42,
+        "ps.fonttype": 42,
         "font.size": 10,
         "axes.titlesize": 11,
         "axes.labelsize": 10,
@@ -140,8 +145,8 @@ def plot_fig6() -> dict:
             color=COLORS[cfg],
         )
 
-    ax2.set_title(f"(b) 15×15 Cross-Play Additive Model (μ = {mu:.2f} touches/ep)")
-    ax2.set_xlabel("Predator Strength Effect (touches above μ)")
+    ax2.set_title(rf"(b) $15\times 15$ Cross-Play Additive Model ($\mu = {mu:.2f}$ touches/ep)")
+    ax2.set_xlabel(r"Predator Strength Effect (touches above $\mu$)")
     ax2.set_ylabel("Prey Strength Effect (touches prevented)")
     ax2.set_xlim(-0.65, 0.78)
     ax2.set_ylim(-0.36, 0.30)

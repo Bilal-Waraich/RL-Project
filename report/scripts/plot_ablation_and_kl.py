@@ -22,10 +22,11 @@ import pandas as pd
 
 # Publication styling
 plt.rcParams.update({
+    "text.usetex": True,
+    "font.family": "serif",
+    "text.latex.preamble": r"\usepackage{lmodern}",
     "pdf.fonttype": 42,
     "ps.fonttype": 42,
-    "font.family": "sans-serif",
-    "font.sans-serif": ["DejaVu Sans", "Arial", "Helvetica"],
     "font.size": 8.5,
     "axes.titlesize": 9.5,
     "axes.labelsize": 8.5,
@@ -62,14 +63,14 @@ GRID_CFG = {
 
 CFG_ORDER = ["A", "5x2", "B", "C", "D", "15x2", "E", "15x4"]
 CFG_LABEL = {
-    "A": "A (5×1)",
-    "5x2": "5×2",
-    "B": "B (10×1)",
-    "D": "D (10×2)",
-    "E": "E (10×4)",
-    "C": "C (15×1)",
-    "15x2": "15×2",
-    "15x4": "15×4",
+    "A": r"A ($5\times 1$)",
+    "5x2": r"$5\times 2$",
+    "B": r"B ($10\times 1$)",
+    "D": r"D ($10\times 2$)",
+    "E": r"E ($10\times 4$)",
+    "C": r"C ($15\times 1$)",
+    "15x2": r"$15\times 2$",
+    "15x4": r"$15\times 4$",
 }
 CFG_COLOR = {
     "A": "#2b6cb0",
@@ -101,9 +102,9 @@ def plot_fig3() -> Path:
     gs = fig.add_gridspec(2, 6, height_ratios=[1.12, 1.0], hspace=0.42, wspace=0.45)
 
     envs = [
-        ("spread", "Spread (20M steps, thr = −120)", 1),
-        ("reference", "Reference (10M steps, thr = −11)", 2),
-        ("comm", "Comm ReLU (10M steps, thr = −14)", 2),
+        ("spread", "Spread (20M steps, thr = -120)", 1),
+        ("reference", "Reference (10M steps, thr = -11)", 2),
+        ("comm", "Comm ReLU (10M steps, thr = -14)", 2),
     ]
     epochs_list = [5, 10, 15]
     mb_list = [1, 2, 4]
@@ -168,7 +169,7 @@ def plot_fig3() -> Path:
                 ax.text(c, r - 0.27, cfg_tag, ha="center", va="center", fontsize=6.6, color=sub_color)
                 ax.text(
                     c, r + 0.02,
-                    f"{val:.{dec}f} ± {sd:.{dec}f}",
+                    f"{val:.{dec}f} $\\pm$ {sd:.{dec}f}",
                     ha="center", va="center", fontsize=7.2, fontweight="bold", color=txt_color
                 )
                 ax.text(c, r + 0.29, spd_str, ha="center", va="center", fontsize=6.4, color=sub_color)
@@ -215,7 +216,7 @@ def plot_fig3() -> Path:
     ax_mov.grid(True, which="major", color=GRID_COLOR, lw=0.7)
     ax_mov.set_axisbelow(True)
 
-    ax_ent.set_xlabel("Final policy entropy (last 10% mean)")
+    ax_ent.set_xlabel(r"Final policy entropy (last 10\% mean)")
     plt.setp(ax_ent.get_yticklabels(), visible=False)
     ax_ent.set_title(f"Spread: Policy entropy vs. return (Spearman $\\rho = {rho_ent:+.2f}$)", fontweight="bold", color=INK)
     ax_ent.grid(True, color=GRID_COLOR, lw=0.7)
@@ -224,7 +225,7 @@ def plot_fig3() -> Path:
     # Annotate 15x4 entropy collapse cluster
     g15x4 = sp[sp["config"] == "15x4"]
     ax_ent.annotate(
-        "15×4 collapse\n(entropy 0.15)",
+        r"$15\times 4$ collapse" + "\n(entropy 0.15)",
         xy=(g15x4["entropy_final"].mean(), g15x4["score"].mean()),
         xytext=(0.20, -130.5),
         fontsize=7.5, color=CFG_COLOR["15x4"],
@@ -248,10 +249,10 @@ def plot_fig4() -> Path:
     summary = pd.read_csv(SPREAD_KL_DIR / "summary.csv")
 
     configs = [
-        ("A", 5, 1, "Config A (5×1, 5 updates/iter)"),
-        ("5x2", 5, 2, "Config 5×2 (5×2, 10 updates/iter)"),
-        ("C", 15, 1, "Config C (15×1, 15 updates/iter)"),
-        ("15x2", 15, 2, "Config 15×2 (15×2, 30 updates/iter)"),
+        ("A", 5, 1, r"Config A ($5\times 1$, 5 updates/iter)"),
+        ("5x2", 5, 2, r"Config $5\times 2$ ($5\times 2$, 10 updates/iter)"),
+        ("C", 15, 1, r"Config C ($15\times 1$, 15 updates/iter)"),
+        ("15x2", 15, 2, r"Config $15\times 2$ ($15\times 2$, 30 updates/iter)"),
     ]
 
     fig, axes = plt.subplots(2, 2, figsize=(9.6, 6.2), sharex=True, sharey=True)
@@ -266,17 +267,17 @@ def plot_fig4() -> Path:
         s2 = summary[(summary["config"] == cfg) & (summary["phase"] == "phase2_klstop00078")]
         phase_legends = {
             "kllog": (
-                f"No cap: {s1['final_return'].mean():.1f} ± {s1['final_return'].std(ddof=1):.1f} "
+                f"No cap: {s1['final_return'].mean():.1f} $\\pm$ {s1['final_return'].std(ddof=1):.1f} "
                 f"({s1['eff_updates_per_iter'].mean():.1f} upd, KL {s1['kl_median'].mean():.4f})"
             ),
             "klstop00078": (
-                f"KL cap: {s2['final_return'].mean():.1f} ± {s2['final_return'].std(ddof=1):.1f} "
+                f"KL cap: {s2['final_return'].mean():.1f} $\\pm$ {s2['final_return'].std(ddof=1):.1f} "
                 f"({s2['eff_updates_per_iter'].mean():.1f} upd, KL {s2['kl_median'].mean():.4f})"
             ),
         }
         for phase_tag, label, color, ls in [
             ("kllog", "Phase 1: No KL cap", c_p1, "-"),
-            ("klstop00078", "Phase 2: KL stop (≤ 0.0078)", c_p2, "-"),
+            ("klstop00078", r"Phase 2: KL stop ($\le 0.0078$)", c_p2, "-"),
         ]:
             curves = []
             steps = None
@@ -294,7 +295,7 @@ def plot_fig4() -> Path:
             ax.fill_between(steps, mean - std, mean + std, color=color, alpha=0.18, lw=0, zorder=2)
 
         ax.axhline(-112.0, color="#555555", lw=0.9, ls="--", zorder=1)
-        ax.text(0.4, -111.2, "Best Spread (−112.0)", fontsize=7.0, color="#555555")
+        ax.text(0.4, -111.2, "Best Spread (-112.0)", fontsize=7.0, color="#555555")
 
         ax.legend(
             loc="lower right", frameon=True, framealpha=0.92,
@@ -318,7 +319,7 @@ def plot_fig4() -> Path:
         Line2D([0], [0], color=c_p2, lw=1.8, ls="-"),
     ]
     fig.legend(
-        top_handles, ["Phase 1: No KL cap", "Phase 2: KL stop (≤ 0.0078)"],
+        top_handles, ["Phase 1: No KL cap", r"Phase 2: KL stop ($\le 0.0078$)"],
         loc="upper center", ncol=2, frameon=False,
         bbox_to_anchor=(0.5, 1.01), fontsize=8.5
     )

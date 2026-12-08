@@ -23,6 +23,14 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+plt.rcParams.update({
+    "text.usetex": True,
+    "font.family": "serif",
+    "text.latex.preamble": r"\usepackage{lmodern}",
+    "pdf.fonttype": 42,
+    "ps.fonttype": 42,
+})
+
 
 REPORT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO_ROOT = os.path.dirname(REPORT_DIR)
@@ -36,11 +44,11 @@ NUM_AGENTS_COMM = 2
 BENCHMARL_STEPS_PER_ITER = 3200.0
 
 CONFIGS = [
-    ("A", "A_ep5_mb1", "A\n(5×1)"),
-    ("B", "B_ep10_mb1", "B\n(10×1)"),
-    ("C", "C_ep15_mb1", "C\n(15×1)"),
-    ("D", "D_ep10_mb2", "D\n(10×2)"),
-    ("E", "E_ep10_mb4", "E\n(10×4)"),
+    ("A", "A_ep5_mb1", "A\n($5\\times 1$)"),
+    ("B", "B_ep10_mb1", "B\n($10\\times 1$)"),
+    ("C", "C_ep15_mb1", "C\n($15\\times 1$)"),
+    ("D", "D_ep10_mb2", "D\n($10\\times 2$)"),
+    ("E", "E_ep10_mb4", "E\n($10\\times 4$)"),
 ]
 
 PAPER_COMM_MAP = {
@@ -187,8 +195,8 @@ def main():
     ax_left.set_xticks(x)
     ax_left.set_xticklabels([lbl for _, _, lbl in CONFIGS])
     ax_left.set_ylabel("Final Episode Return (team sum)")
-    ax_left.set_xlabel("PPO Configuration (Epochs × Mini-batches)")
-    ax_left.set_title("MAPPO Reimplementation & Value-Norm Ablation (Comm)")
+    ax_left.set_xlabel(r"PPO Configuration (Epochs $\times$ Mini-batches)")
+    ax_left.set_title(r"MAPPO Reimplementation \& Value-Norm Ablation (Comm)")
     ax_left.set_ylim(-21.0, -10.5)
     ax_left.grid(axis="y", linestyle="--", alpha=0.4)
     ax_left.legend(loc="lower right", frameon=True, framealpha=0.9)
@@ -204,14 +212,14 @@ def main():
         color="#1f77b4",
         linestyle="-",
         linewidth=2.0,
-        label="Paper MAPPO (15×1, Yu et al.)",
+        label=r"Paper MAPPO ($15\times 1$, Yu et al.)",
         zorder=4,
     )
     p_c_fin = float(paper_data["fig6a_comm_epochs"]["summary"]["15_epochs"]["last_10pct_mean"])
 
     right_specs = [
         (
-            "BenchMARL MAPPO (15×1, 3s)",
+            r"BenchMARL MAPPO ($15\times 1$, 3s)",
             load_benchmarl_csv_runs(
                 os.path.join(BENCHMARL_COMM, "benchmarl_rmappo_tanh", "C_ep15_mb1")
             ),
@@ -284,7 +292,7 @@ def main():
     ax_right.text(
         0.02,
         0.03,
-        f"Plain QMIX diverges:\n{pq_m:.1f} ± {pq_sd:.1f}",
+        f"Plain QMIX diverges:\n{pq_m:.1f} $\\pm$ {pq_sd:.1f}",
         transform=ax_right.transAxes,
         fontsize=7.2,
         color="#444444",
