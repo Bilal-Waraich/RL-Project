@@ -2,12 +2,11 @@
 """Generate Figure 3 (3x3 ablation grid + mechanism) and Figure 4 (KL early stopping).
 
 Outputs:
-  /home/matthi/Work/rl/report/figures/fig3_ablation_mechanism.pdf
-  /home/matthi/Work/rl/report/figures/fig4_kl_stopping.pdf
+  report/figures/fig3_ablation_mechanism.pdf
+  report/figures/fig4_kl_stopping.pdf
 
-Run with:
-  MPLCONFIGDIR=/tmp/matplotlib /home/matthi/Work/rl/RL-Project/on-policy/.venv/bin/python \
-      /home/matthi/Work/rl/report/scripts/plot_ablation_and_kl.py
+Run from the repository root with:
+  MPLCONFIGDIR=/tmp/matplotlib on-policy/.venv/bin/python report/scripts/plot_ablation_and_kl.py
 """
 import io
 import os

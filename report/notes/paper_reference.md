@@ -3,7 +3,7 @@
 - **Title**: *The Surprising Effectiveness of PPO in Cooperative Multi-Agent Games*
 - **Authors**: Chao Yu, Akash Velu, Eugene Vinitsky, Jiaxuan Gao, Yu Wang, Alexandre Bayen, Yi Wu
 - **Venue**: NeurIPS 2022 Datasets and Benchmarks Track (`arXiv:2103.01955`)
-- **Local files**: `/home/matthi/Work/rl/paper.pdf`, `/home/matthi/Work/rl/paper.txt`
+- **Reference PDF**: Original Yu et al. (2022) paper (`paper.pdf`)
 
 ## Core Claims Relevant to Our Reproduction
 
@@ -52,7 +52,7 @@
 
 ## Extracted Numerical Values from Figures 1 and 6 (`paper.pdf`)
 
-Values below were extracted directly from the original rasterized plots embedded in `/home/matthi/Work/rl/paper.pdf` (pages 4 and 9); full downsampled trajectories are stored in [`notes/paper_curves.json`](notes/paper_curves.json). Milestones are 25%, 50%, 75% of total timesteps, plus the mean over the final 10% of training (`last 10%`) and the final plotted point (`final`).
+Values below were extracted directly from the original rasterized plots embedded in `paper.pdf` (pages 4 and 9); full downsampled trajectories are stored in [`notes/paper_curves.json`](notes/paper_curves.json). Milestones are 25%, 50%, 75% of total timesteps, plus the mean over the final 10% of training (`last 10%`) and the final plotted point (`final`).
 
 ### Figure 1 (p. 4): MPE Benchmark Performance (10 seeds)
 
