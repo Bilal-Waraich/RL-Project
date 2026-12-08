@@ -1,0 +1,30 @@
+\section{Scope of reproducibility}
+\label{sec:scope}
+
+We investigate the central claims of \citet{original} regarding the effectiveness and hyperparameter sensitivity of Multi-Agent PPO (MAPPO) in cooperative multi-agent reinforcement learning (MARL). Due to compute constraints---specifically, CPU-only execution on Kaggle notebooks ($\approx 670$ notebook-hours across 290 core runs) without GPU acceleration comparable to the original paper's 64-core CPU and RTX~3090 setup (Section~4.1 of \citealp{original})---we restrict our reproduction to the cooperative Multi-Agent Particle Environments (MPE) suite \citep{lowe2017multi}: \texttt{Spread} (\texttt{simple\_spread}, 20M environment steps), \texttt{Reference} (\texttt{simple\_reference}, 3M steps), and \texttt{Comm} (\texttt{simple\_speaker\_listener}, 2M steps), omitting heavier benchmarks such as SMAC.
+
+\subsection{Addressed claims}
+\label{sec:claims}
+
+We test three concrete, falsifiable claims from \citet{original}:
+
+\begin{itemize}
+  \item \textbf{Claim 1 (Sensitivity to training epochs and mini-batch splitting; Section~5.3, Suggestion~3, and Figure~6, p.~9):} \citet{original} recommend using at most 10 training epochs on difficult environments and 15 epochs on easy environments, and avoiding splitting batches into mini-batches. Concretely, in Figure~6 of \citet{original} (10 seeds), on the harder \texttt{Spread} task, fewer epochs yield higher last-10\% mean returns ($-111.9$ for 5 epochs and $-112.8$ for 10 epochs vs.\ $-115.2$ for 15 epochs), as does avoiding mini-batch splitting ($-112.8$ for 1 mini-batch vs.\ $-115.2$ for 2 and $-118.0$ for 4 mini-batches). On the easier \texttt{Reference} and \texttt{Comm} tasks, all tested epoch counts $\{5, 10, 15\}$ and mini-batch counts $\{1, 2, 4\}$ reach comparable final returns (around $-9.4$ to $-9.9$ on \texttt{Reference}, and $-12.3$ to $-13.5$ on \texttt{Comm}), while 15 epochs converges faster. \citet{original} attribute this degradation under excessive sample reuse to multi-agent non-stationarity and mini-batch gradient quality. We test this across five primary $(\text{epochs} \times \text{mini-batches})$ configurations---A ($5{\times}1$), B ($10{\times}1$, adopted for \texttt{Spread} in Table~16), C ($15{\times}1$, adopted for \texttt{Reference} and \texttt{Comm} in Table~16), D ($10{\times}2$), and E ($10{\times}4$)---as well as the remaining cells ($5{\times}2$, $15{\times}2$, $15{\times}4$) of the $3{\times}3$ grid, and resolve the \texttt{Comm} activation discrepancy between Table~16 (\texttt{Tanh}) and the authors' released script (\texttt{ReLU}).
+
+  \item \textbf{Claim 2 (Competitiveness with off-policy baselines; Section~4.2 and Figure~1, p.~4):} \citet{original} claim that properly tuned MAPPO achieves final returns and sample efficiency comparable or superior to off-policy baselines (MADDPG, \citealp{lowe2017multi}; QMix, \citealp{rashid2018qmix}). In Figure~1 of \citet{original} (10 seeds), MAPPO reaches last-10\% mean returns of $-112.7$ on \texttt{Spread} (vs.\ $-110.6$ MADDPG, $-111.9$ QMix), $-9.6$ on \texttt{Reference} (vs.\ $-10.4$ MADDPG, $-10.5$ QMix), and $-12.4$ on \texttt{Comm} (vs.\ $-27.6$ MADDPG, $-13.5$ QMix). We verify MAPPO's reproduced trajectories against digitized curves from Figure~1 of \citet{original}, and additionally run matched QMIX and MADDPG baselines on \texttt{Comm} within BenchMARL \citep{bettini2024benchmarl}.
+
+  \item \textbf{Claim 3 (Value normalization stabilizes training; Section~5.1 and Figure~2):} \citet{original} report that value normalization stabilizes training and accelerates convergence (shown on \texttt{Spread} and SMAC). We test the necessity of value normalization on \texttt{Comm} by comparing the authors' MAPPO against BenchMARL's \citep{bettini2024benchmarl} RMAPPO implementation, which omits value normalization by default, with and without value normalization enabled.
+\end{itemize}
+
+\subsection{Extended experiments}
+\label{sec:extensions}
+
+Beyond direct reproduction, we conduct three targeted extensions to probe the mechanisms and boundaries of the original findings:
+
+\begin{enumerate}
+  \item \textbf{Policy-drift mechanism and KL early-stopping on \texttt{Spread}:} To distinguish multi-agent non-stationarity from mini-batch gradient quality under Claim~1, we track per-batch policy drift ($\mathbb{E}[|\text{ratio} - 1|]$) and policy entropy across the $3{\times}3$ grid. We then test whether capping per-batch updates via a KL-divergence early-stopping threshold of $0.0078$ (3 seeds across A, $5{\times}2$, C, and $15{\times}2$) eliminates the performance penalty of higher epoch and mini-batch counts.
+
+  \item \textbf{Cross-library reproducibility in BenchMARL:} We evaluate whether the findings transfer to an independent MARL library, BenchMARL \citep{bettini2024benchmarl}, across Configs~A--E on \texttt{Reference} and \texttt{Comm} (accounting for BenchMARL's per-agent mean reward logging versus \texttt{on-policy}'s summed team reward; \texttt{Spread} is excluded due to runtime errors in BenchMARL).
+
+  \item \textbf{Competitive extension to \texttt{simple\_tag} with IPPO:} Addressing the explicit future-work gap in the Conclusion of \citet{original} regarding competitive games, we evaluate Independent PPO (IPPO) across Configs~A--E on \texttt{simple\_tag} (three predators vs.\ one faster prey around two landmarks) under restored standard MPE physics (\texttt{--standard\_mpe}). We run 2M-step self-play (5 seeds) paired with a $25{\times}25$ cross-play tournament (2,000 episodes per pairing) to separate predator and prey strength effects, and benchmark IPPO predators against EPyMARL's \citep{papoudakis2021benchmarking} frozen MADDPG-pretrained prey (10M steps, 3 seeds for A, C, D, E; 20M steps, 5 seeds for B; EPyMARL Table~7 reference: $18.46 \pm 5.19$).
+\end{enumerate}

@@ -7,3 +7,24 @@ __pycache__/
 *.pt
 on-policy/onpolicy/scripts/results/MPE/
 kaggle/kernels/
+
+# Beads / agent state (not in VCS)
+report/.beads/
+report/.beads.*
+report/.dolt/
+report/.agents/
+report/.claude/
+report/.codex/
+report/.cursor/
+report/*.db
+
+# LaTeX build artifacts
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.fdb_latexmk
+report/*.fls
+report/*.out
+report/*.synctex.gz
+report/*.toc
+report/main.pdf
