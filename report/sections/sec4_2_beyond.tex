@@ -10,7 +10,7 @@ The original paper varies epochs at 1 mini-batch and mini-batches at 10 epochs (
 
 \begin{figure}[t]
 \begin{center}
-\includegraphics[width=\linewidth]{figures/fig3_ablation_mechanism.pdf}
+\includegraphics[width=\linewidth]{figures/ablation_mechanism.pdf}
 \end{center}
 \caption{Full $3 \times 3$ ablation grid of PPO epochs $\times$ mini-batches and policy-movement mechanism (10 seeds per cell). \textbf{Top:} Final return (last 10\% mean $\pm$ SD) and median steps to threshold (Spread $-120$, Reference $-11$, Comm $-14$). \textbf{Bottom:} On Spread, both mean within-batch policy movement $|\text{ratio} - 1| \times 10^3$ (left, log scale; Spearman $\rho = -0.95$) and final policy entropy (right) explain why high-update configurations degrade and why $15 \times 4$ collapses.}
 \label{fig:ablation-mechanism}
@@ -27,7 +27,7 @@ To test whether excessive within-batch policy drift is \emph{causally} responsib
 
 \begin{figure}[t]
 \begin{center}
-\includegraphics[width=0.92\linewidth]{figures/fig4_kl_stopping.pdf}
+\includegraphics[width=0.92\linewidth]{figures/kl_stopping.pdf}
 \end{center}
 \caption{KL early-stopping experiment on Spread (3 seeds, Tanh, 20M steps). Capping per-update KL at $0.0078$ (Phase~1 p95 of config A) leaves low-update controls A and $5 \times 2$ unchanged while rescuing C ($+3.2$) and $15 \times 2$ ($+18.1$) to the same $\approx -112.5$ plateau.}
 \label{fig:kl-stopping}
@@ -42,7 +42,7 @@ We next tested whether the paper's findings transfer to BenchMARL \citep{bettini
 
 \begin{figure}[t]
 \begin{center}
-\includegraphics[width=\linewidth]{figures/fig5_benchmarl_comparison.pdf}
+\includegraphics[width=\linewidth]{figures/benchmarl_comparison.pdf}
 \end{center}
 \caption{BenchMARL reimplementation and off-policy baselines on Comm (Tanh, 3 seeds, 2M steps; scaled to team-sum reward). \textbf{Left:} BenchMARL MAPPO with and without value/advantage normalization across configs A--E compared against \citet{original}. \textbf{Right:} BenchMARL MAPPO ($15 \times 1$) vs.\ QMIX \citep{rashid2018qmix} and Gumbel MADDPG \citep{lowe2017multi}.}
 \label{fig:benchmarl}
@@ -57,7 +57,7 @@ Finally, we tested whether epoch/mini-batch sensitivity generalizes to competiti
 
 \begin{figure}[t]
 \begin{center}
-\includegraphics[width=\linewidth]{figures/fig6_simple_tag_selfplay_crossplay.pdf}
+\includegraphics[width=\linewidth]{figures/simple_tag_selfplay_crossplay.pdf}
 \end{center}
 \caption{Competitive \texttt{simple\_tag} self-play and cross-play (2M steps). \textbf{Left:} Self-play predator touches per episode for IPPO configs A--E (3 seeds in \texttt{tag\_sweep}). \textbf{Right:} Additive decomposition ($\text{touches} = \mu + \text{predator effect} + \text{prey effect}$) from $15 \times 15$ cross-play ($\mu = 1.10$ touches/ep), showing that fewer updates primarily strengthen predators.}
 \label{fig:simple-tag-selfplay}
@@ -67,7 +67,7 @@ In self-play (2M steps, 5 seeds with \texttt{--standard\_mpe}), final touches ar
 
 \begin{figure}[t]
 \begin{center}
-\includegraphics[width=0.85\linewidth]{figures/fig7_simple_tag_fixed_prey.pdf}
+\includegraphics[width=0.85\linewidth]{figures/simple_tag_fixed_prey.pdf}
 \end{center}
 \caption{IPPO predators (configs A--E) trained against EPyMARL's frozen MADDPG prey on \texttt{simple\_tag} (3 seeds to 10M steps for A, C, D, E; 5 seeds to 20M steps for B). Dashed and dash-dotted lines show EPyMARL's published IPPO reference \citep{papoudakis2021benchmarking} under per-predator ($1.85$) and 3-predator-sum ($0.62$) scaling; dotted line shows random predators ($0.016$).}
 \label{fig:simple-tag-fixed-prey}

@@ -38,18 +38,25 @@ PAPER_CURVES_PATH = os.path.join(REPORT_DIR, "notes", "paper_curves.json")
 BENCHMARL_COMM = os.path.join(
     REPO_ROOT, "benchmarl_runs", "MPE", "simple_speaker_listener"
 )
-OUT_PDF = os.path.join(REPORT_DIR, "figures", "fig5_benchmarl_comparison.pdf")
+OUT_PDF = os.path.join(REPORT_DIR, "figures", "benchmarl_comparison.pdf")
 
 NUM_AGENTS_COMM = 2
 BENCHMARL_STEPS_PER_ITER = 3200.0
 
 CONFIGS = [
-    ("A", "A_ep5_mb1", "A\n($5\\times 1$)"),
-    ("B", "B_ep10_mb1", "B\n($10\\times 1$)"),
-    ("C", "C_ep15_mb1", "C\n($15\\times 1$)"),
-    ("D", "D_ep10_mb2", "D\n($10\\times 2$)"),
-    ("E", "E_ep10_mb4", "E\n($10\\times 4$)"),
+    ("A", "A_ep5_mb1", r"$5\times 1$"),
+    ("B", "B_ep10_mb1", r"$10\times 1$"),
+    ("C", "C_ep15_mb1", r"$15\times 1$"),
+    ("D", "D_ep10_mb2", r"$10\times 2$"),
+    ("E", "E_ep10_mb4", r"$10\times 4$"),
+    ("15x2", "ep15_mb2", r"$15\times 2$"),
+    ("15x4", "ep15_mb4", r"$15\times 4$"),
 ]
+
+ORIG_CODE_EXTRA = {
+    "15x2": -12.32,
+    "15x4": -12.35,
+}
 
 PAPER_COMM_MAP = {
     "A": ("fig6a_comm_epochs", "5_epochs"),
@@ -144,8 +151,11 @@ def main():
     nn_means, nn_stds = [], []
 
     for c_short, c_long, _ in CONFIGS:
-        p_grp, p_key = PAPER_COMM_MAP[c_short]
-        paper_means.append(float(paper_data[p_grp]["summary"][p_key]["last_10pct_mean"]))
+        if c_short in PAPER_COMM_MAP:
+            p_grp, p_key = PAPER_COMM_MAP[c_short]
+            paper_means.append(float(paper_data[p_grp]["summary"][p_key]["last_10pct_mean"]))
+        else:
+            paper_means.append(ORIG_CODE_EXTRA[c_short])
 
         bm_runs = load_benchmarl_csv_runs(
             os.path.join(BENCHMARL_COMM, "benchmarl_rmappo_tanh", c_long)
@@ -168,7 +178,7 @@ def main():
         markersize=6,
         linewidth=0,
         color="#1f77b4",
-        label="Paper MAPPO (Yu et al., mean)",
+        label="Paper MAPPO / Orig. code",
         zorder=4,
     )
 
@@ -210,7 +220,7 @@ def main():
         p_c_pts[:, 0] / 1e6,
         p_c_pts[:, 1],
         color="#1f77b4",
-        linestyle="-",
+        linestyle="--",
         linewidth=2.0,
         label=r"Paper MAPPO ($15\times 1$, Yu et al.)",
         zorder=4,
@@ -224,7 +234,7 @@ def main():
                 os.path.join(BENCHMARL_COMM, "benchmarl_rmappo_tanh", "C_ep15_mb1")
             ),
             "#ff7f0e",
-            "--",
+            "-",
             2.0,
         ),
         (
@@ -242,7 +252,7 @@ def main():
                 os.path.join(BENCHMARL_COMM, "compare_tanh_same", "qmix_authors_fix")
             ),
             "#17becf",
-            "-.",
+            "-",
             1.7,
         ),
         (
@@ -260,7 +270,7 @@ def main():
                 os.path.join(BENCHMARL_COMM, "compare_tanh_same", "maddpg_authors")
             ),
             "#9467bd",
-            ":",
+            "-",
             1.8,
         ),
     ]
@@ -308,7 +318,7 @@ def main():
     print("\nLeft panel (last 10% mean ± std across seeds):")
     for i, (c_short, _, _) in enumerate(CONFIGS):
         print(
-            f"  {c_short}: Paper={paper_means[i]:.2f} | "
+            f"  {c_short}: Ref={paper_means[i]:.2f} | "
             f"BenchMARL={bm_means[i]:.2f}±{bm_stds[i]:.2f} | "
             f"NoNorm={nn_means[i]:.2f}±{nn_stds[i]:.2f}"
         )

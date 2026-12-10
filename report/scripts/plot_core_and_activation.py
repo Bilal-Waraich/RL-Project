@@ -51,11 +51,11 @@ def load_paper_curves():
 T_CRIT_95 = 2.262157
 
 CONFIG_META = {
-    "A": {"label": r"A ($5\times 1$)", "color": "#0072B2"},
-    "B": {"label": r"B ($10\times 1$)", "color": "#009E73"},
-    "C": {"label": r"C ($15\times 1$)", "color": "#D55E00"},
-    "D": {"label": r"D ($10\times 2$)", "color": "#CC79A7"},
-    "E": {"label": r"E ($10\times 4$)", "color": "#E69F00"},
+    "A": {"label": r"$5\times 1$", "color": "#0072B2"},
+    "B": {"label": r"$10\times 1$", "color": "#009E73"},
+    "C": {"label": r"$15\times 1$", "color": "#D55E00"},
+    "D": {"label": r"$10\times 2$", "color": "#CC79A7"},
+    "E": {"label": r"$10\times 4$", "color": "#E69F00"},
 }
 
 
@@ -66,6 +66,8 @@ def load_curves(subdir: str, prefix: str, cfg: str, n_seeds: int = 10):
     steps = None
     for seed in range(1, n_seeds + 1):
         run_dir = BASE_DIR / subdir / f"{prefix}_{cfg}_seed{seed}"
+        if not run_dir.exists():
+            run_dir = BASE_DIR / subdir / "ablation_epochs_x_minibatches" / f"{prefix}_{cfg}_seed{seed}"
         with open(run_dir / "summary.json", "r") as f:
             summary = json.load(f)
         reward_keys = sorted(k for k in summary if k.endswith("average_episode_rewards"))
@@ -116,7 +118,7 @@ def plot_fig1():
             "paper_env": "spread",
             "smooth": 15,
             "xlim": (0, 20.0),
-            "ylim": (-215, -105),
+            "ylim": (-150, -105),
         },
         {
             "title": "Reference (2 agents)",
@@ -125,7 +127,7 @@ def plot_fig1():
             "paper_env": "reference",
             "smooth": 3,
             "xlim": (0, 3.0),
-            "ylim": (-72, -6.5),
+            "ylim": (-30, -6.5),
         },
         {
             "title": "Comm [ReLU] (2 agents)",
@@ -134,24 +136,38 @@ def plot_fig1():
             "paper_env": "comm",
             "smooth": 3,
             "xlim": (0, 2.0),
-            "ylim": (-75, -8.5),
+            "ylim": (-40, -8.5),
         },
     ]
 
     rows = [
         {
             "row_label": "Varying PPO Epochs",
-            "configs": ["A", "B", "C"],
+            "configs": {
+                "spread": ["A", "B", "C"],
+                "reference": ["A", "B", "C"],
+                "comm": ["A", "B", "C"],
+            },
+            "labels": [r"$5\times 1$", r"$10\times 1$", r"$15\times 1$"],
+            "colors": ["#0072B2", "#009E73", "#D55E00"],
+            "legend_title": r"1 mini-batch",
             "paper_prefix": "fig6a",
             "paper_suffix": "epochs",
-            "paper_map": {"A": "5_epochs", "B": "10_epochs", "C": "15_epochs"},
+            "paper_keys": ["5_epochs", "10_epochs", "15_epochs"],
         },
         {
             "row_label": "Varying Mini-Batches",
-            "configs": ["B", "D", "E"],
+            "configs": {
+                "spread": ["B", "D", "E"],
+                "reference": ["C", "15x2", "15x4"],
+                "comm": ["C", "15x2", "15x4"],
+            },
+            "labels": ["1 mini-batch", "2 mini-batches", "4 mini-batches"],
+            "colors": ["#009E73", "#CC79A7", "#E69F00"],
+            "legend_title": "Spread: 10 epochs\nRef./Comm: 15 epochs",
             "paper_prefix": "fig6b",
             "paper_suffix": "mb",
-            "paper_map": {"B": "1_minibatch", "D": "2_minibatches", "E": "4_minibatches"},
+            "paper_keys": ["1_minibatch", "2_minibatches", "4_minibatches"],
         },
     ]
 
@@ -164,30 +180,32 @@ def plot_fig1():
             ax = axes[r_idx, c_idx]
             paper_key = f"{row_info['paper_prefix']}_{env['paper_env']}_{row_info['paper_suffix']}"
             paper_curves = paper_data[paper_key]["curves"]
+            env_cfgs = row_info["configs"][env["paper_env"]]
 
-            for cfg in row_info["configs"]:
+            for cfg, label, color, p_key in zip(
+                env_cfgs, row_info["labels"], row_info["colors"], row_info["paper_keys"]
+            ):
                 steps, curves, finals = load_curves(env["subdir"], env["prefix"], cfg)
                 smoothed = smooth_curves(curves, env["smooth"])
                 mean, ci95 = mean_and_ci95(smoothed)
                 x_m = steps / 1e6
 
-                meta = CONFIG_META[cfg]
-                ax.plot(x_m, mean, color=meta["color"], label=meta["label"], zorder=4)
-                ax.fill_between(x_m, mean - ci95, mean + ci95, color=meta["color"], alpha=0.18, linewidth=0, zorder=2)
+                ax.plot(x_m, mean, color=color, label=label, zorder=4)
+                ax.fill_between(x_m, mean - ci95, mean + ci95, color=color, alpha=0.18, linewidth=0, zorder=2)
 
                 # Overlay digitized original paper curve in matching color (dashed)
-                p_pts = np.array(paper_curves[row_info["paper_map"][cfg]], dtype=float)
+                p_pts = np.array(paper_curves[p_key], dtype=float)
                 ax.plot(
                     p_pts[:, 0] / 1e6,
                     p_pts[:, 1],
-                    color=meta["color"],
+                    color=color,
                     linestyle="--",
                     linewidth=1.35,
                     alpha=0.85,
                     zorder=3,
                 )
 
-                stats_summary.append((env["title"], cfg, finals.mean(), finals.std(ddof=1)))
+                stats_summary.append((env["title"], f"row{r_idx}_{cfg}", finals.mean(), finals.std(ddof=1)))
 
             ax.set_xlim(env["xlim"])
             ax.set_ylim(env["ylim"])
@@ -203,6 +221,8 @@ def plot_fig1():
                 ax.legend(
                     handles,
                     labels,
+                    title=row_info["legend_title"],
+                    title_fontsize=7.8,
                     loc="center left",
                     bbox_to_anchor=(1.03, 0.5),
                     frameon=True,
@@ -238,7 +258,7 @@ def plot_fig1():
     )
     fig.tight_layout(rect=[0.0, 0.0, 0.90, 0.89])
 
-    out_path = OUT_DIR / "fig1_core_reproduction.pdf"
+    out_path = OUT_DIR / "core_reproduction.pdf"
     fig.savefig(out_path, bbox_inches="tight", dpi=300)
     plt.close(fig)
     return out_path, stats_summary
@@ -301,7 +321,7 @@ def plot_fig2():
             ax.annotate(
                 f"Tanh seed 8\n(final {finals_t[7]:.2f})",
                 xy=(1.75, seed8[-1]),
-                xytext=(1.12, -36.0),
+                xytext=(1.12, -31.0),
                 fontsize=7.5,
                 color=outlier_color,
                 fontweight="bold",
@@ -321,14 +341,13 @@ def plot_fig2():
             zorder=3,
         )
 
-        ax.set_title(f"Config {CONFIG_META[cfg]['label']}", pad=6)
+        ax.set_title(CONFIG_META[cfg]["label"], pad=6)
         ax.set_xlim(0, 2.0)
-        ax.set_ylim(-75, -8.5)
+        ax.set_ylim(-40, -8.5)
         if idx >= 3:
             ax.set_xlabel("Environment Steps (M)")
         if idx % 3 == 0:
             ax.set_ylabel("Episode Return")
-        ax.legend(loc="lower right", frameon=True, framealpha=0.9, edgecolor="#CCCCCC", fontsize=7.8)
 
         # Compute steps to reach threshold on unsmoothed mean
         raw_mean_r = curves_r.mean(axis=0)
@@ -360,17 +379,40 @@ def plot_fig2():
     ax6.set_ylabel("Environment Steps (M)")
     ax6.set_xlabel("Configuration")
     ax6.set_ylim(0, 2.05)
-    ax6.legend(loc="upper right", frameon=True, framealpha=0.9, edgecolor="#CCCCCC", fontsize=8.0)
+
+    shared_handles = [
+        Line2D([0], [0], color=relu_color, linestyle="-", linewidth=1.8),
+        Line2D([0], [0], color=tanh_color, linestyle="-", linewidth=1.8),
+        Line2D([0], [0], color=outlier_color, linestyle="--", linewidth=1.3),
+        Line2D([0], [0], color="#333333", linestyle="--", linewidth=1.35),
+    ]
+    shared_labels = [
+        r"ReLU (mean $\pm$ 95\% CI)",
+        r"Tanh (mean $\pm$ 95\% CI)",
+        r"Tanh seed 8 ($5\times 1$)",
+        r"Paper MAPPO (Yu et al.)",
+    ]
+    fig.legend(
+        shared_handles,
+        shared_labels,
+        loc="upper center",
+        bbox_to_anchor=(0.5, 0.945),
+        ncol=4,
+        frameon=True,
+        framealpha=0.9,
+        edgecolor="#CCCCCC",
+        fontsize=8.2,
+    )
 
     fig.suptitle(
-        r"Comm (simple\_speaker\_listener): ReLU vs. Tanh Activation Across Configs A--E ($n = 10$ seeds)",
-        fontsize=11.5,
+        r"Comm (simple\_speaker\_listener): ReLU vs. Tanh Activation Across $5\times 1$--$10\times 4$ ($n = 10$ seeds)",
+        fontsize=11.0,
         fontweight="bold",
-        y=0.98,
+        y=0.985,
     )
-    fig.tight_layout(rect=[0.0, 0.0, 1.0, 0.94])
+    fig.tight_layout(rect=[0.0, 0.0, 1.0, 0.89])
 
-    out_path = OUT_DIR / "fig2_comm_activation.pdf"
+    out_path = OUT_DIR / "comm_activation.pdf"
     fig.savefig(out_path, bbox_inches="tight", dpi=300)
     plt.close(fig)
     return out_path, summary_rows

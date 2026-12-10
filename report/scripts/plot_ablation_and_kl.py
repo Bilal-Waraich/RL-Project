@@ -2,8 +2,8 @@
 """Generate Figure 3 (3x3 ablation grid + mechanism) and Figure 4 (KL early stopping).
 
 Outputs:
-  report/figures/fig3_ablation_mechanism.pdf
-  report/figures/fig4_kl_stopping.pdf
+  report/figures/ablation_mechanism.pdf
+  report/figures/kl_stopping.pdf
 
 Run from the repository root with:
   MPLCONFIGDIR=/tmp/matplotlib on-policy/.venv/bin/python report/scripts/plot_ablation_and_kl.py
@@ -63,12 +63,12 @@ GRID_CFG = {
 
 CFG_ORDER = ["A", "5x2", "B", "C", "D", "15x2", "E", "15x4"]
 CFG_LABEL = {
-    "A": r"A ($5\times 1$)",
+    "A": r"$5\times 1$",
     "5x2": r"$5\times 2$",
-    "B": r"B ($10\times 1$)",
-    "D": r"D ($10\times 2$)",
-    "E": r"E ($10\times 4$)",
-    "C": r"C ($15\times 1$)",
+    "B": r"$10\times 1$",
+    "D": r"$10\times 2$",
+    "E": r"$10\times 4$",
+    "C": r"$15\times 1$",
     "15x2": r"$15\times 2$",
     "15x4": r"$15\times 4$",
 }
@@ -165,7 +165,7 @@ def plot_fig3() -> Path:
                     if never > 0:
                         spd_str += f" ({10 - never}/10)"
 
-                cfg_tag = CFG_LABEL[cfg] if cfg in {"A", "B", "C", "D", "E"} else cfg
+                cfg_tag = CFG_LABEL[cfg]
                 ax.text(c, r - 0.27, cfg_tag, ha="center", va="center", fontsize=6.6, color=sub_color)
                 ax.text(
                     c, r + 0.02,
@@ -239,7 +239,7 @@ def plot_fig3() -> Path:
         bbox_to_anchor=(0.5, -0.01), handletextpad=0.3, columnspacing=1.0
     )
 
-    out_path = FIG_DIR / "fig3_ablation_mechanism.pdf"
+    out_path = FIG_DIR / "ablation_mechanism.pdf"
     fig.savefig(out_path, bbox_inches="tight", pad_inches=0.08)
     plt.close(fig)
     return out_path
@@ -249,10 +249,10 @@ def plot_fig4() -> Path:
     summary = pd.read_csv(SPREAD_KL_DIR / "summary.csv")
 
     configs = [
-        ("A", 5, 1, r"Config A ($5\times 1$, 5 updates/iter)"),
-        ("5x2", 5, 2, r"Config $5\times 2$ ($5\times 2$, 10 updates/iter)"),
-        ("C", 15, 1, r"Config C ($15\times 1$, 15 updates/iter)"),
-        ("15x2", 15, 2, r"Config $15\times 2$ ($15\times 2$, 30 updates/iter)"),
+        ("A", 5, 1, r"$5\times 1$ (5 updates/iter)"),
+        ("5x2", 5, 2, r"$5\times 2$ (10 updates/iter)"),
+        ("C", 15, 1, r"$15\times 1$ (15 updates/iter)"),
+        ("15x2", 15, 2, r"$15\times 2$ (30 updates/iter)"),
     ]
 
     fig, axes = plt.subplots(2, 2, figsize=(9.6, 6.2), sharex=True, sharey=True)
@@ -325,7 +325,7 @@ def plot_fig4() -> Path:
     )
     fig.tight_layout(rect=[0, 0, 1, 0.96])
 
-    out_path = FIG_DIR / "fig4_kl_stopping.pdf"
+    out_path = FIG_DIR / "kl_stopping.pdf"
     fig.savefig(out_path, bbox_inches="tight", pad_inches=0.08)
     plt.close(fig)
     return out_path

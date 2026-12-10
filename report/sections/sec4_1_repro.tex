@@ -27,7 +27,7 @@ We evaluate the core claims of \citet{original} regarding MAPPO's sensitivity to
 
 \begin{figure}[t]
 \begin{center}
-\includegraphics[width=\linewidth]{figures/fig1_core_reproduction.pdf}
+\includegraphics[width=\linewidth]{figures/core_reproduction.pdf}
 \end{center}
 \caption{Core MAPPO reproduction on \texttt{Spread} ($20\text{M}$ steps), \texttt{Reference} ($3\text{M}$ steps), and \texttt{Comm} with \texttt{ReLU} ($2\text{M}$ steps). Top row: varying PPO epochs (\textbf{A}: $5\times 1$, \textbf{B}: $10\times 1$, \textbf{C}: $15\times 1$). Bottom row: varying mini-batches (\textbf{B}: $10\times 1$, \textbf{D}: $10\times 2$, \textbf{E}: $10\times 4$). Solid lines show our mean return over $n=10$ seeds with shaded $95\%$ confidence intervals; dashed lines show the corresponding curves digitized from Fig.~6 of \citet{original}.}
 \label{fig:core-reproduction}
@@ -44,7 +44,7 @@ Because Table~16 of \citet{original} specifies \texttt{Tanh} for \texttt{Comm} w
 
 \begin{figure}[t]
 \begin{center}
-\includegraphics[width=\linewidth]{figures/fig2_comm_activation.pdf}
+\includegraphics[width=\linewidth]{figures/comm_activation.pdf}
 \end{center}
 \caption{Comparison of \texttt{ReLU} (blue) and \texttt{Tanh} (orange) activations on \texttt{Comm} (\texttt{simple\_speaker\_listener}) across Configs~\textbf{A}--\textbf{E} ($n=10$ seeds; solid lines show mean return and shaded bands show $95\%$ confidence intervals), overlaid with the digitized MAPPO curve from Fig.~6 of \citet{original} (dashed gray). In Config~\textbf{A}, one \texttt{Tanh} seed (seed~8, dashed red) fails to converge within $2\text{M}$ steps (final return $-21.40$). Bottom right: convergence speed measured as environment steps to reach return $\ge -14$.}
 \label{fig:comm-activation}

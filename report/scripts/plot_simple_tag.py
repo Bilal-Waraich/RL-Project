@@ -17,11 +17,18 @@ FIG_DIR = os.path.join(REPORT_DIR, "figures")
 
 CONFIGS = ["A", "B", "C", "D", "E"]
 CONFIG_LABELS = {
-    "A": r"A ($5\times 1$)",
-    "B": r"B ($10\times 1$, default)",
-    "C": r"C ($15\times 1$)",
-    "D": r"D ($10\times 2$)",
-    "E": r"E ($10\times 4$)",
+    "A": r"$5\times 1$",
+    "B": r"$10\times 1$ (default)",
+    "C": r"$15\times 1$",
+    "D": r"$10\times 2$",
+    "E": r"$10\times 4$",
+}
+SHORT_LABELS = {
+    "A": r"$5\times 1$",
+    "B": r"$10\times 1$",
+    "C": r"$15\times 1$",
+    "D": r"$10\times 2$",
+    "E": r"$10\times 4$",
 }
 COLORS = {
     "A": "#1f77b4",
@@ -114,11 +121,11 @@ def plot_fig6() -> dict:
     ax2.axhline(0.0, color="gray", linestyle="--", lw=1.0, alpha=0.7)
 
     offsets = {
-        "A": (0.02, 0.015),
-        "B": (-0.06, -0.03),
-        "C": (0.02, -0.025),
-        "D": (-0.06, 0.018),
-        "E": (-0.11, -0.012),
+        "A": (0.025, 0.02, "left", "bottom"),
+        "B": (-0.025, 0.02, "right", "bottom"),
+        "C": (0.025, -0.02, "left", "top"),
+        "D": (-0.025, 0.02, "right", "bottom"),
+        "E": (-0.025, -0.02, "right", "top"),
     }
     cp_stats = {}
     for _, row in df_cp_sum.iterrows():
@@ -143,12 +150,14 @@ def plot_fig6() -> dict:
             label=CONFIG_LABELS[cfg],
             zorder=4,
         )
-        dx, dy = offsets[cfg]
+        dx, dy, ha, va = offsets[cfg]
         ax2.annotate(
-            cfg,
+            SHORT_LABELS[cfg],
             xy=(px, py),
             xytext=(px + dx, py + dy),
-            fontsize=9.5,
+            ha=ha,
+            va=va,
+            fontsize=8.5,
             fontweight="bold",
             color=COLORS[cfg],
         )
@@ -160,7 +169,7 @@ def plot_fig6() -> dict:
     ax2.set_ylim(-0.42, 0.36)
 
     fig.tight_layout(w_pad=2.2)
-    out_path = os.path.join(FIG_DIR, "fig6_simple_tag_selfplay_crossplay.pdf")
+    out_path = os.path.join(FIG_DIR, "simple_tag_selfplay_crossplay.pdf")
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
     return {"out_path": out_path, "sp_stats": sp_stats, "cp_stats": cp_stats, "mu": mu}
@@ -248,7 +257,7 @@ def plot_fig7() -> dict:
     ax.legend(loc="upper left", frameon=True, framealpha=0.92, ncol=2)
 
     fig.tight_layout()
-    out_path = os.path.join(FIG_DIR, "fig7_simple_tag_fixed_prey.pdf")
+    out_path = os.path.join(FIG_DIR, "simple_tag_fixed_prey.pdf")
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
     return {"out_path": out_path, "fp_stats": fp_stats, "rand_val": rand_val, "summary_rows": len(df_sum)}
