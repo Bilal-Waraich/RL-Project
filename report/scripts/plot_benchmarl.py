@@ -2,7 +2,10 @@
 
 Left panel: Configs A-E final return (last 10% of 2M steps) comparing Paper
 MAPPO (Yu et al., 2022), BenchMARL MAPPO (Tanh, 3 seeds), and BenchMARL
-MAPPO without value/advantage normalization (3 seeds).
+MAPPO without value/advantage normalization (3 seeds), plus two configs the
+paper did not run (15x2, 15x4; no paper value). For 15x4 only 2 seeds per
+variant have training CSVs (the third seed's scalars/ were not uploaded); the
+seed count is shown above any config with fewer than 3 seeds.
 
 Right panel: Learning curves (0-2M steps) comparing Paper MAPPO (Yu et al.,
 2022, Config C: 15x1) and BenchMARL MAPPO (15x1) against BenchMARL off-policy
@@ -49,6 +52,9 @@ CONFIGS = [
     ("C", "C_ep15_mb1", "C\n($15\\times 1$)"),
     ("D", "D_ep10_mb2", "D\n($10\\times 2$)"),
     ("E", "E_ep10_mb4", "E\n($10\\times 4$)"),
+    # Not run in the paper (no paper value): 15 epochs with 2 / 4 mini-batches.
+    ("15x2", "ep15_mb2", "\n($15\\times 2$)"),
+    ("15x4", "ep15_mb4", "\n($15\\times 4$)"),
 ]
 
 PAPER_COMM_MAP = {
@@ -143,9 +149,16 @@ def main():
     bm_means, bm_stds = [], []
     nn_means, nn_stds = [], []
 
+    n_seeds = []
+
     for c_short, c_long, _ in CONFIGS:
-        p_grp, p_key = PAPER_COMM_MAP[c_short]
-        paper_means.append(float(paper_data[p_grp]["summary"][p_key]["last_10pct_mean"]))
+        if c_short in PAPER_COMM_MAP:
+            p_grp, p_key = PAPER_COMM_MAP[c_short]
+            paper_means.append(
+                float(paper_data[p_grp]["summary"][p_key]["last_10pct_mean"])
+            )
+        else:
+            paper_means.append(np.nan)  # config not run in the paper
 
         bm_runs = load_benchmarl_csv_runs(
             os.path.join(BENCHMARL_COMM, "benchmarl_rmappo_tanh", c_long)
@@ -160,6 +173,7 @@ def main():
         m, sd, _ = final_ten_percent_stats(nn_runs)
         nn_means.append(m)
         nn_stds.append(sd)
+        n_seeds.append(min(len(bm_runs), len(nn_runs)))
 
     ax_left.plot(
         x + offsets[0],
@@ -191,6 +205,18 @@ def main():
             label=label,
             zorder=3,
         )
+
+    # Separate the paper's configs A-E from the extra 15x2 / 15x4 configs.
+    n_paper = len(PAPER_COMM_MAP)
+    ax_left.axvline(n_paper - 0.5, color="#999999", linestyle=":", linewidth=1.0)
+    ax_left.text(
+        n_paper - 0.42, -10.6, "not in paper", fontsize=7.5, color="#555555", va="top"
+    )
+    for i, n in enumerate(n_seeds):
+        if n < 3:
+            ax_left.text(
+                x[i], -10.85, f"$n={n}$ seeds", fontsize=7.5, color="#555555", ha="center", va="top"
+            )
 
     ax_left.set_xticks(x)
     ax_left.set_xticklabels([lbl for _, _, lbl in CONFIGS])
@@ -308,7 +334,7 @@ def main():
     print("\nLeft panel (last 10% mean ± std across seeds):")
     for i, (c_short, _, _) in enumerate(CONFIGS):
         print(
-            f"  {c_short}: Paper={paper_means[i]:.2f} | "
+            f"  {c_short} (n={n_seeds[i]}): Paper={paper_means[i]:.2f} | "
             f"BenchMARL={bm_means[i]:.2f}±{bm_stds[i]:.2f} | "
             f"NoNorm={nn_means[i]:.2f}±{nn_stds[i]:.2f}"
         )
