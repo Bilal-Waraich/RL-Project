@@ -1,0 +1,58 @@
+{
+  "os":  "Linux-5.15.0-1126-azure-x86_64-with-glibc2.39",
+  "python":  "CPython 3.11.18",
+  "startedAt":  "2026-12-09T22:50:37.576108Z",
+  "args":  [
+    "--ppo_epoch",
+    "15",
+    "--num_mini_batch",
+    "4",
+    "--seed",
+    "2",
+    "--no_value_norm",
+    "--no_adv_norm",
+    "--loggers",
+    "csv",
+    "wandb",
+    "--save_folder",
+    "../results/MPE/simple_speaker_listener/benchmarl_rmappo_tanh_nonorm/ep15_mb4/seed2"
+  ],
+  "program":  "/home/renku/work/RL-Project/onpolicy/scripts/benchmarl_mpe/train_benchmarl_comm.py",
+  "codePath":  "onpolicy/scripts/benchmarl_mpe/train_benchmarl_comm.py",
+  "codePathLocal":  "train_benchmarl_comm.py",
+  "git":  {
+    "remote":  "https://github.com/watashiwastar-yun/RL-Project.git",
+    "commit":  "751278652715b385eecd169307298c8d787eac17"
+  },
+  "email":  "quanxingrun@gmail.com",
+  "root":  "/home/renku/work/RL-Project/onpolicy/scripts/results/MPE/simple_speaker_listener/benchmarl_rmappo_tanh_nonorm/ep15_mb4/seed2/onpolicymappo_simple_speaker_listener_sequencemodel__004328f8_26_12_09-22_50_25",
+  "host":  "j-xingrun-qu-17f7b4ac17d6-xfvn9",
+  "executable":  "/layers/paketo-buildpacks_conda-env-update/conda-env/bin/python",
+  "cpu_count":  24,
+  "cpu_count_logical":  24,
+  "gpu":  "NVIDIA A100 80GB PCIe",
+  "gpu_count":  1,
+  "disk":  {
+    "/":  {
+      "total":  "532608356352",
+      "used":  "123248807936"
+    }
+  },
+  "memory":  {
+    "total":  "232202637312"
+  },
+  "cpu":  {
+    "model":  "AMD EPYC 7V13 64-Core Processor"
+  },
+  "gpu_nvidia":  [
+    {
+      "name":  "NVIDIA A100 80GB PCIe",
+      "architecture":  "Ampere",
+      "uuid":  "GPU-a8f6d71e-92a9-af8e-7f1a-568e52837f6a",
+      "pciBusId":  "00000001:00:00.0",
+      "numaNode":  0
+    }
+  ],
+  "cudaVersion":  "13.0",
+  "writerId":  "01a25d00-81c3-7e16-8009-40e3e8d85a20"
+}
