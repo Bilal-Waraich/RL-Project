@@ -5,7 +5,7 @@ MAPPO (Yu et al., 2022), BenchMARL MAPPO (Tanh, 3 seeds), and BenchMARL
 MAPPO without value/advantage normalization (3 seeds), plus two configs the
 paper did not run (15x2, 15x4). For those two the blue marker is our
 on-policy reproduction with the original code (report/data/cross_env/cells.csv,
-Comm ReLU, 10 seeds), drawn hollow to set it apart from the paper's values. For 15x4 only 2 seeds per
+Comm ReLU, 10 seeds), drawn with the same filled diamond. For 15x4 only 2 seeds per
 variant have training CSVs (the third seed's scalars/ were not uploaded); the
 seed count is shown above any config with fewer than 3 seeds.
 
@@ -178,6 +178,15 @@ def main():
         nn_stds.append(sd)
         n_seeds.append(min(len(bm_runs), len(nn_runs)))
 
+    # Configs the paper did not run: fill in our on-policy reproduction with
+    # the original MAPPO code (Comm ReLU, 10 seeds; grid ablation of Fig. 3),
+    # drawn with the same marker as the paper's values.
+    cells = pd.read_csv(CROSS_ENV_CELLS)
+    cells = cells[cells["env"] == "comm"].set_index("config")
+    for i, (c_short, _, _) in enumerate(CONFIGS):
+        if c_short not in PAPER_COMM_MAP and c_short in cells.index:
+            paper_means[i] = float(cells.loc[c_short, "mean"])
+
     ax_left.plot(
         x + offsets[0],
         paper_means,
@@ -185,36 +194,9 @@ def main():
         markersize=6,
         linewidth=0,
         color="#1f77b4",
-        label="Paper MAPPO (Yu et al., mean)",
+        label=r"Original MAPPO (Yu et al.; $15\times 2$, $15\times 4$: our runs)",
         zorder=4,
     )
-
-    # Configs the paper did not run: use our on-policy reproduction with the
-    # original MAPPO code (Comm ReLU, 10 seeds; grid ablation of Fig. 3).
-    cells = pd.read_csv(CROSS_ENV_CELLS)
-    cells = cells[cells["env"] == "comm"].set_index("config")
-    extra = [
-        (i, cells.loc[c_short, "mean"], cells.loc[c_short, "sd"], int(cells.loc[c_short, "n"]))
-        for i, (c_short, _, _) in enumerate(CONFIGS)
-        if c_short not in PAPER_COMM_MAP and c_short in cells.index
-    ]
-    if extra:
-        idx, means, sds, ns = zip(*extra)
-        ax_left.errorbar(
-            x[list(idx)] + offsets[0],
-            means,
-            yerr=sds,
-            fmt="D",
-            markersize=6,
-            markerfacecolor="white",
-            markeredgewidth=1.4,
-            color="#1f77b4",
-            capsize=3.5,
-            elinewidth=1.4,
-            linewidth=0,
-            label=f"Original code, our runs ({ns[0]} seeds, ReLU)",
-            zorder=4,
-        )
 
     series_left = [
         ("BenchMARL MAPPO (3 seeds)", bm_means, bm_stds, "#ff7f0e", "s", offsets[1]),
