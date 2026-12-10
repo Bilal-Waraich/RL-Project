@@ -1,0 +1,209 @@
+_wandb:
+    value:
+        cli_version: 0.31.0
+        e:
+            01a25d00-823d-76a7-adbd-51e19c0caa92:
+                args:
+                    - --ppo_epoch
+                    - "15"
+                    - --num_mini_batch
+                    - "4"
+                    - --seed
+                    - "1"
+                    - --no_value_norm
+                    - --no_adv_norm
+                    - --loggers
+                    - csv
+                    - wandb
+                    - --save_folder
+                    - ../results/MPE/simple_speaker_listener/benchmarl_rmappo_tanh_nonorm/ep15_mb4/seed1
+                codePath: onpolicy/scripts/benchmarl_mpe/train_benchmarl_comm.py
+                codePathLocal: train_benchmarl_comm.py
+                cpu:
+                    model: AMD EPYC 7V13 64-Core Processor
+                cpu_count: 24
+                cpu_count_logical: 24
+                cudaVersion: "13.0"
+                disk:
+                    /:
+                        total: "532608356352"
+                        used: "123248807936"
+                email: quanxingrun@gmail.com
+                executable: /layers/paketo-buildpacks_conda-env-update/conda-env/bin/python
+                git:
+                    commit: 751278652715b385eecd169307298c8d787eac17
+                    remote: https://github.com/watashiwastar-yun/RL-Project.git
+                gpu: NVIDIA A100 80GB PCIe
+                gpu_count: 1
+                gpu_nvidia:
+                    - architecture: Ampere
+                      name: NVIDIA A100 80GB PCIe
+                      numaNode: 0
+                      pciBusId: "00000001:00:00.0"
+                      uuid: GPU-a8f6d71e-92a9-af8e-7f1a-568e52837f6a
+                host: j-xingrun-qu-17f7b4ac17d6-xfvn9
+                memory:
+                    total: "232202637312"
+                os: Linux-5.15.0-1126-azure-x86_64-with-glibc2.39
+                program: /home/renku/work/RL-Project/onpolicy/scripts/benchmarl_mpe/train_benchmarl_comm.py
+                python: CPython 3.11.18
+                root: /home/renku/work/RL-Project/onpolicy/scripts/results/MPE/simple_speaker_listener/benchmarl_rmappo_tanh_nonorm/ep15_mb4/seed1/onpolicymappo_simple_speaker_listener_sequencemodel__dda358eb_26_12_09-22_50_25
+                startedAt: "2026-12-09T22:50:37.946269Z"
+                writerId: 01a25d00-823d-76a7-adbd-51e19c0caa92
+        m: []
+        python_version: 3.11.18
+        t:
+            "1":
+                - 1
+                - 50
+            "2":
+                - 1
+                - 50
+            "3":
+                - 2
+                - 3
+                - 13
+                - 14
+                - 16
+            "4": 3.11.18
+            "5": 0.31.0
+            "12": 0.31.0
+            "13": linux-x86_64
+algorithm_config:
+    value:
+        adv_norm: false
+        chunk_length: 10
+        clip_epsilon: 0.2
+        critic_coef: 0.5
+        entropy_coef: 0.01
+        factored_action_sizes: null
+        lmbda: 0.95
+        loss_critic_type: l2
+        minibatch_advantage: false
+        scale_mapping: biased_softplus_1.0
+        share_param_critic: false
+        use_tanh_normal: true
+        value_norm: false
+algorithm_name:
+    value: onpolicymappo
+continuous_actions:
+    value: false
+critic_model_config:
+    value:
+        _is_critic: true
+        intermediate_sizes:
+            - 64
+        model_configs:
+            - activation_class: torch.nn.modules.linear.Identity
+              activation_kwargs: null
+              layer_class: onpolicy_mappo.OnpolicyBlockTanh
+              norm_class: null
+              norm_kwargs: null
+              num_cells:
+                - 64
+              num_feature_dims: 1
+            - bias: true
+              compile: false
+              dropout: 0
+              hidden_size: 64
+              mlp_activation_class: torch.nn.modules.activation.Tanh
+              mlp_activation_kwargs: null
+              mlp_layer_class: onpolicy_mappo.LNLinear
+              mlp_norm_class: null
+              mlp_norm_kwargs: null
+              mlp_num_cells: []
+              n_layers: 1
+critic_model_name:
+    value: sequencemodel
+environment_name:
+    value: pettingzoo
+experiment_config:
+    value:
+        adam_eps: 1e-05
+        buffer_device: cpu
+        checkpoint_at_end: true
+        checkpoint_interval: 0
+        clip_grad_norm: true
+        clip_grad_val: 10
+        collect_with_grad: false
+        create_json: true
+        evaluation: true
+        evaluation_deterministic_actions: true
+        evaluation_episodes: 32
+        evaluation_interval: 64000
+        evaluation_static: false
+        exclude_buffer_from_checkpoint: true
+        exploration_anneal_frames: null
+        exploration_eps_end: 0.01
+        exploration_eps_init: 0.8
+        gamma: 0.99
+        hard_target_update_frequency: 5
+        keep_checkpoints_num: 3
+        loggers:
+            - csv
+            - wandb
+        lr: 0.0007
+        max_n_frames: 2000000
+        max_n_iters: null
+        off_policy_collected_frames_per_batch: 6000
+        off_policy_init_random_frames: 0
+        off_policy_memory_size: 1000000
+        off_policy_n_envs_per_worker: 10
+        off_policy_n_optimizer_steps: 1000
+        off_policy_prb_alpha: 0.6
+        off_policy_prb_beta: 0.4
+        off_policy_train_batch_size: 128
+        off_policy_use_prioritized_replay_buffer: false
+        on_policy_collected_frames_per_batch: 3200
+        on_policy_minibatch_size: 800
+        on_policy_n_envs_per_worker: 128
+        on_policy_n_minibatch_iters: 15
+        parallel_collection: false
+        polyak_tau: 0.005
+        prefer_continuous_actions: false
+        project_name: benchmarl_mpe_comm
+        render: false
+        restore_file: null
+        restore_map_location: null
+        sampling_device: cpu
+        save_folder: /home/renku/work/RL-Project/onpolicy/scripts/results/MPE/simple_speaker_listener/benchmarl_rmappo_tanh_nonorm/ep15_mb4/seed1
+        share_policy_params: false
+        soft_target_update: true
+        train_device: cpu
+model_config:
+    value:
+        _is_critic: true
+        intermediate_sizes:
+            - 64
+        model_configs:
+            - activation_class: torch.nn.modules.linear.Identity
+              activation_kwargs: null
+              layer_class: onpolicy_mappo.OnpolicyBlockTanh
+              norm_class: null
+              norm_kwargs: null
+              num_cells:
+                - 64
+              num_feature_dims: 1
+            - bias: true
+              compile: false
+              dropout: 0
+              hidden_size: 64
+              mlp_activation_class: torch.nn.modules.activation.Tanh
+              mlp_activation_kwargs: null
+              mlp_layer_class: onpolicy_mappo.LNLinear
+              mlp_norm_class: null
+              mlp_norm_kwargs: null
+              mlp_num_cells: []
+              n_layers: 1
+model_name:
+    value: sequencemodel
+on_policy:
+    value: true
+seed:
+    value: 1
+task_config:
+    value:
+        max_cycles: 25
+        task: simple_speaker_listener_v4
+task_name:
+    value: simple_speaker_listener
