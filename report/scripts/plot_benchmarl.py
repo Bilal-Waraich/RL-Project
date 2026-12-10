@@ -3,7 +3,9 @@
 Left panel: Configs A-E final return (last 10% of 2M steps) comparing Paper
 MAPPO (Yu et al., 2022), BenchMARL MAPPO (Tanh, 3 seeds), and BenchMARL
 MAPPO without value/advantage normalization (3 seeds), plus two configs the
-paper did not run (15x2, 15x4; no paper value). For 15x4 only 2 seeds per
+paper did not run (15x2, 15x4). For those two the blue marker is our
+on-policy reproduction with the original code (report/data/cross_env/cells.csv,
+Comm ReLU, 10 seeds), drawn hollow to set it apart from the paper's values. For 15x4 only 2 seeds per
 variant have training CSVs (the third seed's scalars/ were not uploaded); the
 seed count is shown above any config with fewer than 3 seeds.
 
@@ -38,6 +40,7 @@ plt.rcParams.update({
 REPORT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO_ROOT = os.path.dirname(REPORT_DIR)
 PAPER_CURVES_PATH = os.path.join(REPORT_DIR, "notes", "paper_curves.json")
+CROSS_ENV_CELLS = os.path.join(REPORT_DIR, "data", "cross_env", "cells.csv")
 BENCHMARL_COMM = os.path.join(
     REPO_ROOT, "benchmarl_runs", "MPE", "simple_speaker_listener"
 )
@@ -185,6 +188,33 @@ def main():
         label="Paper MAPPO (Yu et al., mean)",
         zorder=4,
     )
+
+    # Configs the paper did not run: use our on-policy reproduction with the
+    # original MAPPO code (Comm ReLU, 10 seeds; grid ablation of Fig. 3).
+    cells = pd.read_csv(CROSS_ENV_CELLS)
+    cells = cells[cells["env"] == "comm"].set_index("config")
+    extra = [
+        (i, cells.loc[c_short, "mean"], cells.loc[c_short, "sd"], int(cells.loc[c_short, "n"]))
+        for i, (c_short, _, _) in enumerate(CONFIGS)
+        if c_short not in PAPER_COMM_MAP and c_short in cells.index
+    ]
+    if extra:
+        idx, means, sds, ns = zip(*extra)
+        ax_left.errorbar(
+            x[list(idx)] + offsets[0],
+            means,
+            yerr=sds,
+            fmt="D",
+            markersize=6,
+            markerfacecolor="white",
+            markeredgewidth=1.4,
+            color="#1f77b4",
+            capsize=3.5,
+            elinewidth=1.4,
+            linewidth=0,
+            label=f"Original code, our runs ({ns[0]} seeds, ReLU)",
+            zorder=4,
+        )
 
     series_left = [
         ("BenchMARL MAPPO (3 seeds)", bm_means, bm_stds, "#ff7f0e", "s", offsets[1]),
