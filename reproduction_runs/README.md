@@ -14,6 +14,8 @@ scenarios (Yu et al. 2022, Sec. 5.3, Fig. 6). Configs vary only `ppo_epoch` / `n
 Ablations (named `<epochs>x<mini-batches>`, in `<game>/ablation_epochs_x_minibatches/`):
 - Mini-batch sweep at 15 epochs (`15x2`, `15x4`) for Reference and Comm, the paper's adopted epochs for these tasks
   (our D/E use 10, which matches the paper only for Spread).
+- 5×4 (5 epochs, 4 mini-batches) on Spread, Reference, Comm Tanh and Comm ReLU (`<game>/.../ablation_epochs_x_minibatches/*_5x4_seed<n>`),
+  added 2026-12-11 to complete the 3×3 epochs × mini-batches grid.
 - Comm with Tanh at 15 epochs (`comm/tanh/ablation_epochs_x_minibatches/comm_15x2_seed<n>`, `comm_15x4_seed<n>`), added
   2026-12-10 so the Comm mini-batch sweep also exists with the activation in Table 16.
 - Epoch sweep at 2 mini-batches (`5x2`, D = `10x2`, `15x2`) for all three games, to test whether epochs and
