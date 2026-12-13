@@ -126,7 +126,7 @@ def bench():
     fig, ax = plt.subplots(figsize=(5.8, 4.8)); fig.subplots_adjust(.32,.19,.96,.98)
     pap={"MAPPO":-12.4,"QMIX":-13.5,"MADDPG":-27.6}
     for i,(n,p) in enumerate(rows):
-        v=fin(p); print(n,v.round(2),v.mean().round(2),v.std().round(2))
+        v=fin(p); print(n,v.round(2),v.mean().round(2),v.std(ddof=1).round(2))
         ax.plot([pap[n],v.mean()],[i,i],color="#c5cad6",lw=4,zorder=1)
         ax.scatter(pap[n],i,s=330,fc="white",ec=MUTED,lw=4,zorder=3); ax.scatter(v.mean(),i,s=380,color=BLUE,zorder=4)
     ax.set(ylim=(2.5,-.5),xlim=(-29,-10.5),xlabel="Final return on Comm"); ax.xaxis.set_major_locator(mpl.ticker.MultipleLocator(5)); ax.set_yticks(range(3),[r[0] for r in rows]); ax.tick_params(axis="y",length=0,labelsize=27,labelcolor=INK); ax.grid(axis="y",visible=False)
@@ -136,7 +136,7 @@ def bench():
 
 def ablation():
     """MAPPO in BenchMARL at each setting, with and without value/advantage normalization (Comm, Tanh),
-    against our runs of the authors' code (10 seeds, mean and sample SD). The paper's values have no spread
+    against our runs of the authors' code (10 seeds). Bars: sample SD over seeds. The paper's values have no spread
     over seeds, so they are left out. The Tanh runs at 15x2 and 15x4 are read from RUNS (branch meow-runs)."""
     import glob
     B = REPO/"benchmarl_runs/MPE/simple_speaker_listener"
@@ -156,10 +156,10 @@ def ablation():
         if not len(o):
             o=pd.Series([json.load(open(RUNS/"comm/tanh/ablation_epochs_x_minibatches"/f"comm_{c[0]}x{c[1]}_seed{s}"/"DONE.json"))["final_return"] for s in range(1,11)])
         assert len(o)==10; print(lab(c),"authors' code Tanh",round(o.mean(),2),round(o.std(),2))
-        ax.errorbar(i-.25,o.mean(),yerr=o.std(),fmt="D",ms=12,color=BLUE,mew=3,elinewidth=3,capsize=6,capthick=3,zorder=4)
+        ax.errorbar(i-.25,o.mean(),yerr=o.std(),fmt="D",ms=9,color=BLUE,mew=2,elinewidth=3,capsize=6,capthick=3,zorder=4)
         for dx,v,col,mk in ((0,"benchmarl_rmappo_tanh",ORANGE,"s"),(.25,"benchmarl_rmappo_tanh_nonorm",GREY,"^")):
-            r=fin(f"{v}/{f}"); print(lab(c),v,r.round(2),r.mean().round(2),r.std().round(2))
-            ax.errorbar(i+dx,r.mean(),yerr=r.std(),fmt=mk,ms=13,color=col,elinewidth=3,capsize=6,capthick=3,zorder=3)
+            r=fin(f"{v}/{f}"); print(lab(c),v,r.round(2),r.mean().round(2),r.std(ddof=1).round(2))
+            ax.errorbar(i+dx,r.mean(),yerr=r.std(ddof=1),fmt=mk,ms=9,color=col,elinewidth=3,capsize=6,capthick=3,zorder=3)
     ax.set_xticks(range(len(cfgs)),[lab(c) for c,_ in cfgs]); ax.tick_params(axis="x",length=0,labelsize=21); ax.grid(axis="x",visible=False)
     ax.set(ylim=(-23.5,-10.2),xlim=(-.55,6.55),ylabel="Final return"); ax.yaxis.set_major_formatter(lambda v,_: num(v,0))
     ax.set_xlabel(f"Epochs {X} mini-batches",labelpad=4)
