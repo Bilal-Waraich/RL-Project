@@ -7,12 +7,15 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Circle, FancyBboxPatch, Rectangle
 from data import *
 
+from pathlib import Path
+for _otf in Path("/usr/share/texmf-dist/fonts/opentype/public/lm").glob("lmroman10-*.otf"):
+    mpl.font_manager.fontManager.addfont(str(_otf))
 OUT = HERE.parent / "figures"; OUT.mkdir(exist_ok=True)
-INK, MUTED, GRID, BLUE = "#1a1c22", "#555a66", "#dfe2ea", "#0028A5"
+INK, MUTED, GRID, BLUE = "#14171f", "#4b5263", "#dfe2ea", "#0028A5"
 COL = {(5,1):"#2a78d6",(10,1):"#1baf7a",(15,1):"#eb6834",(10,2):"#4a3aa7",(10,4):"#e34948"}
-mpl.rcParams.update({"font.family":"Arial","font.size":26,"axes.titlesize":30,"axes.titleweight":"bold",
-    "axes.titlelocation":"left","axes.titlepad":18,"axes.labelsize":26,"xtick.labelsize":24,"ytick.labelsize":24,
-    "legend.fontsize":24,"text.color":INK,"axes.labelcolor":MUTED,"xtick.color":MUTED,"ytick.color":MUTED,
+mpl.rcParams.update({"font.family":["Latin Modern Roman","DejaVu Serif"],"font.size":25,"axes.titlesize":29,"axes.titleweight":"bold",
+    "axes.titlelocation":"left","axes.titlepad":16,"axes.labelsize":25,"xtick.labelsize":23,"ytick.labelsize":23,
+    "legend.fontsize":23,"text.color":INK,"axes.labelcolor":MUTED,"xtick.color":MUTED,"ytick.color":MUTED,
     "axes.edgecolor":"#9aa0ad","axes.linewidth":1.5,"axes.spines.top":False,"axes.spines.right":False,
     "axes.grid":True,"grid.color":GRID,"grid.linewidth":1.5,"axes.axisbelow":True,"mathtext.default":"regular"})
 X = "×"; M = "−"
@@ -123,15 +126,31 @@ def bench():
             v=pd.read_csv(g[0],header=None)[1].values*2; o.append(v[-(len(v)//10):].mean())
         return np.array(o)
     rows=[("MAPPO","benchmarl_rmappo_tanh/C_ep15_mb1"),("QMIX","compare_tanh_same/qmix_authors_fix"),("MADDPG","compare_tanh_same/maddpg_authors")]
-    fig, ax = plt.subplots(figsize=(5.8, 4.8)); fig.subplots_adjust(.32,.19,.96,.98)
+    fig, ax = plt.subplots(figsize=(5.8, 4.8)); fig.subplots_adjust(.30,.19,.97,.86)
+    ORANGE = "#eb6834"
     pap={"MAPPO":-12.4,"QMIX":-13.5,"MADDPG":-27.6}
     for i,(n,p) in enumerate(rows):
-        v=fin(p); print(n,v.round(2),v.mean().round(2),v.std(ddof=1).round(2))
-        ax.plot([pap[n],v.mean()],[i,i],color="#c5cad6",lw=4,zorder=1)
-        ax.scatter(pap[n],i,s=330,fc="white",ec=MUTED,lw=4,zorder=3); ax.scatter(v.mean(),i,s=380,color=BLUE,zorder=4)
-    ax.set(ylim=(2.5,-.5),xlim=(-29,-10.5),xlabel="Final return on Comm"); ax.xaxis.set_major_locator(mpl.ticker.MultipleLocator(5)); ax.set_yticks(range(3),[r[0] for r in rows]); ax.tick_params(axis="y",length=0,labelsize=27,labelcolor=INK); ax.grid(axis="y",visible=False)
+        v=fin(p); mu, sd = v.mean(), v.std(ddof=1)
+        print(n,v.round(2),round(mu,2),round(sd,2))
+        ax.axhline(i, color="#eceff5", lw=1.5, zorder=0)
+        ax.plot([pap[n],mu],[i,i],color="#aeb6c4",lw=3.5,zorder=1)
+        ax.scatter(pap[n],i,s=260,fc="white",ec=MUTED,lw=3.5,zorder=3)
+        ax.errorbar(mu,i,xerr=sd,fmt="s",ms=14,color=ORANGE,elinewidth=3,capsize=5,capthick=2.5,zorder=4)
+        # Direct numeric labels placed cleanly on opposite sides of each dumbbell
+        if mu < pap[n]:
+            ax.text(mu - sd - 0.9, i, num(mu,1), ha="right", va="center", fontsize=20, color=ORANGE, weight="bold")
+            ax.text(pap[n] + 0.9, i, num(pap[n],1), ha="left", va="center", fontsize=20, color=MUTED)
+        else:
+            ax.text(pap[n] - 0.9, i, num(pap[n],1), ha="right", va="center", fontsize=20, color=MUTED)
+            ax.text(mu + sd + 0.9, i, num(mu,1), ha="left", va="center", fontsize=20, color=ORANGE, weight="bold")
+    ax.set(ylim=(2.5,-.55),xlim=(-34.8,-6.8),xlabel="Final return on Comm")
+    ax.xaxis.set_major_locator(mpl.ticker.MultipleLocator(5))
+    ax.set_yticks(range(3),[r[0] for r in rows]); ax.tick_params(axis="y",length=0,labelsize=25,labelcolor=INK); ax.grid(axis="y",visible=False)
     ax.xaxis.set_major_formatter(lambda v,_: num(v,0))
-    ax.legend(handles=[Line2D([],[],marker="o",ls="",ms=18,color=BLUE,label="BenchMARL, ours"),Line2D([],[],marker="o",ls="",ms=17,mfc="white",mec=MUTED,mew=4,label="paper")],loc="center left",bbox_to_anchor=(.0,.52),frameon=False,handletextpad=.2,fontsize=22)
+    ax.legend(handles=[
+        Line2D([],[],marker="s",ls="",ms=14,color=ORANGE,label="BenchMARL"),
+        Line2D([],[],marker="o",ls="",ms=14,mfc="white",mec=MUTED,mew=3.2,label="paper")],
+        loc="lower center",bbox_to_anchor=(.48,1.02),ncol=2,frameon=False,handletextpad=.25,columnspacing=1.0,fontsize=22)
     save(fig,"bench")
 
 def ablation():
