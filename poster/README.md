@@ -41,10 +41,10 @@ Once `meow-runs` is merged, skip step 1 and leave out `RUNS=...`.
 | 4: policy movement | training logs in `reproduction_runs/spread/` | 10 |
 | 4: KL limit | `on-policy/onpolicy/scripts/results/spread_kl/summary.csv` | 3 |
 | 5: BenchMARL on Comm | `benchmarl_runs/MPE/simple_speaker_listener/` | 3 (15×4: 2) |
-| 5: paper and authors' code at each setting | `report/notes/paper_curves.json` (Figure 6) and `reproduction_runs/runs_index.csv` (Comm, Tanh) | 10 |
+| 5: authors' code at each setting | `reproduction_runs/runs_index.csv` (Comm Tanh); 15×2 and 15×4 from `meow-runs` (`reproduction_runs/comm/tanh/`) | seeds 1–3 |
 | 6: Tag with fixed prey | `report/data/tagfixprey_sweep/baseline/` | 3 (5 for 10×1) |
 
-In section 5, the paper's values in the top chart are read off its Figure 1 and written directly in `figures.py`. In the bottom chart the paper ran 15×2 and 15×4 on Comm (not 10×2 and 10×4), so 10×2 and 10×4 show our runs of the authors' code instead.
+In section 5, the paper's values in the left chart are read off its Figure 1 and written directly in `figures.py`. The right chart compares BenchMARL with our runs of the authors' code (mean ± SD), not with the paper, whose values have no spread over seeds.
 The text on the poster, including its numbers, is written in `build_poster.js` and does not update with the data.
 
 ## Good to know

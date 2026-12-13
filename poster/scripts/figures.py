@@ -1,5 +1,5 @@
 """Draw the poster figures at print size (inches = inches on the A0 sheet)."""
-import pickle, sys
+import json, pickle, sys
 import matplotlib as mpl; mpl.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap, PowerNorm
@@ -126,7 +126,7 @@ def bench():
     fig, ax = plt.subplots(figsize=(5.8, 4.8)); fig.subplots_adjust(.32,.19,.96,.98)
     pap={"MAPPO":-12.4,"QMIX":-13.5,"MADDPG":-27.6}
     for i,(n,p) in enumerate(rows):
-        v=fin(p); print(n,v.round(2),v.mean().round(2),v.std().round(2))
+        v=fin(p); print(n,v.round(2),v.mean().round(2),v.std(ddof=1).round(2))
         ax.plot([pap[n],v.mean()],[i,i],color="#c5cad6",lw=4,zorder=1)
         ax.scatter(pap[n],i,s=330,fc="white",ec=MUTED,lw=4,zorder=3); ax.scatter(v.mean(),i,s=380,color=BLUE,zorder=4)
     ax.set(ylim=(2.5,-.5),xlim=(-29,-10.5),xlabel="Final return on Comm"); ax.xaxis.set_major_locator(mpl.ticker.MultipleLocator(5)); ax.set_yticks(range(3),[r[0] for r in rows]); ax.tick_params(axis="y",length=0,labelsize=27,labelcolor=INK); ax.grid(axis="y",visible=False)
@@ -135,7 +135,9 @@ def bench():
     save(fig,"bench")
 
 def ablation():
-    """MAPPO in BenchMARL at each setting, with and without value/advantage normalization (Comm, Tanh)."""
+    """MAPPO in BenchMARL at each setting, with and without value/advantage normalization (Comm, Tanh),
+    against our runs of the authors' code (seeds 1-3, as for BenchMARL). Bars: sample SD over seeds. The paper's values have no spread
+    over seeds, so they are left out. The Tanh runs at 15x2 and 15x4 are read from RUNS (branch meow-runs)."""
     import glob
     B = REPO/"benchmarl_runs/MPE/simple_speaker_listener"
     def fin(p):
@@ -145,30 +147,26 @@ def ablation():
             if not g: continue  # seeds without training CSVs are left out (15x4: 2 seeds)
             v=pd.read_csv(g[0],header=None)[1].values*2; o.append(v[-(len(v)//10):].mean())
         return np.array(o)
-    cfgs=[((5,1),"A_ep5_mb1"),((10,1),"B_ep10_mb1"),((15,1),"C_ep15_mb1"),((15,2),"ep15_mb2"),((15,4),"ep15_mb4"),((10,2),"D_ep10_mb2"),((10,4),"E_ep10_mb4")]
-    # The paper's Comm settings (Figure 6; its mini-batch sweep on Comm is at 15 epochs). 10x2 and 10x4: our runs of the authors' code.
-    pk={(5,1):("fig6a_comm_epochs","5_epochs"),(10,1):("fig6a_comm_epochs","10_epochs"),(15,1):("fig6a_comm_epochs","15_epochs"),
-        (15,2):("fig6b_comm_mb","2_minibatches"),(15,4):("fig6b_comm_mb","4_minibatches")}
-    idx=pd.read_csv(REPO/"reproduction_runs/runs_index.csv"); idx=idx[(idx.scenario=="comm")&(idx.status=="done")]
+    cfgs=[((5,1),"A_ep5_mb1"),((10,1),"B_ep10_mb1"),((15,1),"C_ep15_mb1"),((10,2),"D_ep10_mb2"),((10,4),"E_ep10_mb4"),((15,2),"ep15_mb2"),((15,4),"ep15_mb4")]
+    idx=pd.read_csv(REPO/"reproduction_runs/runs_index.csv"); idx=idx[idx.status=="done"]
     fig, ax = plt.subplots(figsize=(7.5, 4.8)); fig.subplots_adjust(.16,.19,.99,.98)
     ORANGE, GREY = "#eb6834", "#7f7f7f"
     for i,(c,f) in enumerate(cfgs):
-        if c in pk: g,k=pk[c]; ax.scatter(i-.25,PAPER[g]["summary"][k]["last_10pct_mean"],marker="D",s=210,color=BLUE,zorder=4)
-        else:
-            o=idx[(idx.ppo_epochs==c[0])&(idx.mini_batches==c[1])].final_return; assert len(o)==10
-            ax.scatter(i-.25,o.mean(),marker="D",s=190,fc="white",ec=BLUE,lw=3,zorder=4)
+        o=idx[(idx.scenario=="comm")&(idx.ppo_epochs==c[0])&(idx.mini_batches==c[1])&idx.seed.isin((1,2,3))].final_return
+        if not len(o):
+            o=pd.Series([json.load(open(RUNS/"comm/tanh/ablation_epochs_x_minibatches"/f"comm_{c[0]}x{c[1]}_seed{s}"/"DONE.json"))["final_return"] for s in (1,2,3)])
+        assert len(o)==3; print(lab(c),"authors' code Tanh",round(o.mean(),2),round(o.std(),2))
+        ax.errorbar(i-.25,o.mean(),yerr=o.std(),fmt="D",ms=9,color=BLUE,mew=2,elinewidth=3,capsize=6,capthick=3,zorder=4)
         for dx,v,col,mk in ((0,"benchmarl_rmappo_tanh",ORANGE,"s"),(.25,"benchmarl_rmappo_tanh_nonorm",GREY,"^")):
-            r=fin(f"{v}/{f}"); print(lab(c),v,r.round(2),r.mean().round(2),r.std().round(2))
-            ax.errorbar(i+dx,r.mean(),yerr=r.std(),fmt=mk,ms=13,color=col,elinewidth=3,capsize=6,capthick=3,zorder=3)
-    ax.axvline(4.5,color="#9aa0ad",ls=":",lw=2.5); ax.text(4.6,-10.25,"not in paper",fontsize=20,color=MUTED,va="top")
+            r=fin(f"{v}/{f}"); print(lab(c),v,r.round(2),r.mean().round(2),r.std(ddof=1).round(2))
+            ax.errorbar(i+dx,r.mean(),yerr=r.std(ddof=1),fmt=mk,ms=9,color=col,elinewidth=3,capsize=6,capthick=3,zorder=3)
     ax.set_xticks(range(len(cfgs)),[lab(c) for c,_ in cfgs]); ax.tick_params(axis="x",length=0,labelsize=21); ax.grid(axis="x",visible=False)
     ax.set(ylim=(-23.5,-10.2),xlim=(-.55,6.55),ylabel="Final return"); ax.yaxis.set_major_formatter(lambda v,_: num(v,0))
     ax.set_xlabel(f"Epochs {X} mini-batches",labelpad=4)
-    ax.legend(handles=[Line2D([],[],marker="D",ls="",ms=13,color=BLUE,label="paper"),
-        Line2D([],[],marker="D",ls="",ms=12,mfc="white",mec=BLUE,mew=3,label="authors’ code, ours"),
+    ax.legend(handles=[Line2D([],[],marker="D",ls="",ms=12,color=BLUE,label="authors\u2019 code"),
         Line2D([],[],marker="s",ls="",ms=13,color=ORANGE,label="BenchMARL"),
         Line2D([],[],marker="^",ls="",ms=14,color=GREY,label="no norm.")],
-        loc="lower right",ncol=2,frameon=True,framealpha=1,edgecolor="none",borderpad=.2,handletextpad=.1,columnspacing=.6,fontsize=20)
+        loc="lower right",ncol=3,frameon=True,framealpha=1,edgecolor="none",borderpad=.2,handletextpad=.1,columnspacing=.6,fontsize=20)
     save(fig,"ablation")
 
 def tag():
