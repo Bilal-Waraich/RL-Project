@@ -1,0 +1,6 @@
+{
+  "name": "p59-poster",
+  "private": true,
+  "scripts": { "build": "node scripts/build_poster.js" },
+  "dependencies": { "jszip": "^3.10.1", "pptxgenjs": "^4.0.1" }
+}
