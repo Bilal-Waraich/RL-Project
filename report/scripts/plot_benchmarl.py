@@ -1,7 +1,7 @@
 """Generate Figure 5: BenchMARL reimplementation & off-policy baselines on MPE Comm.
 
 Left panel: final return (mean +- SD over seeds) of our runs of the original
-code (10 seeds), BenchMARL MAPPO (Tanh, 3 seeds), and BenchMARL MAPPO without
+code (Tanh, seeds 1-3, to match BenchMARL), BenchMARL MAPPO (Tanh, 3 seeds), and BenchMARL MAPPO without
 value/advantage normalization (3 seeds). The paper's values are not shown: they
 are read off its curves and carry no spread over seeds. The original code is
 shown with Tanh, as BenchMARL. Its 15x2 and 15x4 runs come from
@@ -50,6 +50,7 @@ OUT_PDF = os.path.join(REPORT_DIR, "figures", "benchmarl_comparison.pdf")
 
 RUNS_INDEX = os.path.join(REPO_ROOT, "reproduction_runs", "runs_index.csv")
 # Comm Tanh 15x2 / 15x4 runs of the original code, not in RUNS_INDEX (see data/comm_tanh/README.md).
+ORIG_SEEDS = (1, 2, 3)  # same seeds as the BenchMARL runs
 COMM_TANH_EXTRA = os.path.join(REPORT_DIR, "data", "comm_tanh", "final_returns_15x2_15x4.csv")
 
 NUM_AGENTS_COMM = 2
@@ -109,7 +110,7 @@ def final_ten_percent_stats(runs):
 
 
 def original_code_comm_tanh(config):
-    """Final return of our original-code Comm Tanh runs (10 seeds): (mean, sample SD)."""
+    """Final return of our original-code Comm Tanh runs, seeds 1-3 (as BenchMARL): (mean, sample SD)."""
     epochs, mini_batches = (int(v) for v in config.split("x"))
     df = pd.read_csv(RUNS_INDEX)
     sel = df[
@@ -121,7 +122,8 @@ def original_code_comm_tanh(config):
     if not len(sel):
         extra = pd.read_csv(COMM_TANH_EXTRA)
         sel = extra[extra["config"] == config]
-    assert len(sel) == 10, f"expected 10 Comm Tanh runs for {config}, got {len(sel)}"
+    sel = sel[sel["seed"].isin(ORIG_SEEDS)]
+    assert len(sel) == len(ORIG_SEEDS), f"expected seeds {ORIG_SEEDS} for Comm Tanh {config}, got {len(sel)}"
     v = sel["final_return"].to_numpy(dtype=float)
     return float(v.mean()), float(v.std(ddof=1))  # sample SD, as in the report tables
 
@@ -225,7 +227,7 @@ def main():
         capsize=3.5,
         elinewidth=1.4,
         linewidth=0,
-        label="Original code, our runs (Tanh, 10 seeds)",
+        label="Original code, our runs (Tanh, 3 seeds)",
         zorder=4,
     )
 
