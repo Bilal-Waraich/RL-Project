@@ -137,7 +137,7 @@ def bench():
 def ablation():
     """MAPPO in BenchMARL at each setting, with and without value/advantage normalization (Comm, Tanh),
     against our runs of the authors' code (10 seeds, mean and sample SD). The paper's values have no spread
-    over seeds, so they are left out. The authors' code ran 15x2 and 15x4 on Comm with ReLU only."""
+    over seeds, so they are left out. We have no Tanh runs of the authors' code at 15x2 and 15x4, so it is not shown there."""
     import glob
     B = REPO/"benchmarl_runs/MPE/simple_speaker_listener"
     def fin(p):
@@ -152,23 +152,20 @@ def ablation():
     fig, ax = plt.subplots(figsize=(7.5, 4.8)); fig.subplots_adjust(.16,.19,.99,.98)
     ORANGE, GREY = "#eb6834", "#7f7f7f"
     for i,(c,f) in enumerate(cfgs):
-        for sc,filled in (("comm",True),("comm_relu",False)):
-            o=idx[(idx.scenario==sc)&(idx.ppo_epochs==c[0])&(idx.mini_batches==c[1])].final_return
-            if len(o): break
-        assert len(o)==10; print(lab(c),sc,round(o.mean(),2),round(o.std(),2))
-        ax.errorbar(i-.25,o.mean(),yerr=o.std(),fmt="D",ms=12,color=BLUE,mfc=BLUE if filled else "white",mew=3,elinewidth=3,capsize=6,capthick=3,zorder=4)
+        o=idx[(idx.scenario=="comm")&(idx.ppo_epochs==c[0])&(idx.mini_batches==c[1])].final_return
+        if len(o):
+            assert len(o)==10; print(lab(c),"authors' code Tanh",round(o.mean(),2),round(o.std(),2))
+            ax.errorbar(i-.25,o.mean(),yerr=o.std(),fmt="D",ms=12,color=BLUE,mew=3,elinewidth=3,capsize=6,capthick=3,zorder=4)
         for dx,v,col,mk in ((0,"benchmarl_rmappo_tanh",ORANGE,"s"),(.25,"benchmarl_rmappo_tanh_nonorm",GREY,"^")):
             r=fin(f"{v}/{f}"); print(lab(c),v,r.round(2),r.mean().round(2),r.std().round(2))
             ax.errorbar(i+dx,r.mean(),yerr=r.std(),fmt=mk,ms=13,color=col,elinewidth=3,capsize=6,capthick=3,zorder=3)
-    ax.axvline(4.5,color="#9aa0ad",ls=":",lw=2.5); ax.text(4.6,-10.25,"ReLU only",fontsize=20,color=MUTED,va="top")
     ax.set_xticks(range(len(cfgs)),[lab(c) for c,_ in cfgs]); ax.tick_params(axis="x",length=0,labelsize=21); ax.grid(axis="x",visible=False)
     ax.set(ylim=(-23.5,-10.2),xlim=(-.55,6.55),ylabel="Final return"); ax.yaxis.set_major_formatter(lambda v,_: num(v,0))
     ax.set_xlabel(f"Epochs {X} mini-batches",labelpad=4)
-    ax.legend(handles=[Line2D([],[],marker="D",ls="",ms=12,color=BLUE,label="authors’ code, Tanh"),
-        Line2D([],[],marker="D",ls="",ms=12,mfc="white",mec=BLUE,mew=3,label="authors’ code, ReLU"),
+    ax.legend(handles=[Line2D([],[],marker="D",ls="",ms=12,color=BLUE,label="authors\u2019 code"),
         Line2D([],[],marker="s",ls="",ms=13,color=ORANGE,label="BenchMARL"),
         Line2D([],[],marker="^",ls="",ms=14,color=GREY,label="no norm.")],
-        loc="lower right",ncol=2,frameon=True,framealpha=1,edgecolor="none",borderpad=.2,handletextpad=.1,columnspacing=.6,fontsize=20)
+        loc="lower right",ncol=3,frameon=True,framealpha=1,edgecolor="none",borderpad=.2,handletextpad=.1,columnspacing=.6,fontsize=20)
     save(fig,"ablation")
 
 def tag():

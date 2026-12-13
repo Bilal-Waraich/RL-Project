@@ -85,7 +85,7 @@ T([p("We rebuilt MAPPO in BenchMARL. On Comm it ends about 1 to 2 below the auth
 const fy5 = y + 2.15, fh = 4.8, bw = 5.8, aw = 7.5;
 pic("bench", L, fy5, bw, fh, "Final return on Comm of MAPPO, QMIX and MADDPG in BenchMARL and in the paper");
 pic("ablation", L + W5 - aw, fy5, aw, fh, "Final return on Comm for seven settings: the paper, our runs of the authors' code, and BenchMARL MAPPO with and without normalization");
-cap("3 seeds (15\u00d74: 2), bars: SD. Left: MAPPO 15\u00d71; QMIX, MADDPG: authors\u2019 settings. Right: authors\u2019 code: our runs, 10 seeds; \u201cno norm.\u201d: no value or advantage normalization.", L, fy5 + fh + 0.1, W5, 0.75);
+cap("3 seeds (15\u00d74: 2), bars: SD. Left: MAPPO 15\u00d71; QMIX, MADDPG: authors\u2019 settings. Right: all Tanh; authors\u2019 code: our runs, 10 seeds (none at 15\u00d72, 15\u00d74); \u201cno norm.\u201d: no value or advantage normalization.", L, fy5 + fh + 0.1, W5, 0.75);
 H("6  A competitive game agrees", x2, y, W6, 44);
 T([p("Predators trained with independent PPO against a fixed prey rank the settings "), b("exactly as Spread does"), p(".")], { x: x2, y: y + 1.0, w: W6, h: 1.75 });
 pic("tag", x2, cy, W6, W6 * 3.9 / 9.6, "Predator touches per episode for five settings on Tag");
