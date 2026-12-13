@@ -4,7 +4,8 @@ Left panel: final return (mean +- SD over seeds) of our runs of the original
 code (10 seeds), BenchMARL MAPPO (Tanh, 3 seeds), and BenchMARL MAPPO without
 value/advantage normalization (3 seeds). The paper's values are not shown: they
 are read off its curves and carry no spread over seeds. The original code is
-shown with Tanh, as BenchMARL; we have no Tanh runs of it at 15x2 and 15x4.
+shown with Tanh, as BenchMARL. Its 15x2 and 15x4 runs come from
+data/comm_tanh/final_returns_15x2_15x4.csv (from the branch meow-runs).
 
 For 15x4, one seed per variant finished without scalar CSVs. It is not drawn and
 is left out of the mean and SD; the script only prints its final return as
@@ -48,12 +49,14 @@ BENCHMARL_COMM = os.path.join(
 OUT_PDF = os.path.join(REPORT_DIR, "figures", "benchmarl_comparison.pdf")
 
 RUNS_INDEX = os.path.join(REPO_ROOT, "reproduction_runs", "runs_index.csv")
+# Comm Tanh 15x2 / 15x4 runs of the original code, not in RUNS_INDEX (see data/comm_tanh/README.md).
+COMM_TANH_EXTRA = os.path.join(REPORT_DIR, "data", "comm_tanh", "final_returns_15x2_15x4.csv")
 
 NUM_AGENTS_COMM = 2
 BENCHMARL_ITERS = 625
 BENCHMARL_STEPS_PER_ITER = 3200.0
 
-# (key, BenchMARL folder, tick label). We have no original-code Tanh runs at 15x2 and 15x4, so they come last.
+# (key, BenchMARL folder, tick label). The paper's 15-epoch mini-batch settings come last.
 CONFIGS = [
     ("5x1", "A_ep5_mb1", r"$5\times 1$"),
     ("10x1", "B_ep10_mb1", r"$10\times 1$"),
@@ -106,7 +109,7 @@ def final_ten_percent_stats(runs):
 
 
 def original_code_comm_tanh(config):
-    """Final return of our original-code Comm Tanh runs (10 seeds): (mean, sample SD), or NaNs if none."""
+    """Final return of our original-code Comm Tanh runs (10 seeds): (mean, sample SD)."""
     epochs, mini_batches = (int(v) for v in config.split("x"))
     df = pd.read_csv(RUNS_INDEX)
     sel = df[
@@ -116,7 +119,8 @@ def original_code_comm_tanh(config):
         & (df["status"] == "done")
     ]
     if not len(sel):
-        return np.nan, np.nan
+        extra = pd.read_csv(COMM_TANH_EXTRA)
+        sel = extra[extra["config"] == config]
     assert len(sel) == 10, f"expected 10 Comm Tanh runs for {config}, got {len(sel)}"
     v = sel["final_return"].to_numpy(dtype=float)
     return float(v.mean()), float(v.std(ddof=1))  # sample SD, as in the report tables
