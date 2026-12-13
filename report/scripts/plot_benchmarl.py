@@ -4,8 +4,7 @@ Left panel: final return (mean +- SD over seeds) of our runs of the original
 code (10 seeds), BenchMARL MAPPO (Tanh, 3 seeds), and BenchMARL MAPPO without
 value/advantage normalization (3 seeds). The paper's values are not shown: they
 are read off its curves and carry no spread over seeds. The original code is
-run with Tanh, as BenchMARL, where we have those runs (5x1, 10x1, 15x1, 10x2,
-10x4); 15x2 and 15x4 exist only with ReLU and are drawn as open diamonds.
+shown with Tanh, as BenchMARL; we have no Tanh runs of it at 15x2 and 15x4.
 
 For 15x4, one seed per variant finished without scalar CSVs. It is not drawn and
 is left out of the mean and SD; the script only prints its final return as
@@ -54,7 +53,7 @@ NUM_AGENTS_COMM = 2
 BENCHMARL_ITERS = 625
 BENCHMARL_STEPS_PER_ITER = 3200.0
 
-# (key, BenchMARL folder, tick label). The original code ran 15x2 and 15x4 on Comm with ReLU only, so they come last.
+# (key, BenchMARL folder, tick label). We have no original-code Tanh runs at 15x2 and 15x4, so they come last.
 CONFIGS = [
     ("5x1", "A_ep5_mb1", r"$5\times 1$"),
     ("10x1", "B_ep10_mb1", r"$10\times 1$"),
@@ -106,25 +105,21 @@ def final_ten_percent_stats(runs):
     return float(np.mean(arr)), float(np.std(arr)), finals
 
 
-def original_code_comm(config):
-    """Final return of our original-code Comm runs (10 seeds): (mean, SD, activation).
-
-    Uses the Tanh runs where they exist, as BenchMARL uses Tanh, and the ReLU runs otherwise.
-    """
+def original_code_comm_tanh(config):
+    """Final return of our original-code Comm Tanh runs (10 seeds): (mean, sample SD), or NaNs if none."""
     epochs, mini_batches = (int(v) for v in config.split("x"))
     df = pd.read_csv(RUNS_INDEX)
-    for scenario, act in (("comm", "Tanh"), ("comm_relu", "ReLU")):
-        sel = df[
-            (df["scenario"] == scenario)
-            & (df["ppo_epochs"] == epochs)
-            & (df["mini_batches"] == mini_batches)
-            & (df["status"] == "done")
-        ]
-        if len(sel):
-            assert len(sel) == 10, f"expected 10 Comm {act} runs for {config}, got {len(sel)}"
-            v = sel["final_return"].to_numpy(dtype=float)
-            return float(v.mean()), float(v.std(ddof=1)), act  # sample SD, as in the report tables
-    raise ValueError(f"no original-code Comm runs for {config}")
+    sel = df[
+        (df["scenario"] == "comm")
+        & (df["ppo_epochs"] == epochs)
+        & (df["mini_batches"] == mini_batches)
+        & (df["status"] == "done")
+    ]
+    if not len(sel):
+        return np.nan, np.nan
+    assert len(sel) == 10, f"expected 10 Comm Tanh runs for {config}, got {len(sel)}"
+    v = sel["final_return"].to_numpy(dtype=float)
+    return float(v.mean()), float(v.std(ddof=1))  # sample SD, as in the report tables
 
 
 def log_only_finals(folder_path, seeds=("seed1", "seed2", "seed3")):
@@ -192,7 +187,7 @@ def main():
     nn_means, nn_stds = [], []
 
     for c_short, c_long, _ in CONFIGS:
-        orig.append(original_code_comm(c_short))
+        orig.append(original_code_comm_tanh(c_short))
 
         bm_runs = load_benchmarl_csv_runs(
             os.path.join(BENCHMARL_COMM, "benchmarl_rmappo_tanh", c_long)
@@ -215,23 +210,20 @@ def main():
             for seed, val in log_only_finals(os.path.join(BENCHMARL_COMM, variant, c_long)):
                 out.append((len(nn_means) - 1, seed, val))
 
-    for act, filled in (("Tanh", True), ("ReLU", False)):
-        idx = [i for i, o in enumerate(orig) if o[2] == act]
-        ax_left.errorbar(
-            x[idx] + offsets[0],
-            [orig[i][0] for i in idx],
-            yerr=[orig[i][1] for i in idx],
-            fmt="D",
-            markersize=6,
-            color="#1f77b4",
-            markerfacecolor="#1f77b4" if filled else "white",
-            markeredgewidth=1.4,
-            capsize=3.5,
-            elinewidth=1.4,
-            linewidth=0,
-            label=f"Original code, our runs ({act}, 10 seeds)",
-            zorder=4,
-        )
+    ax_left.errorbar(
+        x + offsets[0],
+        [o[0] for o in orig],
+        yerr=[o[1] for o in orig],
+        fmt="D",
+        markersize=6,
+        color="#1f77b4",
+        markeredgewidth=1.4,
+        capsize=3.5,
+        elinewidth=1.4,
+        linewidth=0,
+        label="Original code, our runs (Tanh, 10 seeds)",
+        zorder=4,
+    )
 
     series_left = [
         (r"BenchMARL MAPPO (3 seeds; $15\times 4$: 2)", bm_means, bm_stds, "#ff7f0e", "s", offsets[1]),
@@ -253,11 +245,6 @@ def main():
             zorder=3,
         )
 
-
-    # Separate the settings where the original code ran with ReLU only.
-    n_tanh = sum(o[2] == "Tanh" for o in orig)
-    ax_left.axvline(n_tanh - 0.5, color="#999999", linestyle=":", linewidth=1.0)
-    ax_left.text(n_tanh - 0.42, -10.75, "original code: ReLU", fontsize=7.5, color="#555555", va="top")
 
     ax_left.set_xticks(x)
     ax_left.set_xticklabels([lbl for _, _, lbl in CONFIGS])
@@ -375,7 +362,7 @@ def main():
     print("\nLeft panel (last 10% mean ± std across seeds):")
     for i, (c_short, _, _) in enumerate(CONFIGS):
         print(
-            f"  {c_short}: OrigCode({orig[i][2]})={orig[i][0]:.2f}±{orig[i][1]:.2f} | "
+            f"  {c_short}: OrigCode(Tanh)={orig[i][0]:.2f}±{orig[i][1]:.2f} | "
             f"BenchMARL={bm_means[i]:.2f}±{bm_stds[i]:.2f} | "
             f"NoNorm={nn_means[i]:.2f}±{nn_stds[i]:.2f}"
         )
