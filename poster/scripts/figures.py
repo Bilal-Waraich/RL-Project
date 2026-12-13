@@ -136,7 +136,7 @@ def bench():
 
 def ablation():
     """MAPPO in BenchMARL at each setting, with and without value/advantage normalization (Comm, Tanh),
-    against our runs of the authors' code (10 seeds). Bars: sample SD over seeds. The paper's values have no spread
+    against our runs of the authors' code (seeds 1-3, as for BenchMARL). Bars: sample SD over seeds. The paper's values have no spread
     over seeds, so they are left out. The Tanh runs at 15x2 and 15x4 are read from RUNS (branch meow-runs)."""
     import glob
     B = REPO/"benchmarl_runs/MPE/simple_speaker_listener"
@@ -152,10 +152,10 @@ def ablation():
     fig, ax = plt.subplots(figsize=(7.5, 4.8)); fig.subplots_adjust(.16,.19,.99,.98)
     ORANGE, GREY = "#eb6834", "#7f7f7f"
     for i,(c,f) in enumerate(cfgs):
-        o=idx[(idx.scenario=="comm")&(idx.ppo_epochs==c[0])&(idx.mini_batches==c[1])].final_return
+        o=idx[(idx.scenario=="comm")&(idx.ppo_epochs==c[0])&(idx.mini_batches==c[1])&idx.seed.isin((1,2,3))].final_return
         if not len(o):
-            o=pd.Series([json.load(open(RUNS/"comm/tanh/ablation_epochs_x_minibatches"/f"comm_{c[0]}x{c[1]}_seed{s}"/"DONE.json"))["final_return"] for s in range(1,11)])
-        assert len(o)==10; print(lab(c),"authors' code Tanh",round(o.mean(),2),round(o.std(),2))
+            o=pd.Series([json.load(open(RUNS/"comm/tanh/ablation_epochs_x_minibatches"/f"comm_{c[0]}x{c[1]}_seed{s}"/"DONE.json"))["final_return"] for s in (1,2,3)])
+        assert len(o)==3; print(lab(c),"authors' code Tanh",round(o.mean(),2),round(o.std(),2))
         ax.errorbar(i-.25,o.mean(),yerr=o.std(),fmt="D",ms=9,color=BLUE,mew=2,elinewidth=3,capsize=6,capthick=3,zorder=4)
         for dx,v,col,mk in ((0,"benchmarl_rmappo_tanh",ORANGE,"s"),(.25,"benchmarl_rmappo_tanh_nonorm",GREY,"^")):
             r=fin(f"{v}/{f}"); print(lab(c),v,r.round(2),r.mean().round(2),r.std(ddof=1).round(2))
