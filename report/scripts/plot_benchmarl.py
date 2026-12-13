@@ -232,8 +232,8 @@ def main():
     )
 
     series_left = [
-        (r"BenchMARL MAPPO (3 seeds; $15\times 4$: 2)", bm_means, bm_stds, "#ff7f0e", "s", offsets[1]),
-        (r"BenchMARL No-Norm (3 seeds; $15\times 4$: 2)", nn_means, nn_stds, "#7f7f7f", "^", offsets[2]),
+        (r"BenchMARL MAPPO (3 seeds)", bm_means, bm_stds, "#ff7f0e", "s", offsets[1]),
+        (r"BenchMARL No-Norm (3 seeds)", nn_means, nn_stds, "#7f7f7f", "^", offsets[2]),
     ]
 
     for label, means, stds, color, marker, off in series_left:
