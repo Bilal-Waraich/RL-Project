@@ -40,10 +40,11 @@ Once `meow-runs` is merged, skip step 1 and leave out `RUNS=...`.
 | 2: paper values | `report/notes/paper_curves.json`, read off Figure 6 of the paper | 10 (paper) |
 | 4: policy movement | training logs in `reproduction_runs/spread/` | 10 |
 | 4: KL limit | `on-policy/onpolicy/scripts/results/spread_kl/summary.csv` | 3 |
-| 5: BenchMARL on Comm | `benchmarl_runs/MPE/simple_speaker_listener/` | 3 |
+| 5: BenchMARL on Comm | `benchmarl_runs/MPE/simple_speaker_listener/` | 3 (15×4: 2) |
+| 5: paper and authors' code at each setting | `report/notes/paper_curves.json` (Figure 6) and `reproduction_runs/runs_index.csv` (Comm, Tanh) | 10 |
 | 6: Tag with fixed prey | `report/data/tagfixprey_sweep/baseline/` | 3 (5 for 10×1) |
 
-The paper's values in section 5 are read off its Figure 1 and written directly in `figures.py`.
+In section 5, the paper's values in the top chart are read off its Figure 1 and written directly in `figures.py`. In the bottom chart the paper ran 15×2 and 15×4 on Comm (not 10×2 and 10×4), so 10×2 and 10×4 show our runs of the authors' code instead.
 The text on the poster, including its numbers, is written in `build_poster.js` and does not update with the data.
 
 ## Good to know
@@ -53,5 +54,4 @@ The text on the poster, including its numbers, is written in `build_poster.js` a
   The poster says ReLU. `report/main.tex` still says Tanh, and the `spread_kl` README lists `--use_ReLU`. Runs with
   and without the limit both used ReLU, so comparing them is fair.
 - **Policy movement** is the mean over all updates of |mean probability ratio − 1|, not the mean of |ratio − 1|.
-- **The PDF was made with LibreOffice**, which replaces Arial with a lookalike font. Export the version for
-  printing from PowerPoint.
+- **The PDF was exported from Keynote.** Export the version for printing from PowerPoint.
