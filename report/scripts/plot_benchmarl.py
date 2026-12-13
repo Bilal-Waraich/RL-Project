@@ -7,9 +7,9 @@ are read off its curves and carry no spread over seeds. The original code is
 run with Tanh, as BenchMARL, where we have those runs (5x1, 10x1, 15x1, 10x2,
 10x4); 15x2 and 15x4 exist only with ReLU and are drawn as open diamonds.
 
-For 15x4, one seed per variant finished without scalar CSVs. Its final return is
-estimated from the sparse progress lines in output.log, drawn as a cross, and
-left out of the mean and SD.
+For 15x4, one seed per variant finished without scalar CSVs. It is not drawn and
+is left out of the mean and SD; the script only prints its final return as
+estimated from the sparse progress lines in output.log.
 
 Right panel: Learning curves (0-2M steps) comparing Paper MAPPO (Yu et al.,
 2022, Config C: 15x1) and BenchMARL MAPPO (15x1) against BenchMARL off-policy
@@ -253,18 +253,6 @@ def main():
             zorder=3,
         )
 
-    log_label = r"Seed without CSVs (log estimate, not in mean)"
-    for points, color, off in (
-        (bm_log_only, "#ff7f0e", offsets[1]),
-        (nn_log_only, "#7f7f7f", offsets[2]),
-    ):
-        for i, _, val in points:
-            ax_left.plot(
-                x[i] + off + 0.09, val, marker="x", markersize=6, markeredgewidth=1.6,
-                linewidth=0, color=color, zorder=5,
-            )
-    ax_left.plot([], [], marker="x", markersize=6, markeredgewidth=1.6, linewidth=0,
-                 color="#444444", label=log_label)
 
     # Separate the settings where the original code ran with ReLU only.
     n_tanh = sum(o[2] == "Tanh" for o in orig)

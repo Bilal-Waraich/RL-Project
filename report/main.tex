@@ -551,7 +551,7 @@ We next tested whether the paper's findings transfer to BenchMARL \citep{bettini
 \begin{center}
 \includegraphics[width=\linewidth]{figures/benchmarl_comparison.pdf}
 \end{center}
-\caption{BenchMARL reimplementation and off-policy baselines on Comm (Tanh, 3 seeds, 2M steps; scaled to team-sum reward). \textbf{Left:} BenchMARL MAPPO with and without value/advantage normalization at seven epoch $\times$ mini-batch settings, against our runs of the original code (10 seeds; \texttt{Tanh}, except $15\times 2$ and $15\times 4$, which we ran only with ReLU). Error bars: SD over seeds. The paper's values are not shown, as they come without a spread over seeds. For $15\times 4$, mean $\pm$ SD use 2 seeds per variant; crosses mark the third seed, whose scalar logs are missing and whose final return is estimated from its sparse progress log. \textbf{Right:} BenchMARL MAPPO ($15 \times 1$) vs.\ QMIX \citep{rashid2018qmix} and Gumbel MADDPG \citep{lowe2017multi}.}
+\caption{BenchMARL reimplementation and off-policy baselines on Comm (Tanh, 3 seeds, 2M steps; scaled to team-sum reward). \textbf{Left:} BenchMARL MAPPO with and without value/advantage normalization at seven epoch $\times$ mini-batch settings, against our runs of the original code (10 seeds; \texttt{Tanh}, except $15\times 2$ and $15\times 4$, which we ran only with ReLU). Error bars: SD over seeds. The paper's values are not shown, as they come without a spread over seeds. For $15\times 4$, mean $\pm$ SD use 2 seeds per variant; the third seed's scalar logs are missing. \textbf{Right:} BenchMARL MAPPO ($15 \times 1$) vs.\ QMIX \citep{rashid2018qmix} and Gumbel MADDPG \citep{lowe2017multi}.}
 \label{fig:benchmarl}
 \end{figure}
 
