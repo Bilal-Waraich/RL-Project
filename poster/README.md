@@ -6,6 +6,7 @@ A0 portrait poster for the poster session on 15 December 2026.
 |---|---|
 | `P59_poster_A0.pdf` | The poster as a PDF (841 × 1189 mm) |
 | `P59_poster_A0.pptx` | The same poster in PowerPoint. All text is editable, the charts are images |
+| `P59_poster_A0_alternative.pdf`, `.pptx` | Alternative version with our main finding as the headline |
 | `figures/` | The charts and task sketches on the poster |
 | `scripts/` | The code that draws the charts and builds the PowerPoint file |
 
@@ -29,6 +30,19 @@ cd poster && npm install && npm run build
 ```
 
 Once `meow-runs` is merged, skip step 1 and leave out `RUNS=...`.
+
+## The alternative version
+
+It has the same charts and sections as `P59_poster_A0`, with these differences:
+
+- The headline is our main finding on a blue banner. The paper's title is in small print below our names.
+- The three result boxes at the top are gone, and some text is shorter.
+- The BenchMARL text compares only the runs with normalization to the authors' code, and the caption of Figure 4 says
+  that 15×4 has 2 BenchMARL seeds.
+
+`scripts/build_poster_alternative.js` builds it (`node scripts/build_poster_alternative.js`, after `npm install`).
+`bench_alternative.png` is `bench.png` with the number labels moved away from the markers. No script in this repo draws it.
+Print from the PDF: the PowerPoint file needs the font Latin Modern Roman.
 
 ## Where the numbers come from
 
