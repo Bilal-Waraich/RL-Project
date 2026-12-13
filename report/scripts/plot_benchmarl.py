@@ -1,15 +1,15 @@
 """Generate Figure 5: BenchMARL reimplementation & off-policy baselines on MPE Comm.
 
-Left panel: final return (last 10% of 2M steps) comparing Paper MAPPO
-(Yu et al., 2022), BenchMARL MAPPO (Tanh, 3 seeds), and BenchMARL MAPPO
-without value/advantage normalization (3 seeds). On Comm the paper varies the
-number of mini-batches at 15 epochs (Table 16), so its 2 and 4 mini-batch
-values belong to 15x2 and 15x4. The paper has no 10x2 or 10x4 on Comm; there we
-show our own runs of the original code (Tanh, 10 seeds) as open diamonds.
+Left panel: final return (mean +- SD over seeds) of our runs of the original
+code (Tanh, seeds 1-3, to match BenchMARL), BenchMARL MAPPO (Tanh, 3 seeds), and BenchMARL MAPPO without
+value/advantage normalization (3 seeds). The paper's values are not shown: they
+are read off its curves and carry no spread over seeds. The original code is
+shown with Tanh, as BenchMARL. Its 15x2 and 15x4 runs come from
+data/comm_tanh/final_returns_15x2_15x4.csv (from the branch meow-runs).
 
-For 15x4, one seed per variant finished without scalar CSVs. Its final return is
-estimated from the sparse progress lines in output.log, drawn as a cross, and
-left out of the mean and SD.
+For 15x4, one seed per variant finished without scalar CSVs. It is not drawn and
+is left out of the mean and SD; the script only prints its final return as
+estimated from the sparse progress lines in output.log.
 
 Right panel: Learning curves (0-2M steps) comparing Paper MAPPO (Yu et al.,
 2022, Config C: 15x1) and BenchMARL MAPPO (15x1) against BenchMARL off-policy
@@ -49,31 +49,24 @@ BENCHMARL_COMM = os.path.join(
 OUT_PDF = os.path.join(REPORT_DIR, "figures", "benchmarl_comparison.pdf")
 
 RUNS_INDEX = os.path.join(REPO_ROOT, "reproduction_runs", "runs_index.csv")
+# Comm Tanh 15x2 / 15x4 runs of the original code, not in RUNS_INDEX (see data/comm_tanh/README.md).
+ORIG_SEEDS = (1, 2, 3)  # same seeds as the BenchMARL runs
+COMM_TANH_EXTRA = os.path.join(REPORT_DIR, "data", "comm_tanh", "final_returns_15x2_15x4.csv")
 
 NUM_AGENTS_COMM = 2
 BENCHMARL_ITERS = 625
 BENCHMARL_STEPS_PER_ITER = 3200.0
 
-# (key, BenchMARL folder, tick label). The paper's five Comm settings come first.
+# (key, BenchMARL folder, tick label). The paper's 15-epoch mini-batch settings come last.
 CONFIGS = [
     ("5x1", "A_ep5_mb1", r"$5\times 1$"),
     ("10x1", "B_ep10_mb1", r"$10\times 1$"),
     ("15x1", "C_ep15_mb1", r"$15\times 1$"),
-    ("15x2", "ep15_mb2", r"$15\times 2$"),
-    ("15x4", "ep15_mb4", r"$15\times 4$"),
     ("10x2", "D_ep10_mb2", r"$10\times 2$"),
     ("10x4", "E_ep10_mb4", r"$10\times 4$"),
+    ("15x2", "ep15_mb2", r"$15\times 2$"),
+    ("15x4", "ep15_mb4", r"$15\times 4$"),
 ]
-
-# Fig. 6(b) sweeps mini-batches at 15 epochs on Comm, not at 10 as on Spread.
-PAPER_COMM_MAP = {
-    "5x1": ("fig6a_comm_epochs", "5_epochs"),
-    "10x1": ("fig6a_comm_epochs", "10_epochs"),
-    "15x1": ("fig6a_comm_epochs", "15_epochs"),
-    "15x2": ("fig6b_comm_mb", "2_minibatches"),
-    "15x4": ("fig6b_comm_mb", "4_minibatches"),
-}
-
 
 def load_paper_curves():
     """Load digitized original paper curves from notes/paper_curves.json."""
@@ -107,17 +100,17 @@ def load_benchmarl_csv_runs(folder_path, seeds=("seed1", "seed2", "seed3")):
 
 
 def final_ten_percent_stats(runs):
-    """Return (mean, std, per_seed_finals) over the last 10% of each run."""
+    """Return (mean, sample SD, per_seed_finals) over the last 10% of each run."""
     finals = []
     for _, vals in runs:
         n = max(1, len(vals) // 10)
         finals.append(float(np.mean(vals[-n:])))
     arr = np.asarray(finals, dtype=float)
-    return float(np.mean(arr)), float(np.std(arr)), finals
+    return float(np.mean(arr)), float(np.std(arr, ddof=1)), finals  # sample SD, as for the original code
 
 
 def original_code_comm_tanh(config):
-    """Mean final return of our original-code Comm Tanh runs (10 seeds)."""
+    """Final return of our original-code Comm Tanh runs, seeds 1-3 (as BenchMARL): (mean, sample SD)."""
     epochs, mini_batches = (int(v) for v in config.split("x"))
     df = pd.read_csv(RUNS_INDEX)
     sel = df[
@@ -126,8 +119,13 @@ def original_code_comm_tanh(config):
         & (df["mini_batches"] == mini_batches)
         & (df["status"] == "done")
     ]
-    assert len(sel) == 10, f"expected 10 Comm Tanh runs for {config}, got {len(sel)}"
-    return float(sel["final_return"].mean())
+    if not len(sel):
+        extra = pd.read_csv(COMM_TANH_EXTRA)
+        sel = extra[extra["config"] == config]
+    sel = sel[sel["seed"].isin(ORIG_SEEDS)]
+    assert len(sel) == len(ORIG_SEEDS), f"expected seeds {ORIG_SEEDS} for Comm Tanh {config}, got {len(sel)}"
+    v = sel["final_return"].to_numpy(dtype=float)
+    return float(v.mean()), float(v.std(ddof=1))  # sample SD, as in the report tables
 
 
 def log_only_finals(folder_path, seeds=("seed1", "seed2", "seed3")):
@@ -189,19 +187,13 @@ def main():
     x = np.arange(len(CONFIGS))
     offsets = [-0.22, 0.0, 0.22]
 
-    paper_means, orig_means = [], []
+    orig = []
     bm_log_only, nn_log_only = [], []
     bm_means, bm_stds = [], []
     nn_means, nn_stds = [], []
 
     for c_short, c_long, _ in CONFIGS:
-        if c_short in PAPER_COMM_MAP:
-            p_grp, p_key = PAPER_COMM_MAP[c_short]
-            paper_means.append(float(paper_data[p_grp]["summary"][p_key]["last_10pct_mean"]))
-            orig_means.append(np.nan)
-        else:
-            paper_means.append(np.nan)  # not run in the paper
-            orig_means.append(original_code_comm_tanh(c_short))
+        orig.append(original_code_comm_tanh(c_short))
 
         bm_runs = load_benchmarl_csv_runs(
             os.path.join(BENCHMARL_COMM, "benchmarl_rmappo_tanh", c_long)
@@ -224,32 +216,24 @@ def main():
             for seed, val in log_only_finals(os.path.join(BENCHMARL_COMM, variant, c_long)):
                 out.append((len(nn_means) - 1, seed, val))
 
-    ax_left.plot(
+    ax_left.errorbar(
         x + offsets[0],
-        paper_means,
-        marker="D",
-        markersize=6,
-        linewidth=0,
+        [o[0] for o in orig],
+        yerr=[o[1] for o in orig],
+        fmt="D",
+        markersize=4.5,
         color="#1f77b4",
-        label="Paper MAPPO (Yu et al.)",
-        zorder=4,
-    )
-    ax_left.plot(
-        x + offsets[0],
-        orig_means,
-        marker="D",
-        markersize=6,
-        linewidth=0,
-        markerfacecolor="white",
-        markeredgecolor="#1f77b4",
         markeredgewidth=1.4,
-        label="Original code, our runs (Tanh, 10 seeds)",
+        capsize=3.5,
+        elinewidth=1.4,
+        linewidth=0,
+        label="Original code, our runs (Tanh, 3 seeds)",
         zorder=4,
     )
 
     series_left = [
-        (r"BenchMARL MAPPO (3 seeds; $15\times 4$: 2)", bm_means, bm_stds, "#ff7f0e", "s", offsets[1]),
-        (r"BenchMARL No-Norm (3 seeds; $15\times 4$: 2)", nn_means, nn_stds, "#7f7f7f", "^", offsets[2]),
+        (r"BenchMARL MAPPO (3 seeds)", bm_means, bm_stds, "#ff7f0e", "s", offsets[1]),
+        (r"BenchMARL No-Norm (3 seeds)", nn_means, nn_stds, "#7f7f7f", "^", offsets[2]),
     ]
 
     for label, means, stds, color, marker, off in series_left:
@@ -259,7 +243,7 @@ def main():
             yerr=stds,
             fmt=marker,
             color=color,
-            markersize=6,
+            markersize=4.5,
             capsize=3.5,
             elinewidth=1.4,
             linewidth=0,
@@ -267,23 +251,6 @@ def main():
             zorder=3,
         )
 
-    log_label = r"Seed without CSVs (log estimate, not in mean)"
-    for points, color, off in (
-        (bm_log_only, "#ff7f0e", offsets[1]),
-        (nn_log_only, "#7f7f7f", offsets[2]),
-    ):
-        for i, _, val in points:
-            ax_left.plot(
-                x[i] + off + 0.09, val, marker="x", markersize=6, markeredgewidth=1.6,
-                linewidth=0, color=color, zorder=5,
-            )
-    ax_left.plot([], [], marker="x", markersize=6, markeredgewidth=1.6, linewidth=0,
-                 color="#444444", label=log_label)
-
-    # Separate the paper's settings from the two it did not run.
-    n_paper = len(PAPER_COMM_MAP)
-    ax_left.axvline(n_paper - 0.5, color="#999999", linestyle=":", linewidth=1.0)
-    ax_left.text(n_paper - 0.42, -10.75, "not in paper", fontsize=7.5, color="#555555", va="top")
 
     ax_left.set_xticks(x)
     ax_left.set_xticklabels([lbl for _, _, lbl in CONFIGS])
@@ -401,7 +368,7 @@ def main():
     print("\nLeft panel (last 10% mean ± std across seeds):")
     for i, (c_short, _, _) in enumerate(CONFIGS):
         print(
-            f"  {c_short}: Paper={paper_means[i]:.2f} | OrigCode={orig_means[i]:.2f} | "
+            f"  {c_short}: OrigCode(Tanh)={orig[i][0]:.2f}±{orig[i][1]:.2f} | "
             f"BenchMARL={bm_means[i]:.2f}±{bm_stds[i]:.2f} | "
             f"NoNorm={nn_means[i]:.2f}±{nn_stds[i]:.2f}"
         )
