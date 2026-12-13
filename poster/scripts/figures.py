@@ -135,7 +135,9 @@ def bench():
     save(fig,"bench")
 
 def ablation():
-    """MAPPO in BenchMARL at each setting, with and without value/advantage normalization (Comm, Tanh)."""
+    """MAPPO in BenchMARL at each setting, with and without value/advantage normalization (Comm, Tanh),
+    against our runs of the authors' code (10 seeds, mean and sample SD). The paper's values have no spread
+    over seeds, so they are left out. The authors' code ran 15x2 and 15x4 on Comm with ReLU only."""
     import glob
     B = REPO/"benchmarl_runs/MPE/simple_speaker_listener"
     def fin(p):
@@ -145,27 +147,25 @@ def ablation():
             if not g: continue  # seeds without training CSVs are left out (15x4: 2 seeds)
             v=pd.read_csv(g[0],header=None)[1].values*2; o.append(v[-(len(v)//10):].mean())
         return np.array(o)
-    cfgs=[((5,1),"A_ep5_mb1"),((10,1),"B_ep10_mb1"),((15,1),"C_ep15_mb1"),((15,2),"ep15_mb2"),((15,4),"ep15_mb4"),((10,2),"D_ep10_mb2"),((10,4),"E_ep10_mb4")]
-    # The paper's Comm settings (Figure 6; its mini-batch sweep on Comm is at 15 epochs). 10x2 and 10x4: our runs of the authors' code.
-    pk={(5,1):("fig6a_comm_epochs","5_epochs"),(10,1):("fig6a_comm_epochs","10_epochs"),(15,1):("fig6a_comm_epochs","15_epochs"),
-        (15,2):("fig6b_comm_mb","2_minibatches"),(15,4):("fig6b_comm_mb","4_minibatches")}
-    idx=pd.read_csv(REPO/"reproduction_runs/runs_index.csv"); idx=idx[(idx.scenario=="comm")&(idx.status=="done")]
+    cfgs=[((5,1),"A_ep5_mb1"),((10,1),"B_ep10_mb1"),((15,1),"C_ep15_mb1"),((10,2),"D_ep10_mb2"),((10,4),"E_ep10_mb4"),((15,2),"ep15_mb2"),((15,4),"ep15_mb4")]
+    idx=pd.read_csv(REPO/"reproduction_runs/runs_index.csv"); idx=idx[idx.status=="done"]
     fig, ax = plt.subplots(figsize=(7.5, 4.8)); fig.subplots_adjust(.16,.19,.99,.98)
     ORANGE, GREY = "#eb6834", "#7f7f7f"
     for i,(c,f) in enumerate(cfgs):
-        if c in pk: g,k=pk[c]; ax.scatter(i-.25,PAPER[g]["summary"][k]["last_10pct_mean"],marker="D",s=210,color=BLUE,zorder=4)
-        else:
-            o=idx[(idx.ppo_epochs==c[0])&(idx.mini_batches==c[1])].final_return; assert len(o)==10
-            ax.scatter(i-.25,o.mean(),marker="D",s=190,fc="white",ec=BLUE,lw=3,zorder=4)
+        for sc,filled in (("comm",True),("comm_relu",False)):
+            o=idx[(idx.scenario==sc)&(idx.ppo_epochs==c[0])&(idx.mini_batches==c[1])].final_return
+            if len(o): break
+        assert len(o)==10; print(lab(c),sc,round(o.mean(),2),round(o.std(),2))
+        ax.errorbar(i-.25,o.mean(),yerr=o.std(),fmt="D",ms=12,color=BLUE,mfc=BLUE if filled else "white",mew=3,elinewidth=3,capsize=6,capthick=3,zorder=4)
         for dx,v,col,mk in ((0,"benchmarl_rmappo_tanh",ORANGE,"s"),(.25,"benchmarl_rmappo_tanh_nonorm",GREY,"^")):
             r=fin(f"{v}/{f}"); print(lab(c),v,r.round(2),r.mean().round(2),r.std().round(2))
             ax.errorbar(i+dx,r.mean(),yerr=r.std(),fmt=mk,ms=13,color=col,elinewidth=3,capsize=6,capthick=3,zorder=3)
-    ax.axvline(4.5,color="#9aa0ad",ls=":",lw=2.5); ax.text(4.6,-10.25,"not in paper",fontsize=20,color=MUTED,va="top")
+    ax.axvline(4.5,color="#9aa0ad",ls=":",lw=2.5); ax.text(4.6,-10.25,"ReLU only",fontsize=20,color=MUTED,va="top")
     ax.set_xticks(range(len(cfgs)),[lab(c) for c,_ in cfgs]); ax.tick_params(axis="x",length=0,labelsize=21); ax.grid(axis="x",visible=False)
     ax.set(ylim=(-23.5,-10.2),xlim=(-.55,6.55),ylabel="Final return"); ax.yaxis.set_major_formatter(lambda v,_: num(v,0))
     ax.set_xlabel(f"Epochs {X} mini-batches",labelpad=4)
-    ax.legend(handles=[Line2D([],[],marker="D",ls="",ms=13,color=BLUE,label="paper"),
-        Line2D([],[],marker="D",ls="",ms=12,mfc="white",mec=BLUE,mew=3,label="authors’ code, ours"),
+    ax.legend(handles=[Line2D([],[],marker="D",ls="",ms=12,color=BLUE,label="authors’ code, Tanh"),
+        Line2D([],[],marker="D",ls="",ms=12,mfc="white",mec=BLUE,mew=3,label="authors’ code, ReLU"),
         Line2D([],[],marker="s",ls="",ms=13,color=ORANGE,label="BenchMARL"),
         Line2D([],[],marker="^",ls="",ms=14,color=GREY,label="no norm.")],
         loc="lower right",ncol=2,frameon=True,framealpha=1,edgecolor="none",borderpad=.2,handletextpad=.1,columnspacing=.6,fontsize=20)

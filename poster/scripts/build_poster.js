@@ -81,11 +81,11 @@ cap("Movement: |mean probability ratio − 1| × 1000. Right: 3 seeds with ReLU 
 // 5 | 6 | 7 (5 is wider for its two figures)
 y = 36.6; const G3 = 0.6, W5 = 13.6, W6 = 9.0, W7 = W - W5 - W6 - 2 * G3, x2 = L + W5 + G3, x3 = x2 + W6 + G3, cy = y + 2.85;
 H("5  Reproduction through BenchMARL", L, y, W5, 44);
-T([p("We rebuilt MAPPO in BenchMARL. On Comm it ends 1 to 2 below the paper, but still beats QMIX and MADDPG.")], { x: L, y: y + 1.0, w: W5, h: 1.0 });
+T([p("We rebuilt MAPPO in BenchMARL. On Comm it ends about 1 to 2 below the authors\u2019 code, but still beats QMIX and MADDPG.")], { x: L, y: y + 1.0, w: W5, h: 1.0 });
 const fy5 = y + 2.15, fh = 4.8, bw = 5.8, aw = 7.5;
 pic("bench", L, fy5, bw, fh, "Final return on Comm of MAPPO, QMIX and MADDPG in BenchMARL and in the paper");
 pic("ablation", L + W5 - aw, fy5, aw, fh, "Final return on Comm for seven settings: the paper, our runs of the authors' code, and BenchMARL MAPPO with and without normalization");
-cap("3 seeds (15\u00d74: 2), bars: SD. Left: MAPPO 15\u00d71; QMIX, MADDPG: authors\u2019 settings. Right: Tanh; \u201cno norm.\u201d: no value or advantage normalization.", L, fy5 + fh + 0.1, W5, 0.75);
+cap("3 seeds (15\u00d74: 2), bars: SD. Left: MAPPO 15\u00d71; QMIX, MADDPG: authors\u2019 settings. Right: authors\u2019 code: our runs, 10 seeds; \u201cno norm.\u201d: no value or advantage normalization.", L, fy5 + fh + 0.1, W5, 0.75);
 H("6  A competitive game agrees", x2, y, W6, 44);
 T([p("Predators trained with independent PPO against a fixed prey rank the settings "), b("exactly as Spread does"), p(".")], { x: x2, y: y + 1.0, w: W6, h: 1.75 });
 pic("tag", x2, cy, W6, W6 * 3.9 / 9.6, "Predator touches per episode for five settings on Tag");
@@ -99,5 +99,5 @@ T(li.map((t, i) => ({ text: t, options: { bullet: { indent: 26 }, paraSpaceAfter
 s.addShape(pres.ShapeType.roundRect, { x: L, y: 45.05, w: W, h: 1.2, rectRadius: 0.15, fill: { color: C.accent1 }, objectName: "Take-home background" });
 T([b("Take home:  "), p("on hard tasks, use 5 to 10 epochs without mini-batches, or limit how far the policy moves per batch.")], { x: L + 0.45, y: 45.05, w: W - 0.9, h: 1.2, fontSize: 38, color: C.background1, valign: "middle" });
 
-s.addNotes("Pitch, 3 to 5 minutes: 1) Question: how often should MAPPO reuse each batch? 2) We reproduce the paper: 14 of 15 results within 0.5. 3) All nine settings: only Spread is sensitive. 4) Why: policy movement, tested with a KL limit. 5) Reproduction in BenchMARL: on Comm MAPPO ends 1 to 2 below the paper at every setting, with or without normalization, and still beats QMIX and MADDPG, and Tag ranks the settings like Spread. 6) Limits.");
+s.addNotes("Pitch, 3 to 5 minutes: 1) Question: how often should MAPPO reuse each batch? 2) We reproduce the paper: 14 of 15 results within 0.5. 3) All nine settings: only Spread is sensitive. 4) Why: policy movement, tested with a KL limit. 5) Reproduction in BenchMARL: on Comm MAPPO ends about 1 to 2 below our runs of the authors' code at every setting, with or without normalization, and still beats QMIX and MADDPG, and Tag ranks the settings like Spread. 6) Limits.");
 (async () => { await pres.writeFile({ fileName: OUT }); await applyTheme(OUT, THEME); console.log("wrote", OUT); })();
