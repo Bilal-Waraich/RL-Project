@@ -28,7 +28,7 @@ const s = pres.addSlide({ masterName: "POSTER" });
 s.addText(pres.title, { placeholder: "title" });
 let n = 0;
 const T = (runs, o) => s.addText(runs, { isTextBox: true, margin: 0, fontSize: 32, color: C.text1, valign: "top", align: "left", objectName: `Text ${++n}`, ...o });
-const H = (t, x, y, w) => T(t, { x, y, w, h: 0.85, fontSize: 48, bold: true, color: C.accent1, valign: "middle", objectName: t });
+const H = (t, x, y, w, fontSize = 48) => T(t, { x, y, w, h: 0.85, fontSize, bold: true, color: C.accent1, valign: "middle", objectName: t });
 const cap = (t, x, y, w, h = 0.9) => T(t, { x, y, w, h, fontSize: 24, color: C.text2 });
 const pic = (f, x, y, w, h, altText) => s.addImage({ path: path.join(FIG, f + ".png"), x, y, w, h, altText, objectName: "Figure " + f });
 const b = (t) => ({ text: t, options: { bold: true } }), p = (t) => ({ text: t });
@@ -79,18 +79,18 @@ pic("why", R, fy, HALF, HALF * 5.5 / 14.9, "Left: policy movement against final 
 cap("Movement: |mean probability ratio − 1| × 1000. Right: 3 seeds with ReLU networks (the main sweep uses Tanh), so values differ from panel 3. The limit stops after 5 to 7 updates on average.", R, fy + HALF * 5.5 / 14.9 + 0.1, HALF);
 
 // 5 | 6 | 7 (5 is wider for its two figures)
-y = 36.6; const G3 = 0.6, W5 = 12.3, W6 = 9.5, W7 = W - W5 - W6 - 2 * G3, x2 = L + W5 + G3, x3 = x2 + W6 + G3, cy = y + 2.85;
-H("5  Reproduction through BenchMARL", L, y, W5);
+y = 36.6; const G3 = 0.6, W5 = 13.6, W6 = 9.0, W7 = W - W5 - W6 - 2 * G3, x2 = L + W5 + G3, x3 = x2 + W6 + G3, cy = y + 2.85;
+H("5  Reproduction through BenchMARL", L, y, W5, 44);
 T([p("We rebuilt MAPPO in BenchMARL. On Comm it ends 1 to 2 below the paper, but still beats QMIX and MADDPG.")], { x: L, y: y + 1.0, w: W5, h: 1.0 });
-const by = y + 2.05, bh = 2.3, ay = by + bh + 0.1, ah = 3.1;
-pic("bench", L, by, W5, bh, "Final return on Comm of MAPPO, QMIX and MADDPG in BenchMARL and in the paper");
-pic("ablation", L, ay, W5, ah, "Final return on Comm for seven settings: the paper, our runs of the authors' code, and BenchMARL MAPPO with and without normalization");
-cap("3 seeds (15\u00d74: 2), bars: SD. Top: MAPPO 15\u00d71; QMIX, MADDPG: authors\u2019 settings. Bottom: Tanh; \u201cno norm.\u201d: no value or advantage normalization.", L, ay + ah + 0.05, W5, 0.75);
-H("6  A competitive game agrees", x2, y, W6);
+const fy5 = y + 2.15, fh = 4.8, bw = 5.8, aw = 7.5;
+pic("bench", L, fy5, bw, fh, "Final return on Comm of MAPPO, QMIX and MADDPG in BenchMARL and in the paper");
+pic("ablation", L + W5 - aw, fy5, aw, fh, "Final return on Comm for seven settings: the paper, our runs of the authors' code, and BenchMARL MAPPO with and without normalization");
+cap("3 seeds (15\u00d74: 2), bars: SD. Left: MAPPO 15\u00d71; QMIX, MADDPG: authors\u2019 settings. Right: Tanh; \u201cno norm.\u201d: no value or advantage normalization.", L, fy5 + fh + 0.1, W5, 0.75);
+H("6  A competitive game agrees", x2, y, W6, 44);
 T([p("Predators trained with independent PPO against a fixed prey rank the settings "), b("exactly as Spread does"), p(".")], { x: x2, y: y + 1.0, w: W6, h: 1.75 });
 pic("tag", x2, cy, W6, W6 * 3.9 / 9.6, "Predator touches per episode for five settings on Tag");
 cap("Average over 10M training steps; dots are seeds. We first fixed the authors\u2019 Tag physics, which applied acceleration twice.", x2, cy + W6 * 3.9 / 9.6 + 0.1, W6);
-H("7  Limits and surprises", x3, y, W7);
+H("7  Limits and surprises", x3, y, W7, 44);
 const li = ["Paper and code disagree: on Comm the paper says Tanh, the script runs ReLU. Final returns match, but ReLU learns faster.",
   "BenchMARL crashed on Spread, so its comparison misses the hard task.",
   "In BenchMARL, one of 3 seeds at 15\u00d74 ended near \u221224 instead of \u221214.",

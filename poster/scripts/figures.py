@@ -123,15 +123,15 @@ def bench():
             v=pd.read_csv(g[0],header=None)[1].values*2; o.append(v[-(len(v)//10):].mean())
         return np.array(o)
     rows=[("MAPPO","benchmarl_rmappo_tanh/C_ep15_mb1"),("QMIX","compare_tanh_same/qmix_authors_fix"),("MADDPG","compare_tanh_same/maddpg_authors")]
-    fig, ax = plt.subplots(figsize=(12.3, 2.3)); fig.subplots_adjust(.15,.37,.97,.97)
+    fig, ax = plt.subplots(figsize=(5.8, 4.8)); fig.subplots_adjust(.32,.19,.96,.98)
     pap={"MAPPO":-12.4,"QMIX":-13.5,"MADDPG":-27.6}
     for i,(n,p) in enumerate(rows):
         v=fin(p); print(n,v.round(2),v.mean().round(2),v.std().round(2))
         ax.plot([pap[n],v.mean()],[i,i],color="#c5cad6",lw=4,zorder=1)
         ax.scatter(pap[n],i,s=330,fc="white",ec=MUTED,lw=4,zorder=3); ax.scatter(v.mean(),i,s=380,color=BLUE,zorder=4)
-    ax.set(ylim=(2.5,-.5),xlim=(-29,-10.5),xlabel="Final return on Comm"); ax.set_yticks(range(3),[r[0] for r in rows]); ax.tick_params(axis="y",length=0,labelsize=27,labelcolor=INK); ax.grid(axis="y",visible=False)
+    ax.set(ylim=(2.5,-.5),xlim=(-29,-10.5),xlabel="Final return on Comm"); ax.xaxis.set_major_locator(mpl.ticker.MultipleLocator(5)); ax.set_yticks(range(3),[r[0] for r in rows]); ax.tick_params(axis="y",length=0,labelsize=27,labelcolor=INK); ax.grid(axis="y",visible=False)
     ax.xaxis.set_major_formatter(lambda v,_: num(v,0))
-    ax.legend(handles=[Line2D([],[],marker="o",ls="",ms=18,color=BLUE,label="BenchMARL, ours"),Line2D([],[],marker="o",ls="",ms=17,mfc="white",mec=MUTED,mew=4,label="paper")],loc="center left",bbox_to_anchor=(.0,.7),frameon=False,handletextpad=.2)
+    ax.legend(handles=[Line2D([],[],marker="o",ls="",ms=18,color=BLUE,label="BenchMARL, ours"),Line2D([],[],marker="o",ls="",ms=17,mfc="white",mec=MUTED,mew=4,label="paper")],loc="center left",bbox_to_anchor=(.0,.52),frameon=False,handletextpad=.2,fontsize=22)
     save(fig,"bench")
 
 def ablation():
@@ -150,7 +150,7 @@ def ablation():
     pk={(5,1):("fig6a_comm_epochs","5_epochs"),(10,1):("fig6a_comm_epochs","10_epochs"),(15,1):("fig6a_comm_epochs","15_epochs"),
         (15,2):("fig6b_comm_mb","2_minibatches"),(15,4):("fig6b_comm_mb","4_minibatches")}
     idx=pd.read_csv(REPO/"reproduction_runs/runs_index.csv"); idx=idx[(idx.scenario=="comm")&(idx.status=="done")]
-    fig, ax = plt.subplots(figsize=(12.3, 3.1)); fig.subplots_adjust(.11,.24,.985,.97)
+    fig, ax = plt.subplots(figsize=(7.5, 4.8)); fig.subplots_adjust(.16,.19,.99,.98)
     ORANGE, GREY = "#eb6834", "#7f7f7f"
     for i,(c,f) in enumerate(cfgs):
         if c in pk: g,k=pk[c]; ax.scatter(i-.25,PAPER[g]["summary"][k]["last_10pct_mean"],marker="D",s=210,color=BLUE,zorder=4)
@@ -160,15 +160,15 @@ def ablation():
         for dx,v,col,mk in ((0,"benchmarl_rmappo_tanh",ORANGE,"s"),(.25,"benchmarl_rmappo_tanh_nonorm",GREY,"^")):
             r=fin(f"{v}/{f}"); print(lab(c),v,r.round(2),r.mean().round(2),r.std().round(2))
             ax.errorbar(i+dx,r.mean(),yerr=r.std(),fmt=mk,ms=13,color=col,elinewidth=3,capsize=6,capthick=3,zorder=3)
-    ax.axvline(4.5,color="#9aa0ad",ls=":",lw=2.5); ax.text(4.6,-10.25,"not in paper",fontsize=21,color=MUTED,va="top")
-    ax.set_xticks(range(len(cfgs)),[lab(c) for c,_ in cfgs]); ax.tick_params(axis="x",length=0); ax.grid(axis="x",visible=False)
-    ax.set(ylim=(-21.5,-10.2),xlim=(-.55,6.55),ylabel="Final return"); ax.yaxis.set_major_formatter(lambda v,_: num(v,0))
+    ax.axvline(4.5,color="#9aa0ad",ls=":",lw=2.5); ax.text(4.6,-10.25,"not in paper",fontsize=20,color=MUTED,va="top")
+    ax.set_xticks(range(len(cfgs)),[lab(c) for c,_ in cfgs]); ax.tick_params(axis="x",length=0,labelsize=21); ax.grid(axis="x",visible=False)
+    ax.set(ylim=(-23.5,-10.2),xlim=(-.55,6.55),ylabel="Final return"); ax.yaxis.set_major_formatter(lambda v,_: num(v,0))
     ax.set_xlabel(f"Epochs {X} mini-batches",labelpad=4)
     ax.legend(handles=[Line2D([],[],marker="D",ls="",ms=13,color=BLUE,label="paper"),
         Line2D([],[],marker="D",ls="",ms=12,mfc="white",mec=BLUE,mew=3,label="authors’ code, ours"),
         Line2D([],[],marker="s",ls="",ms=13,color=ORANGE,label="BenchMARL"),
-        Line2D([],[],marker="^",ls="",ms=14,color=GREY,label="BenchMARL, no norm.")],
-        loc="lower right",ncol=2,frameon=True,framealpha=1,edgecolor="none",borderpad=.2,handletextpad=.15,columnspacing=.8,fontsize=21)
+        Line2D([],[],marker="^",ls="",ms=14,color=GREY,label="no norm.")],
+        loc="lower right",ncol=2,frameon=True,framealpha=1,edgecolor="none",borderpad=.2,handletextpad=.1,columnspacing=.6,fontsize=20)
     save(fig,"ablation")
 
 def tag():
