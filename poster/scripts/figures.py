@@ -123,7 +123,7 @@ def bench():
             v=pd.read_csv(g[0],header=None)[1].values*2; o.append(v[-(len(v)//10):].mean())
         return np.array(o)
     rows=[("MAPPO","benchmarl_rmappo_tanh/C_ep15_mb1"),("QMIX","compare_tanh_same/qmix_authors_fix"),("MADDPG","compare_tanh_same/maddpg_authors")]
-    fig, ax = plt.subplots(figsize=(9.6, 3.9)); fig.subplots_adjust(.185,.24,.97,.97)
+    fig, ax = plt.subplots(figsize=(12.3, 2.3)); fig.subplots_adjust(.15,.37,.97,.97)
     pap={"MAPPO":-12.4,"QMIX":-13.5,"MADDPG":-27.6}
     for i,(n,p) in enumerate(rows):
         v=fin(p); print(n,v.round(2),v.mean().round(2),v.std().round(2))
@@ -134,6 +134,43 @@ def bench():
     ax.legend(handles=[Line2D([],[],marker="o",ls="",ms=18,color=BLUE,label="BenchMARL, ours"),Line2D([],[],marker="o",ls="",ms=17,mfc="white",mec=MUTED,mew=4,label="paper")],loc="center left",bbox_to_anchor=(.0,.7),frameon=False,handletextpad=.2)
     save(fig,"bench")
 
+def ablation():
+    """MAPPO in BenchMARL at each setting, with and without value/advantage normalization (Comm, Tanh)."""
+    import glob
+    B = REPO/"benchmarl_runs/MPE/simple_speaker_listener"
+    def fin(p):
+        o=[]
+        for s in (1,2,3):
+            g=glob.glob(str(B/p/f"seed{s}")+"/**/scalars/collection_reward_episode_reward_mean.csv",recursive=True)
+            if not g: continue  # seeds without training CSVs are left out (15x4: 2 seeds)
+            v=pd.read_csv(g[0],header=None)[1].values*2; o.append(v[-(len(v)//10):].mean())
+        return np.array(o)
+    cfgs=[((5,1),"A_ep5_mb1"),((10,1),"B_ep10_mb1"),((15,1),"C_ep15_mb1"),((15,2),"ep15_mb2"),((15,4),"ep15_mb4"),((10,2),"D_ep10_mb2"),((10,4),"E_ep10_mb4")]
+    # The paper's Comm settings (Figure 6; its mini-batch sweep on Comm is at 15 epochs). 10x2 and 10x4: our runs of the authors' code.
+    pk={(5,1):("fig6a_comm_epochs","5_epochs"),(10,1):("fig6a_comm_epochs","10_epochs"),(15,1):("fig6a_comm_epochs","15_epochs"),
+        (15,2):("fig6b_comm_mb","2_minibatches"),(15,4):("fig6b_comm_mb","4_minibatches")}
+    idx=pd.read_csv(REPO/"reproduction_runs/runs_index.csv"); idx=idx[(idx.scenario=="comm")&(idx.status=="done")]
+    fig, ax = plt.subplots(figsize=(12.3, 3.1)); fig.subplots_adjust(.11,.24,.985,.97)
+    ORANGE, GREY = "#eb6834", "#7f7f7f"
+    for i,(c,f) in enumerate(cfgs):
+        if c in pk: g,k=pk[c]; ax.scatter(i-.25,PAPER[g]["summary"][k]["last_10pct_mean"],marker="D",s=210,color=BLUE,zorder=4)
+        else:
+            o=idx[(idx.ppo_epochs==c[0])&(idx.mini_batches==c[1])].final_return; assert len(o)==10
+            ax.scatter(i-.25,o.mean(),marker="D",s=190,fc="white",ec=BLUE,lw=3,zorder=4)
+        for dx,v,col,mk in ((0,"benchmarl_rmappo_tanh",ORANGE,"s"),(.25,"benchmarl_rmappo_tanh_nonorm",GREY,"^")):
+            r=fin(f"{v}/{f}"); print(lab(c),v,r.round(2),r.mean().round(2),r.std().round(2))
+            ax.errorbar(i+dx,r.mean(),yerr=r.std(),fmt=mk,ms=13,color=col,elinewidth=3,capsize=6,capthick=3,zorder=3)
+    ax.axvline(4.5,color="#9aa0ad",ls=":",lw=2.5); ax.text(4.6,-10.25,"not in paper",fontsize=21,color=MUTED,va="top")
+    ax.set_xticks(range(len(cfgs)),[lab(c) for c,_ in cfgs]); ax.tick_params(axis="x",length=0); ax.grid(axis="x",visible=False)
+    ax.set(ylim=(-21.5,-10.2),xlim=(-.55,6.55),ylabel="Final return"); ax.yaxis.set_major_formatter(lambda v,_: num(v,0))
+    ax.set_xlabel(f"Epochs {X} mini-batches",labelpad=4)
+    ax.legend(handles=[Line2D([],[],marker="D",ls="",ms=13,color=BLUE,label="paper"),
+        Line2D([],[],marker="D",ls="",ms=12,mfc="white",mec=BLUE,mew=3,label="authors’ code, ours"),
+        Line2D([],[],marker="s",ls="",ms=13,color=ORANGE,label="BenchMARL"),
+        Line2D([],[],marker="^",ls="",ms=14,color=GREY,label="BenchMARL, no norm.")],
+        loc="lower right",ncol=2,frameon=True,framealpha=1,edgecolor="none",borderpad=.2,handletextpad=.15,columnspacing=.8,fontsize=21)
+    save(fig,"ablation")
+
 def tag():
     d=pd.read_csv(REPO/"report/data/tagfixprey_sweep/baseline/baseline_stochastic.csv"); d=d[(d.pred_step>0)&(d.pred_step<=10.0e6+5e3)&(d.prey_cfg=="epymarl")]
     s=d.groupby(["pred_cfg","pred_seed"]).touches.mean(); fig, ax = plt.subplots(figsize=(9.6,3.9)); fig.subplots_adjust(.13,.24,.985,.95)
@@ -141,4 +178,5 @@ def tag():
         v=s[c].values; print(c,v.round(2),v.mean().round(3)); ax.bar(i,v.mean(),.62,color="#9db4ee"); ax.scatter([i]*len(v),v,s=130,color=BLUE,zorder=3,ec="white",lw=1.5)
     ax.set_xticks(range(5),[f"5{X}1",f"10{X}1",f"15{X}1",f"10{X}2",f"10{X}4"]); ax.set(xlabel=f"Epochs {X} mini-batches",ylabel="Touches/episode",ylim=(0,1.6)); ax.grid(axis="x",visible=False); ax.tick_params(axis="x",length=0); save(fig,"tag")
 
-for f in (envs, repro, grid, why, bench, tag): f()
+for f in (envs, repro, grid, why, bench, ablation, tag):
+    if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f()
