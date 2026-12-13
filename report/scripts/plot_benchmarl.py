@@ -99,13 +99,13 @@ def load_benchmarl_csv_runs(folder_path, seeds=("seed1", "seed2", "seed3")):
 
 
 def final_ten_percent_stats(runs):
-    """Return (mean, std, per_seed_finals) over the last 10% of each run."""
+    """Return (mean, sample SD, per_seed_finals) over the last 10% of each run."""
     finals = []
     for _, vals in runs:
         n = max(1, len(vals) // 10)
         finals.append(float(np.mean(vals[-n:])))
     arr = np.asarray(finals, dtype=float)
-    return float(np.mean(arr)), float(np.std(arr)), finals
+    return float(np.mean(arr)), float(np.std(arr, ddof=1)), finals  # sample SD, as for the original code
 
 
 def original_code_comm_tanh(config):
@@ -219,7 +219,7 @@ def main():
         [o[0] for o in orig],
         yerr=[o[1] for o in orig],
         fmt="D",
-        markersize=6,
+        markersize=4.5,
         color="#1f77b4",
         markeredgewidth=1.4,
         capsize=3.5,
@@ -241,7 +241,7 @@ def main():
             yerr=stds,
             fmt=marker,
             color=color,
-            markersize=6,
+            markersize=4.5,
             capsize=3.5,
             elinewidth=1.4,
             linewidth=0,
