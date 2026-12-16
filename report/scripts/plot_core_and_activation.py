@@ -56,6 +56,8 @@ CONFIG_META = {
     "C": {"label": r"$15\times 1$", "color": "#D55E00"},
     "D": {"label": r"$10\times 2$", "color": "#CC79A7"},
     "E": {"label": r"$10\times 4$", "color": "#E69F00"},
+    "15x2": {"label": r"$15\times 2$", "color": "#CC79A7"},
+    "15x4": {"label": r"$15\times 4$", "color": "#E69F00"},
 }
 
 
@@ -171,7 +173,9 @@ def plot_fig1():
         },
     ]
 
-    fig, axes = plt.subplots(2, 3, figsize=(10.5, 5.6), constrained_layout=False)
+    # REVIEW(Matthias): figsize 5.6 -> 5.25 in and tight_layout top 0.89 -> 0.955 (verification pass,
+    # 15 Dec): removes the blank band between the style legend and the panel titles; same panels.
+    fig, axes = plt.subplots(2, 3, figsize=(10.5, 5.25), constrained_layout=False)
 
     stats_summary = []
 
@@ -256,7 +260,7 @@ def plot_fig1():
         fontweight="bold",
         y=0.985,
     )
-    fig.tight_layout(rect=[0.0, 0.0, 0.90, 0.89])
+    fig.tight_layout(rect=[0.0, 0.0, 0.90, 0.955])
 
     out_path = OUT_DIR / "core_reproduction.pdf"
     fig.savefig(out_path, bbox_inches="tight", dpi=300)
@@ -265,17 +269,23 @@ def plot_fig1():
 
 
 def plot_fig2():
-    """Generate fig2_comm_activation.pdf (Comm Tanh vs ReLU across A-E + speed summary)."""
+    """Generate comm_activation.pdf (Comm Tanh vs ReLU in the five Comm settings of the paper's
+    Fig. 6: 5x1, 10x1, 15x1, 15x2, 15x4, + speed summary)."""
     paper_data = load_paper_curves()
+    # REVIEW(Matthias): the paper's 2- and 4-mini-batch Comm curves are now paired with our 15x2 and
+    # 15x4 runs (were D = 10x2 and E = 10x4), as in Figure 1, Table 3 and the RMSE of Section 4.1
+    # (verification pass, 15 Dec).
     comm_paper_map = {
         "A": ("fig6a_comm_epochs", "5_epochs"),
         "B": ("fig6a_comm_epochs", "10_epochs"),
         "C": ("fig6a_comm_epochs", "15_epochs"),
-        "D": ("fig6b_comm_mb", "2_minibatches"),
-        "E": ("fig6b_comm_mb", "4_minibatches"),
+        "15x2": ("fig6b_comm_mb", "2_minibatches"),
+        "15x4": ("fig6b_comm_mb", "4_minibatches"),
     }
-    configs = ["A", "B", "C", "D", "E"]
-    fig, axes = plt.subplots(2, 3, figsize=(10.5, 5.5), constrained_layout=False)
+    configs = ["A", "B", "C", "15x2", "15x4"]
+    # REVIEW(Matthias): figsize 5.5 -> 5.2 in and tight_layout top 0.89 -> 0.955 (15 Dec), as in
+    # plot_fig1: removes the blank band between the legend and the panel titles; same panels.
+    fig, axes = plt.subplots(2, 3, figsize=(10.5, 5.2), constrained_layout=False)
     axes_flat = axes.flatten()
 
     relu_color = "#0072B2"
@@ -321,6 +331,26 @@ def plot_fig2():
             ax.annotate(
                 f"Tanh seed 8\n(final {finals_t[7]:.2f})",
                 xy=(1.75, seed8[-1]),
+                xytext=(1.12, -31.0),
+                fontsize=7.5,
+                color=outlier_color,
+                fontweight="bold",
+                arrowprops=dict(arrowstyle="->", color=outlier_color, lw=1.0),
+            )
+        # Highlight the Tanh 15x4 seed that drops in its last three logged points (seed 1, index 0)
+        if cfg == "15x4":
+            seed1 = sm_t[0]
+            ax.plot(
+                x_t,
+                seed1,
+                color=outlier_color,
+                linestyle="--",
+                linewidth=1.3,
+                label="Tanh seed 1 (drops at the end)",
+            )
+            ax.annotate(
+                f"Tanh seed 1\n(final {finals_t[0]:.2f})",
+                xy=(x_t[-1], seed1[-1]),
                 xytext=(1.12, -31.0),
                 fontsize=7.5,
                 color=outlier_color,
@@ -389,7 +419,7 @@ def plot_fig2():
     shared_labels = [
         r"ReLU (mean $\pm$ 95\% CI)",
         r"Tanh (mean $\pm$ 95\% CI)",
-        r"Tanh seed 8 ($5\times 1$)",
+        r"Single Tanh seed (8 in $5\times 1$, 1 in $15\times 4$)",
         r"Paper MAPPO (Yu et al.)",
     ]
     fig.legend(
@@ -405,12 +435,12 @@ def plot_fig2():
     )
 
     fig.suptitle(
-        r"Comm (simple\_speaker\_listener): ReLU vs. Tanh Activation Across $5\times 1$--$10\times 4$ ($n = 10$ seeds)",
+        r"Comm (simple\_speaker\_listener): ReLU vs. Tanh in the Five Comm Settings of the Paper's Fig.~6 ($n = 10$ seeds)",
         fontsize=11.0,
         fontweight="bold",
         y=0.985,
     )
-    fig.tight_layout(rect=[0.0, 0.0, 1.0, 0.89])
+    fig.tight_layout(rect=[0.0, 0.0, 1.0, 0.955])
 
     out_path = OUT_DIR / "comm_activation.pdf"
     fig.savefig(out_path, bbox_inches="tight", dpi=300)

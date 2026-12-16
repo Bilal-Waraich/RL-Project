@@ -150,9 +150,11 @@ def log_only_finals(folder_path, seeds=("seed1", "seed2", "seed3")):
 
 
 def interpolate_curves(runs, grid):
-    """Interpolate each (steps, vals) run onto a common step grid."""
+    """Interpolate each (steps, vals) run onto a common step grid; return mean and sample SD."""
     mat = np.array([np.interp(grid, steps, vals) for steps, vals in runs])
-    return np.mean(mat, axis=0), np.std(mat, axis=0)
+    # REVIEW(Xingrun): sample SD (ddof=1), as in the left panel and the report (was ddof=0, which
+    # made the bands about 18% too narrow with 3 seeds) (verification pass, 15 Dec).
+    return np.mean(mat, axis=0), np.std(mat, axis=0, ddof=1)
 
 
 def smooth_ema(y, alpha=0.25):
@@ -180,7 +182,9 @@ def main():
         }
     )
 
-    fig, (ax_left, ax_right) = plt.subplots(1, 2, figsize=(11.5, 4.2))
+    # REVIEW(Xingrun): figsize 11.5 x 4.2 -> 8.0 x 2.92 in (same aspect ratio and printed height), so
+    # that the text prints at about 6-9 pt instead of 4-6 pt at \linewidth (verification pass, 15 Dec).
+    fig, (ax_left, ax_right) = plt.subplots(1, 2, figsize=(8.0, 2.92))
     paper_data = load_paper_curves()
 
     # --- Left Panel: final return per setting ---
@@ -272,14 +276,16 @@ def main():
         color="#1f77b4",
         linestyle="--",
         linewidth=2.0,
-        label=r"Paper MAPPO ($15\times 1$, Yu et al.)",
+        label=r"Paper MAPPO ($15\times 1$)",
         zorder=4,
     )
     p_c_fin = float(paper_data["fig6a_comm_epochs"]["summary"]["15_epochs"]["last_10pct_mean"])
 
+    # REVIEW(Xingrun): legend labels shortened so that the legend stays clear of the curves at the
+    # smaller figure size (verification pass, 15 Dec).
     right_specs = [
         (
-            r"BenchMARL MAPPO ($15\times 1$, 3s)",
+            r"BenchMARL MAPPO",
             load_benchmarl_csv_runs(
                 os.path.join(BENCHMARL_COMM, "benchmarl_rmappo_tanh", "C_ep15_mb1")
             ),
@@ -288,7 +294,7 @@ def main():
             2.0,
         ),
         (
-            "QMIX Double-Q (3s)",
+            "QMIX double-Q",
             load_benchmarl_csv_runs(
                 os.path.join(BENCHMARL_COMM, "compare_tanh_same", "qmix_doubleq_fix")
             ),
@@ -297,7 +303,7 @@ def main():
             1.7,
         ),
         (
-            "QMIX Authors' Preset (3s)",
+            "QMIX authors'",
             load_benchmarl_csv_runs(
                 os.path.join(BENCHMARL_COMM, "compare_tanh_same", "qmix_authors_fix")
             ),
@@ -306,7 +312,7 @@ def main():
             1.7,
         ),
         (
-            "MADDPG Gumbel (3s)",
+            "MADDPG Gumbel",
             load_benchmarl_csv_runs(
                 os.path.join(BENCHMARL_COMM, "compare_tanh_same", "maddpg_discrete")
             ),
@@ -315,7 +321,7 @@ def main():
             1.7,
         ),
         (
-            "MADDPG Gumbel Authors (3s)",
+            "MADDPG Gumbel authors'",
             load_benchmarl_csv_runs(
                 os.path.join(BENCHMARL_COMM, "compare_tanh_same", "maddpg_authors")
             ),
@@ -336,7 +342,7 @@ def main():
         m_fin, sd_fin, _ = final_ten_percent_stats(runs)
         summary_rows.append((label, m_fin, sd_fin))
 
-    # Plain QMIX (no double-Q) diverges off-scale; record for printout & annotate.
+    # Plain QMIX (no double-Q) diverges off-scale; record for the printout.
     plain_qmix_runs = load_benchmarl_csv_runs(
         os.path.join(BENCHMARL_COMM, "compare_tanh_same", "qmix")
     )
@@ -348,15 +354,18 @@ def main():
     ax_right.set_ylabel("Episode Return (team sum)")
     ax_right.set_title("Comm (Tanh): MAPPO vs. Off-Policy Baselines")
     ax_right.grid(True, linestyle="--", alpha=0.4)
-    ax_right.legend(loc="lower right", frameon=True, framealpha=0.9, ncol=1, fontsize=7.3)
-    ax_right.text(
-        0.02,
-        0.03,
-        f"Plain QMIX diverges:\n{pq_m:.1f} $\\pm$ {pq_sd:.1f}",
-        transform=ax_right.transAxes,
-        fontsize=7.2,
-        color="#444444",
-        bbox=dict(boxstyle="round,pad=0.25", facecolor="white", edgecolor="#cccccc", alpha=0.88),
+    # REVIEW(Xingrun): the "Plain QMIX diverges" box was dropped (it collided with the legend at the
+    # smaller figure size) and the legend made more compact; the plain-QMIX value is given in
+    # Section 4.2.3 and printed below (verification pass, 15 Dec).
+    ax_right.legend(
+        loc="lower right",
+        frameon=True,
+        framealpha=0.9,
+        ncol=1,
+        fontsize=7.0,
+        labelspacing=0.25,
+        handlelength=1.6,
+        borderaxespad=0.3,
     )
 
     fig.tight_layout(w_pad=2.2)
