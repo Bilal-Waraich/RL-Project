@@ -52,7 +52,7 @@ GRID_COLOR = "#e5e5e5"
 GRID_CFG = {
     (5, 1): "A",
     (5, 2): "5x2",
-    (5, 4): None,
+    (5, 4): "5x4",
     (10, 1): "B",
     (10, 2): "D",
     (10, 4): "E",
@@ -61,10 +61,11 @@ GRID_CFG = {
     (15, 4): "15x4",
 }
 
-CFG_ORDER = ["A", "5x2", "B", "C", "D", "15x2", "E", "15x4"]
+CFG_ORDER = ["A", "5x2", "B", "C", "5x4", "D", "15x2", "E", "15x4"]
 CFG_LABEL = {
     "A": r"$5\times 1$",
     "5x2": r"$5\times 2$",
+    "5x4": r"$5\times 4$",
     "B": r"$10\times 1$",
     "D": r"$10\times 2$",
     "E": r"$10\times 4$",
@@ -77,6 +78,7 @@ CFG_COLOR = {
     "5x2": "#805ad5",
     "B": "#38a169",
     "C": "#d69e2e",
+    "5x4": "#00b5d8",
     "D": "#dd6b20",
     "15x2": "#e53e3e",
     "E": "#d53f8c",
@@ -103,8 +105,8 @@ def plot_fig3() -> Path:
 
     envs = [
         ("spread", "Spread (20M steps, thr = -120)", 1),
-        ("reference", "Reference (10M steps, thr = -11)", 2),
-        ("comm", "Comm ReLU (10M steps, thr = -14)", 2),
+        ("reference", "Reference (3M steps, thr = -11)", 2),
+        ("comm", "Comm ReLU (2M steps, thr = -14)", 2),
     ]
     epochs_list = [5, 10, 15]
     mb_list = [1, 2, 4]
@@ -235,7 +237,7 @@ def plot_fig3() -> Path:
     handles, labels = ax_mov.get_legend_handles_labels()
     fig.legend(
         handles, labels,
-        loc="lower center", ncol=8, frameon=False,
+        loc="lower center", ncol=9, frameon=False,
         bbox_to_anchor=(0.5, -0.01), handletextpad=0.3, columnspacing=1.0
     )
 
@@ -277,7 +279,7 @@ def plot_fig4() -> Path:
         }
         for phase_tag, label, color, ls in [
             ("kllog", "Phase 1: No KL cap", c_p1, "-"),
-            ("klstop00078", r"Phase 2: KL stop ($\le 0.0078$)", c_p2, "-"),
+            ("klstop00078", r"Phase 2: KL stop (threshold $0.0078$)", c_p2, "-"),
         ]:
             curves = []
             steps = None
@@ -293,9 +295,6 @@ def plot_fig4() -> Path:
             std = arr.std(axis=0, ddof=1)
             ax.plot(steps, mean, color=color, lw=1.6, ls=ls, label=phase_legends[phase_tag], zorder=3)
             ax.fill_between(steps, mean - std, mean + std, color=color, alpha=0.18, lw=0, zorder=2)
-
-        ax.axhline(-112.0, color="#555555", lw=0.9, ls="--", zorder=1)
-        ax.text(0.4, -111.2, "Best Spread (-112.0)", fontsize=7.0, color="#555555")
 
         ax.legend(
             loc="lower right", frameon=True, framealpha=0.92,
@@ -319,7 +318,7 @@ def plot_fig4() -> Path:
         Line2D([0], [0], color=c_p2, lw=1.8, ls="-"),
     ]
     fig.legend(
-        top_handles, ["Phase 1: No KL cap", r"Phase 2: KL stop ($\le 0.0078$)"],
+        top_handles, ["Phase 1: No KL cap", r"Phase 2: KL stop (threshold $0.0078$)"],
         loc="upper center", ncol=2, frameon=False,
         bbox_to_anchor=(0.5, 1.01), fontsize=8.5
     )

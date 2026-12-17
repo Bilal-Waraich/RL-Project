@@ -56,6 +56,8 @@ CONFIG_META = {
     "C": {"label": r"$15\times 1$", "color": "#D55E00"},
     "D": {"label": r"$10\times 2$", "color": "#CC79A7"},
     "E": {"label": r"$10\times 4$", "color": "#E69F00"},
+    "15x2": {"label": r"$15\times 2$", "color": "#CC79A7"},
+    "15x4": {"label": r"$15\times 4$", "color": "#E69F00"},
 }
 
 
@@ -265,16 +267,19 @@ def plot_fig1():
 
 
 def plot_fig2():
-    """Generate fig2_comm_activation.pdf (Comm Tanh vs ReLU across A-E + speed summary)."""
+    """Generate fig2_comm_activation.pdf (Comm Tanh vs ReLU in the paper's five Fig. 6 Comm settings
+    5x1, 10x1, 15x1, 15x2, 15x4 + speed summary)."""
     paper_data = load_paper_curves()
+    # The paper's 2- and 4-mini-batch Comm curves are taken to be at 15 epochs (as in plot_fig1), so they are
+    # paired with 15x2 and 15x4 (were D = 10x2 and E = 10x4, before the Tanh 15x2/15x4 runs were on main).
     comm_paper_map = {
         "A": ("fig6a_comm_epochs", "5_epochs"),
         "B": ("fig6a_comm_epochs", "10_epochs"),
         "C": ("fig6a_comm_epochs", "15_epochs"),
-        "D": ("fig6b_comm_mb", "2_minibatches"),
-        "E": ("fig6b_comm_mb", "4_minibatches"),
+        "15x2": ("fig6b_comm_mb", "2_minibatches"),
+        "15x4": ("fig6b_comm_mb", "4_minibatches"),
     }
-    configs = ["A", "B", "C", "D", "E"]
+    configs = ["A", "B", "C", "15x2", "15x4"]
     fig, axes = plt.subplots(2, 3, figsize=(10.5, 5.5), constrained_layout=False)
     axes_flat = axes.flatten()
 
@@ -405,7 +410,7 @@ def plot_fig2():
     )
 
     fig.suptitle(
-        r"Comm (simple\_speaker\_listener): ReLU vs. Tanh Activation Across $5\times 1$--$10\times 4$ ($n = 10$ seeds)",
+        r"Comm (simple\_speaker\_listener): ReLU vs. Tanh Activation in the Five Comm Settings of the Paper's Fig.~6 ($n = 10$ seeds)",
         fontsize=11.0,
         fontweight="bold",
         y=0.985,

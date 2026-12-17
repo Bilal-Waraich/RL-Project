@@ -4,10 +4,10 @@ TMLR-style reproducibility report for Yu et al. (2022), *The Surprising Effectiv
 
 ## Regenerating Figures
 
-From the repository root (`RL-Project/`), run:
+From the repository root (`RL-Project/`), run the scripts with the repository's virtual environment (`.venv/` at the repository root, which has matplotlib, pandas, NumPy and SciPy):
 
 ```bash
-PY=on-policy/.venv/bin/python
+PY=.venv/bin/python
 $PY report/scripts/plot_core_and_activation.py
 $PY report/scripts/plot_ablation_and_kl.py
 $PY report/scripts/plot_benchmarl.py
