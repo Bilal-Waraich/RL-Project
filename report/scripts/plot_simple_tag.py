@@ -51,23 +51,39 @@ def setup_style() -> None:
         "text.latex.preamble": r"\usepackage{lmodern}",
         "pdf.fonttype": 42,
         "ps.fonttype": 42,
-        "font.size": 7,
-        "axes.titlesize": 7.5,
-        "axes.labelsize": 7,
-        "xtick.labelsize": 6.5,
-        "ytick.labelsize": 6.5,
-        "legend.fontsize": 6,
-        "axes.linewidth": 0.6,
-        "xtick.major.width": 0.6,
-        "ytick.major.width": 0.6,
-        "xtick.major.size": 2.5,
-        "ytick.major.size": 2.5,
+        "font.size": 10,
+        "axes.titlesize": 11,
+        "axes.labelsize": 10,
+        "xtick.labelsize": 9,
+        "ytick.labelsize": 9,
+        "legend.fontsize": 8.5,
         "axes.spines.top": False,
         "axes.spines.right": False,
         "axes.grid": True,
         "grid.alpha": 0.25,
         "grid.linestyle": "--",
     })
+
+
+# Every panel of Figure 7 gets the same cell and the same axes box (inches),
+# so (a) left, (a) right and (b) print at identical size side by side.
+CELL_W, CELL_H = 5.6, 4.3
+AX_L, AX_R, AX_B, AX_T = 0.78, 0.15, 0.6, 0.4
+
+
+def make_panels(n: int):
+    fig = plt.figure(figsize=(CELL_W * n, CELL_H))
+    W = CELL_W * n
+    axes = [
+        fig.add_axes([
+            (i * CELL_W + AX_L) / W,
+            AX_B / CELL_H,
+            (CELL_W - AX_L - AX_R) / W,
+            (CELL_H - AX_B - AX_T) / CELL_H,
+        ])
+        for i in range(n)
+    ]
+    return fig, axes
 
 
 def plot_fig6() -> dict:
@@ -82,7 +98,7 @@ def plot_fig6() -> dict:
     df_cp_sum = read_data_csv("tagstd_sweep/crossplay/crossplay_stochastic_summary.csv")
     n_seeds = int(df_sp.groupby("config")["seed"].nunique().min())
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(4.3, 2.15))
+    fig, (ax1, ax2) = make_panels(2)
 
     # --- Panel (a): Self-play learning curves ---
     sp_stats = {}
@@ -98,7 +114,7 @@ def plot_fig6() -> dict:
         sd = piv_smooth.std(axis=1, ddof=1).values
 
         ax1.plot(
-            steps, mean, color=COLORS[cfg], lw=1.1, label=CONFIG_LABELS[cfg]
+            steps, mean, color=COLORS[cfg], lw=1.8, label=CONFIG_LABELS[cfg]
         )
         ax1.fill_between(
             steps, mean - sd, mean + sd, color=COLORS[cfg], alpha=0.16
@@ -107,15 +123,13 @@ def plot_fig6() -> dict:
         tail = piv.iloc[-int(len(piv) * 0.1) :].mean(axis=0)
         sp_stats[cfg] = (float(tail.mean()), float(tail.std(ddof=1)))
 
-    ax1.set_title(rf"Self-play ({n_seeds} seeds)")
-    ax1.set_xlabel("Env.\\ steps (M)")
-    ax1.set_ylabel("Predator touches / episode")
+    ax1.set_title(rf"(a) Self-Play Learning Curves (2M Steps, {n_seeds} Seeds)")
+    ax1.set_xlabel("Environment Steps (M)")
+    ax1.set_ylabel("Predator Touches per Episode")
     ax1.set_xlim(0, 2.0)
     ax1.set_ylim(0, 1.75)
-    ax1.xaxis.set_major_formatter(ticker.FormatStrFormatter("%.1f"))
-    ax1.set_xticks([0, 0.5, 1.0, 1.5, 2.0])
-    ax1.legend(loc="upper right", frameon=True, framealpha=0.9,
-               handlelength=1.4, borderpad=0.3, labelspacing=0.25)
+    ax1.xaxis.set_major_formatter(ticker.FuncFormatter(lambda v, _: f"{v:g}M"))
+    ax1.legend(loc="upper right", frameon=True, framealpha=0.9)
 
     # --- Panel (b): Cross-play additive model ---
     # Grand mean over the learned-vs-learned cross-play matrix (exclude the random and
@@ -124,15 +138,15 @@ def plot_fig6() -> dict:
     mu = float(cp_learned["touches"].mean())
     n_runs = int((cp_learned["pred_cfg"] + cp_learned["pred_seed"].astype(str)).nunique())
 
-    ax2.axvline(0.0, color="gray", linestyle="--", lw=0.7, alpha=0.7)
-    ax2.axhline(0.0, color="gray", linestyle="--", lw=0.7, alpha=0.7)
+    ax2.axvline(0.0, color="gray", linestyle="--", lw=1.0, alpha=0.7)
+    ax2.axhline(0.0, color="gray", linestyle="--", lw=1.0, alpha=0.7)
 
     offsets = {
-        "A": (0.04, 0.035, "left", "bottom"),
-        "B": (-0.04, 0.035, "right", "bottom"),
-        "C": (0.04, -0.03, "left", "top"),
-        "D": (-0.06, 0.03, "right", "bottom"),
-        "E": (-0.06, -0.03, "right", "top"),
+        "A": (0.025, 0.02, "left", "bottom"),
+        "B": (-0.025, 0.02, "right", "bottom"),
+        "C": (0.025, -0.02, "left", "top"),
+        "D": (-0.025, 0.02, "right", "bottom"),
+        "E": (-0.025, -0.02, "right", "top"),
     }
     cp_stats = {}
     for _, row in df_cp_sum.iterrows():
@@ -151,9 +165,9 @@ def plot_fig6() -> dict:
             fmt="o",
             color=COLORS[cfg],
             ecolor=COLORS[cfg],
-            elinewidth=0.9,
-            capsize=2,
-            markersize=4,
+            elinewidth=1.3,
+            capsize=3,
+            markersize=7,
             label=CONFIG_LABELS[cfg],
             zorder=4,
         )
@@ -164,20 +178,19 @@ def plot_fig6() -> dict:
             xytext=(px + dx, py + dy),
             ha=ha,
             va=va,
-            fontsize=6,
+            fontsize=8.5,
             fontweight="bold",
             color=COLORS[cfg],
         )
 
-    ax2.set_title(rf"${n_runs}\times {n_runs}$ cross-play ($\mu = {mu:.2f}$)")
-    ax2.set_xlabel(r"Predator strength effect")
-    ax2.set_ylabel("Prey strength effect")
-    ax2.set_xlim(-0.75, 0.95)
+    ax2.set_title(rf"(b) ${n_runs}\times {n_runs}$ Cross-Play Additive Model ($\mu = {mu:.2f}$ touches/ep)")
+    ax2.set_xlabel(r"Predator Strength Effect (touches above $\mu$)")
+    ax2.set_ylabel("Prey Strength Effect (touches prevented)")
+    ax2.set_xlim(-0.62, 0.86)
     ax2.set_ylim(-0.42, 0.36)
 
-    fig.tight_layout(w_pad=0.8)
     out_path = os.path.join(FIG_DIR, "simple_tag_selfplay_crossplay.pdf")
-    fig.savefig(out_path, bbox_inches="tight")
+    fig.savefig(out_path)
     plt.close(fig)
     return {"out_path": out_path, "sp_stats": sp_stats, "cp_stats": cp_stats, "mu": mu}
 
@@ -187,7 +200,7 @@ def plot_fig7() -> dict:
     df_bl = read_data_csv("tagfixprey_sweep/baseline/baseline_stochastic.csv")
     df_sum = read_data_csv("tagfixprey_sweep/baseline/baseline_stochastic_summary.csv")
 
-    fig, ax = plt.subplots(figsize=(2.2, 2.15))
+    fig, (ax,) = make_panels(1)
 
     fp_stats = {}
     for cfg in CONFIGS:
@@ -204,10 +217,10 @@ def plot_fig7() -> dict:
             steps,
             mean,
             color=COLORS[cfg],
-            lw=1.0,
+            lw=1.9,
             marker="o",
-            markersize=1.6,
-            label=CONFIG_LABELS[cfg],
+            markersize=3.2,
+            label=f"{CONFIG_LABELS[cfg]} ({n_seeds} seeds)",
         )
         ax.fill_between(
             steps, mean - sd, mean + sd, color=COLORS[cfg], alpha=0.14
@@ -221,31 +234,51 @@ def plot_fig7() -> dict:
         }
 
     # EPyMARL reference lines and random baseline
-    ax.axhline(1.85, color="#333333", linestyle="--", lw=0.8, zorder=2)
-    ax.text(19.8, 1.88, "EPyMARL (per-pred.)", ha="right", va="bottom",
-            fontsize=5.5, color="#333333")
-    ax.axhline(0.62, color="#666666", linestyle="-.", lw=0.8, zorder=2)
-    ax.text(19.8, 0.65, "EPyMARL (team sum)", ha="right", va="bottom",
-            fontsize=5.5, color="#555555")
+    ax.axhline(1.85, color="#333333", linestyle="--", lw=1.3, zorder=2)
+    ax.text(
+        19.8,
+        1.88,
+        "EPyMARL ref. (per-predator: 1.85)",
+        ha="right",
+        va="bottom",
+        fontsize=8.5,
+        color="#333333",
+    )
+
+    ax.axhline(0.62, color="#666666", linestyle="-.", lw=1.3, zorder=2)
+    ax.text(
+        19.8,
+        0.65,
+        "EPyMARL ref. (3-predator sum: 0.62)",
+        ha="right",
+        va="bottom",
+        fontsize=8.5,
+        color="#555555",
+    )
+
     rand_val = float(df_bl.loc[df_bl["pred_cfg"] == "random", "touches"].iloc[0])
-    ax.axhline(rand_val, color="#888888", linestyle=":", lw=0.8, zorder=2)
-    ax.text(19.8, rand_val + 0.03, "Random", ha="right", va="bottom",
-            fontsize=5.5, color="#666666")
+    ax.axhline(rand_val, color="#888888", linestyle=":", lw=1.3, zorder=2)
+    ax.text(
+        19.8,
+        rand_val + 0.03,
+        f"Random predators ({rand_val:.2f})",
+        ha="right",
+        va="bottom",
+        fontsize=8.3,
+        color="#666666",
+    )
 
-    ax.set_title("vs.\\ frozen MADDPG prey")
-    ax.set_xlabel("Env.\\ steps (M)")
-    ax.set_ylabel("Predator touches / episode")
+    ax.set_title("IPPO Predators vs. Frozen EPyMARL MADDPG Prey (simple_tag)")
+    ax.set_xlabel("Environment Steps (M)")
+    ax.set_ylabel("Predator Touches per Episode (200-ep stochastic eval)")
     ax.set_xlim(0, 20.3)
-    ax.set_ylim(-0.02, 2.85)
+    ax.set_ylim(-0.02, 2.6)
     ax.set_yticks([0, 0.5, 1.0, 1.5, 2.0])
-    ax.set_xticks([0, 5, 10, 15, 20])
-    ax.legend(loc="upper left", frameon=True, framealpha=0.92, ncol=2,
-              handlelength=1.0, columnspacing=0.6, borderpad=0.3,
-              labelspacing=0.2, fontsize=5.5)
+    ax.xaxis.set_major_formatter(ticker.FuncFormatter(lambda v, _: f"{v:g}M"))
+    ax.legend(loc="upper left", frameon=True, framealpha=0.92, ncol=2)
 
-    fig.tight_layout()
     out_path = os.path.join(FIG_DIR, "simple_tag_fixed_prey.pdf")
-    fig.savefig(out_path, bbox_inches="tight")
+    fig.savefig(out_path)
     plt.close(fig)
     return {"out_path": out_path, "fp_stats": fp_stats, "rand_val": rand_val, "summary_rows": len(df_sum)}
 
