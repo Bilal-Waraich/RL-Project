@@ -65,6 +65,27 @@ def setup_style() -> None:
     })
 
 
+# Every panel of Figure 7 gets the same cell and the same axes box (inches),
+# so (a) left, (a) right and (b) print at identical size side by side.
+CELL_W, CELL_H = 5.6, 4.3
+AX_L, AX_R, AX_B, AX_T = 0.78, 0.15, 0.6, 0.4
+
+
+def make_panels(n: int):
+    fig = plt.figure(figsize=(CELL_W * n, CELL_H))
+    W = CELL_W * n
+    axes = [
+        fig.add_axes([
+            (i * CELL_W + AX_L) / W,
+            AX_B / CELL_H,
+            (CELL_W - AX_L - AX_R) / W,
+            (CELL_H - AX_B - AX_T) / CELL_H,
+        ])
+        for i in range(n)
+    ]
+    return fig, axes
+
+
 def plot_fig6() -> dict:
     """Generate Figure 6: simple_tag self-play curves and 25x25 cross-play additive model.
 
@@ -77,7 +98,7 @@ def plot_fig6() -> dict:
     df_cp_sum = read_data_csv("tagstd_sweep/crossplay/crossplay_stochastic_summary.csv")
     n_seeds = int(df_sp.groupby("config")["seed"].nunique().min())
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.3))
+    fig, (ax1, ax2) = make_panels(2)
 
     # --- Panel (a): Self-play learning curves ---
     sp_stats = {}
@@ -107,7 +128,7 @@ def plot_fig6() -> dict:
     ax1.set_ylabel("Predator Touches per Episode")
     ax1.set_xlim(0, 2.0)
     ax1.set_ylim(0, 1.75)
-    ax1.xaxis.set_major_formatter(ticker.FormatStrFormatter("%gM"))
+    ax1.xaxis.set_major_formatter(ticker.FuncFormatter(lambda v, _: f"{v:g}M"))
     ax1.legend(loc="upper right", frameon=True, framealpha=0.9)
 
     # --- Panel (b): Cross-play additive model ---
@@ -168,9 +189,8 @@ def plot_fig6() -> dict:
     ax2.set_xlim(-0.62, 0.86)
     ax2.set_ylim(-0.42, 0.36)
 
-    fig.tight_layout(w_pad=2.2)
     out_path = os.path.join(FIG_DIR, "simple_tag_selfplay_crossplay.pdf")
-    fig.savefig(out_path, bbox_inches="tight")
+    fig.savefig(out_path)
     plt.close(fig)
     return {"out_path": out_path, "sp_stats": sp_stats, "cp_stats": cp_stats, "mu": mu}
 
@@ -180,7 +200,7 @@ def plot_fig7() -> dict:
     df_bl = read_data_csv("tagfixprey_sweep/baseline/baseline_stochastic.csv")
     df_sum = read_data_csv("tagfixprey_sweep/baseline/baseline_stochastic_summary.csv")
 
-    fig, ax = plt.subplots(figsize=(8.0, 4.6))
+    fig, (ax,) = make_panels(1)
 
     fp_stats = {}
     for cfg in CONFIGS:
@@ -252,13 +272,13 @@ def plot_fig7() -> dict:
     ax.set_xlabel("Environment Steps (M)")
     ax.set_ylabel("Predator Touches per Episode (100-ep stochastic eval)")
     ax.set_xlim(0, 20.3)
-    ax.set_ylim(-0.02, 2.35)
-    ax.xaxis.set_major_formatter(ticker.FormatStrFormatter("%gM"))
+    ax.set_ylim(-0.02, 2.6)
+    ax.set_yticks([0, 0.5, 1.0, 1.5, 2.0])
+    ax.xaxis.set_major_formatter(ticker.FuncFormatter(lambda v, _: f"{v:g}M"))
     ax.legend(loc="upper left", frameon=True, framealpha=0.92, ncol=2)
 
-    fig.tight_layout()
     out_path = os.path.join(FIG_DIR, "simple_tag_fixed_prey.pdf")
-    fig.savefig(out_path, bbox_inches="tight")
+    fig.savefig(out_path)
     plt.close(fig)
     return {"out_path": out_path, "fp_stats": fp_stats, "rand_val": rand_val, "summary_rows": len(df_sum)}
 
