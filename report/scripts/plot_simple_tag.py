@@ -32,7 +32,15 @@ SHORT_LABELS = {
     "D": r"$10\times 2$",
     "E": r"$10\times 4$",
 }
-COLORS = {c: fs.cfg_color(c) for c in CONFIGS}
+# Figure 7 keeps its original colours (matplotlib tab10) rather than the
+# shared per-configuration palette in fig_style.
+COLORS = {
+    "A": "#1f77b4",
+    "B": "#d62728",
+    "C": "#2ca02c",
+    "D": "#ff7f0e",
+    "E": "#9467bd",
+}
 
 
 def read_data_csv(rel_path: str) -> pd.DataFrame:
