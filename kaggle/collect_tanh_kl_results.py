@@ -107,7 +107,7 @@ def main():
                 print(f"[ok  ] collected {stem}")
                 collected += 1
 
-    print(f"\nCollected {collected}/12 runs into {OUT}")
+    print(f"\nCollected {collected}/{len(CONFIGS) * len(SEEDS)} runs into {OUT}")
     if collected > 0:
         r = subprocess.run(
             [sys.executable, str(MAKE_SUMMARY), str(OUT), str(OUT / "summary.csv")],

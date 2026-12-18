@@ -275,8 +275,8 @@ def plot_fig4(kl_mode: str = "auto") -> Path:
         configs = [
             ("5x1", 5, 1, r"$5\times 1$"),
             ("5x2", 5, 2, r"$5\times 2$"),
-            ("15x1", 15, 1, r"$15\times 1$"),
             ("10x4", 10, 4, r"$10\times 4$"),
+            ("15x1", 15, 1, r"$15\times 1$"),
             ("15x2", 15, 2, r"$15\times 2$"),
             ("15x4", 15, 4, r"$15\times 4$"),
         ]
