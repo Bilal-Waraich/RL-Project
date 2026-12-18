@@ -255,7 +255,7 @@ def plot_fig4() -> Path:
         ("15x2", 15, 2, r"$15\times 2$ (30 updates/iter)"),
     ]
 
-    fig, axes = plt.subplots(2, 2, figsize=(9.6, 6.2), sharex=True, sharey=True)
+    fig, axes = plt.subplots(1, 4, figsize=(9.6, 2.75), sharex=True, sharey=True)
     axes = axes.ravel()
 
     c_p1 = "#d95f02"   # orange-red: uncapped Phase 1
@@ -267,12 +267,11 @@ def plot_fig4() -> Path:
         s2 = summary[(summary["config"] == cfg) & (summary["phase"] == "phase2_klstop00078")]
         phase_legends = {
             "kllog": (
-                f"No cap: {s1['final_return'].mean():.1f} $\\pm$ {s1['final_return'].std(ddof=1):.1f} "
-                f"({s1['eff_updates_per_iter'].mean():.1f} upd, KL {s1['kl_median'].mean():.4f})"
+                f"No cap: {s1['final_return'].mean():.1f} $\\pm$ {s1['final_return'].std(ddof=1):.1f}"
             ),
             "klstop00078": (
                 f"KL cap: {s2['final_return'].mean():.1f} $\\pm$ {s2['final_return'].std(ddof=1):.1f} "
-                f"({s2['eff_updates_per_iter'].mean():.1f} upd, KL {s2['kl_median'].mean():.4f})"
+                f"({s2['eff_updates_per_iter'].mean():.1f} upd.)"
             ),
         }
         for phase_tag, label, color, ls in [
@@ -295,11 +294,12 @@ def plot_fig4() -> Path:
             ax.fill_between(steps, mean - std, mean + std, color=color, alpha=0.18, lw=0, zorder=2)
 
         ax.axhline(-112.0, color="#555555", lw=0.9, ls="--", zorder=1)
-        ax.text(0.4, -111.2, "Best Spread (-112.0)", fontsize=7.0, color="#555555")
+        ax.text(0.4, -111.2, "Best Spread ($-112.0$)", fontsize=6.5, color="#555555")
 
         ax.legend(
             loc="lower right", frameon=True, framealpha=0.92,
-            edgecolor="#dddddd", fontsize=7.0, handlelength=1.6,
+            edgecolor="#dddddd", fontsize=6.5, handlelength=1.2,
+            borderpad=0.3, labelspacing=0.25, handletextpad=0.4,
         )
 
         ax.set_title(title, fontweight="bold", color=INK, pad=6)
@@ -308,10 +308,10 @@ def plot_fig4() -> Path:
         ax.set_xlim(0, 20.0)
         ax.set_ylim(-158, -108)
 
-    axes[2].set_xlabel("Environment steps (millions)")
-    axes[3].set_xlabel("Environment steps (millions)")
+    for ax in axes:
+        ax.set_xlabel("Env.\\ steps (M)")
+        ax.set_xticks([0, 5, 10, 15, 20])
     axes[0].set_ylabel("Average episode return")
-    axes[2].set_ylabel("Average episode return")
 
     from matplotlib.lines import Line2D
     top_handles = [
@@ -321,9 +321,9 @@ def plot_fig4() -> Path:
     fig.legend(
         top_handles, ["Phase 1: No KL cap", r"Phase 2: KL stop ($\le 0.0078$)"],
         loc="upper center", ncol=2, frameon=False,
-        bbox_to_anchor=(0.5, 1.01), fontsize=8.5
+        bbox_to_anchor=(0.5, 1.06), fontsize=8.5
     )
-    fig.tight_layout(rect=[0, 0, 1, 0.96])
+    fig.tight_layout(rect=[0, 0, 1, 0.97], w_pad=0.6)
 
     out_path = FIG_DIR / "kl_stopping.pdf"
     fig.savefig(out_path, bbox_inches="tight", pad_inches=0.08)
