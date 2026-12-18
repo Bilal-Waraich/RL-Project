@@ -32,7 +32,7 @@ ORG_REPO = "Bilal-Waraich/RL-Project"
 DEFAULT_BRANCH = "feature/kl-diagnostics"
 
 # config name -> (ppo_epoch, num_mini_batch); names follow the E2/E3 ablations
-CONFIGS = {"A": (5, 1), "5x2": (5, 2), "C": (15, 1), "15x2": (15, 2)}
+CONFIGS = {"A": (5, 1), "5x2": (5, 2), "C": (15, 1), "10x4": (10, 4), "15x2": (15, 2), "15x4": (15, 4)}
 PHASE_CONFIGS = ["A", "5x2", "C", "15x2"]
 PHASE_SEEDS = [1, 2, 3]
 
@@ -85,9 +85,12 @@ def setup_cells(token, branch):
     return [clone, install, hardware]
 
 
-def job_cells(cfg, seed, mode, threshold, steps="20000000"):
+def job_cells(cfg, seed, mode, threshold, steps="20000000", tanh=False):
     """Cells that run ONE (config, seed, mode) job and collect its artifacts."""
-    tag_expr = 'f"spread_{CFG}_seed{SEED}_' + mode_tag(mode, threshold) + '"'
+    act_prefix = "tanh_" if tanh else ""
+    tag_expr = 'f"spread_' + act_prefix + '{CFG}_seed{SEED}_' + mode_tag(mode, threshold) + '"'
+    tanh_extra = ' + ["--use_ReLU"]' if tanh else ""
+    tanh_comment = "  # --use_ReLU is store_false: selects Tanh" if tanh else ""
     params = code(
         "# 4. The single job of this kernel\n"
         "import sys\n"
@@ -95,6 +98,7 @@ def job_cells(cfg, seed, mode, threshold, steps="20000000"):
         "SEED = %d\n"
         "MODE = \"%s\"       # log = KL logging only; stop = KL-based early stopping\n"
         "KL_THRESHOLD = \"%s\"\n"
+        "TANH = %r\n"
         "CONFIGS = %r\n"
         "epochs, minibatch = CONFIGS[CFG]\n"
         "tag = %s\n"
@@ -106,9 +110,9 @@ def job_cells(cfg, seed, mode, threshold, steps="20000000"):
         "       \"--num_mini_batch\", str(minibatch), \"--episode_length\", \"25\",\n"
         "       \"--num_env_steps\", \"%s\", \"--ppo_epoch\", str(epochs),\n"
         "       \"--gain\", \"0.01\", \"--lr\", \"7e-4\", \"--critic_lr\", \"7e-4\",\n"
-        "       \"--use_wandb\"] + extra        # --use_wandb is store_false: this means TensorBoard\n"
+        "       \"--use_wandb\"]%s + extra        # --use_wandb is store_false: this means TensorBoard%s\n"
         "print(\" \".join(cmd), flush=True)" % (
-            cfg, seed, mode, threshold, CONFIGS, tag_expr, steps))
+            cfg, seed, mode, threshold, tanh, CONFIGS, tag_expr, steps, tanh_extra, tanh_comment))
     run = code(
         "# 5. Run it (logs to train.log)\n"
         "import os, subprocess, time\n"
@@ -149,7 +153,7 @@ def job_cells(cfg, seed, mode, threshold, steps="20000000"):
         "import numpy, torch, gym\n"
         "json.dump({\"tag\": tag, \"config\": CFG, \"seed\": SEED, \"epochs\": epochs,\n"
         "           \"minibatches\": minibatch, \"mode\": MODE, \"kl_threshold\": KL_THRESHOLD,\n"
-        "           \"steps\": %s, \"envs\": 128, \"final_return\": final_return,\n"
+        "           \"tanh\": TANH, \"steps\": %s, \"envs\": 128, \"final_return\": final_return,\n"
         "           \"kl_updates_total\": kl_rows, \"kl_early_stops\": kl_early_stops,\n"
         "           \"wall_s\": round(wall_s, 1), \"returncode\": returncode,\n"
         "           \"repo\": %r, \"branch\": BRANCH, \"repo_commit\": commit,\n"
@@ -224,7 +228,9 @@ def main():
     ap.add_argument("--threshold", default="0.02", help="KL threshold for --phase stop")
     ap.add_argument("--branch", default=DEFAULT_BRANCH)
     ap.add_argument("--out", type=Path, default=HERE / "kernels")
+    ap.add_argument("--configs", default=",".join(PHASE_CONFIGS), help="Comma-separated configs to generate")
     ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--tanh", action="store_true", help="Pass --use_ReLU (store_false) to select Tanh activation")
     a = ap.parse_args()
 
     token = os.environ.get("GITHUB_TOKEN")
@@ -237,14 +243,16 @@ def main():
         write_kernel(a.out, "mappo-spread-kl-smoke", "MAPPO spread KL smoke", smoke_cells(token))
         return
 
-    for cfg in PHASE_CONFIGS:
+    act_slug = "tanh-" if a.tanh else ""
+    act_title = "tanh " if a.tanh else ""
+    for cfg in [c.strip() for c in a.configs.split(",") if c.strip()]:
         for seed in PHASE_SEEDS:
-            name = "mappo-spread-%s-%s-seed-%d" % (mode_tag(a.phase, a.threshold), cfg.lower(), seed)
-            title = "MAPPO spread %s %s seed %d" % (mode_tag(a.phase, a.threshold), cfg, seed)
+            name = "mappo-spread-%s%s-%s-seed-%d" % (act_slug, mode_tag(a.phase, a.threshold), cfg.lower(), seed)
+            title = "MAPPO spread %s%s %s seed %d" % (act_title, mode_tag(a.phase, a.threshold), cfg, seed)
             write_kernel(a.out, name, title,
                          [header_md(cfg, seed, a.phase)]
                          + setup_cells(token, a.branch)
-                         + job_cells(cfg, seed, a.phase, a.threshold))
+                         + job_cells(cfg, seed, a.phase, a.threshold, tanh=a.tanh))
 
 
 if __name__ == "__main__":

@@ -5,10 +5,9 @@
 
 ## 1. Core Reproduction & Ablations (RQ1)
 - **Summary**: `reproduction_runs/results_all.md` and `reproduction_runs/README.md`
-- **Per-run curves**: `reproduction_runs/{spread,reference,comm/relu,comm/tanh}/`
-  - Each run folder `<scenario>_<config>_seed<n>/` has `DONE.json`, `summary.json`, `train.log`.
-  - Ablations (`5x2`, `15x2`, `15x4`) are in `<game>/ablation_epochs_x_minibatches/`.
-  - All 10 seeds per config/scenario (290 runs total on Kaggle CPU, ~670 notebook-hours).
+- **Per-run curves**: `reproduction_runs/{spread/tanh,reference/relu,comm/relu,comm/tanh}/`
+  - Each run folder `<env>_<epochs>x<minibatches>_seed<n>/` has `DONE.json`, `summary.json`, `train.log`.
+  - All 10 seeds per config/scenario (350 runs total on Kaggle CPU; Comm Tanh omits `5x2`).
 - **Cross-env / mechanism data** (also on `origin/simple-tag` under `on-policy/onpolicy/scripts/results/cross_env/`):
   - `analysis_stdout.txt`, `cells.csv`, `coop_per_seed.csv`, `per_seed.csv`, `profile_corr.csv`, `tests.txt` (includes `|ratio - 1|` and entropy correlations).
 

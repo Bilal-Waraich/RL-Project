@@ -51,11 +51,11 @@ def load_paper_curves():
 T_CRIT_95 = 2.262157
 
 CONFIG_META = {
-    "A": {"label": r"$5\times 1$", "color": "#0072B2"},
-    "B": {"label": r"$10\times 1$", "color": "#009E73"},
-    "C": {"label": r"$15\times 1$", "color": "#D55E00"},
-    "D": {"label": r"$10\times 2$", "color": "#CC79A7"},
-    "E": {"label": r"$10\times 4$", "color": "#E69F00"},
+    "5x1": {"label": r"$5\times 1$", "color": "#0072B2"},
+    "10x1": {"label": r"$10\times 1$", "color": "#009E73"},
+    "15x1": {"label": r"$15\times 1$", "color": "#D55E00"},
+    "10x2": {"label": r"$10\times 2$", "color": "#CC79A7"},
+    "10x4": {"label": r"$10\times 4$", "color": "#E69F00"},
     "15x2": {"label": r"$15\times 2$", "color": "#CC79A7"},
     "15x4": {"label": r"$15\times 4$", "color": "#E69F00"},
 }
@@ -68,8 +68,6 @@ def load_curves(subdir: str, prefix: str, cfg: str, n_seeds: int = 10):
     steps = None
     for seed in range(1, n_seeds + 1):
         run_dir = BASE_DIR / subdir / f"{prefix}_{cfg}_seed{seed}"
-        if not run_dir.exists():
-            run_dir = BASE_DIR / subdir / "ablation_epochs_x_minibatches" / f"{prefix}_{cfg}_seed{seed}"
         with open(run_dir / "summary.json", "r") as f:
             summary = json.load(f)
         reward_keys = sorted(k for k in summary if k.endswith("average_episode_rewards"))
@@ -115,7 +113,7 @@ def plot_fig1():
     envs = [
         {
             "title": "Spread (3 agents)",
-            "subdir": "spread",
+            "subdir": "spread/tanh",
             "prefix": "spread",
             "paper_env": "spread",
             "smooth": 15,
@@ -124,7 +122,7 @@ def plot_fig1():
         },
         {
             "title": "Reference (2 agents)",
-            "subdir": "reference",
+            "subdir": "reference/relu",
             "prefix": "reference",
             "paper_env": "reference",
             "smooth": 3,
@@ -134,7 +132,7 @@ def plot_fig1():
         {
             "title": "Comm [ReLU] (2 agents)",
             "subdir": "comm/relu",
-            "prefix": "comm_relu",
+            "prefix": "comm",
             "paper_env": "comm",
             "smooth": 3,
             "xlim": (0, 2.0),
@@ -146,9 +144,9 @@ def plot_fig1():
         {
             "row_label": "Varying PPO Epochs",
             "configs": {
-                "spread": ["A", "B", "C"],
-                "reference": ["A", "B", "C"],
-                "comm": ["A", "B", "C"],
+                "spread": ["5x1", "10x1", "15x1"],
+                "reference": ["5x1", "10x1", "15x1"],
+                "comm": ["5x1", "10x1", "15x1"],
             },
             "labels": [r"$5\times 1$", r"$10\times 1$", r"$15\times 1$"],
             "colors": ["#0072B2", "#009E73", "#D55E00"],
@@ -160,9 +158,9 @@ def plot_fig1():
         {
             "row_label": "Varying Mini-Batches",
             "configs": {
-                "spread": ["B", "D", "E"],
-                "reference": ["C", "15x2", "15x4"],
-                "comm": ["C", "15x2", "15x4"],
+                "spread": ["10x1", "10x2", "10x4"],
+                "reference": ["15x1", "15x2", "15x4"],
+                "comm": ["15x1", "15x2", "15x4"],
             },
             "labels": ["1 mini-batch", "2 mini-batches", "4 mini-batches"],
             "colors": ["#009E73", "#CC79A7", "#E69F00"],
@@ -273,13 +271,13 @@ def plot_fig2():
     # The paper's 2- and 4-mini-batch Comm curves are taken to be at 15 epochs (as in plot_fig1), so they are
     # paired with 15x2 and 15x4 (were D = 10x2 and E = 10x4, before the Tanh 15x2/15x4 runs were on main).
     comm_paper_map = {
-        "A": ("fig6a_comm_epochs", "5_epochs"),
-        "B": ("fig6a_comm_epochs", "10_epochs"),
-        "C": ("fig6a_comm_epochs", "15_epochs"),
+        "5x1": ("fig6a_comm_epochs", "5_epochs"),
+        "10x1": ("fig6a_comm_epochs", "10_epochs"),
+        "15x1": ("fig6a_comm_epochs", "15_epochs"),
         "15x2": ("fig6b_comm_mb", "2_minibatches"),
         "15x4": ("fig6b_comm_mb", "4_minibatches"),
     }
-    configs = ["A", "B", "C", "15x2", "15x4"]
+    configs = ["5x1", "10x1", "15x1", "15x2", "15x4"]
     fig, axes = plt.subplots(2, 3, figsize=(10.5, 5.5), constrained_layout=False)
     axes_flat = axes.flatten()
 
@@ -295,7 +293,7 @@ def plot_fig2():
         ax = axes_flat[idx]
 
         # ReLU
-        steps_r, curves_r, finals_r = load_curves("comm/relu", "comm_relu", cfg)
+        steps_r, curves_r, finals_r = load_curves("comm/relu", "comm", cfg)
         sm_r = smooth_curves(curves_r, 3)
         mean_r, ci_r = mean_and_ci95(sm_r)
         x_r = steps_r / 1e6
@@ -312,8 +310,8 @@ def plot_fig2():
         ax.plot(x_t, mean_t, color=tanh_color, label=r"Tanh (mean $\pm$ 95\% CI)")
         ax.fill_between(x_t, mean_t - ci_t, mean_t + ci_t, color=tanh_color, alpha=0.18, linewidth=0)
 
-        # Highlight non-converging Tanh A seed (seed 8, index 7)
-        if cfg == "A":
+        # Highlight non-converging Tanh 5x1 seed (seed 8, index 7)
+        if cfg == "5x1":
             seed8 = sm_t[7]
             ax.plot(
                 x_t,

@@ -248,7 +248,7 @@ def plot_fig7() -> dict:
         color="#666666",
     )
 
-    ax.set_title("IPPO Predators vs. Frozen EPyMARL MADDPG Prey (simple_tag)")
+    ax.set_title("IPPO Predators vs. Frozen EPyMARL MADDPG Prey (Tag)")
     ax.set_xlabel("Environment Steps (M)")
     ax.set_ylabel("Predator Touches per Episode (100-ep stochastic eval)")
     ax.set_xlim(0, 20.3)
