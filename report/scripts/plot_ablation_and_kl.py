@@ -301,8 +301,9 @@ def plot_fig4(kl_mode: str = "auto") -> Path:
         ]
         configs = [c for c in configs if c[0] in present]
 
-    nrows, ncols = (2, 3) if has_2x3 else (2, 2)
-    figsize = (9.6, 4.3) if has_2x3 else (7.6, 4.3)
+    # Four configurations go in one row so the figure stays short on the page.
+    nrows, ncols = (2, 3) if has_2x3 else (1, 4)
+    figsize = (9.6, 4.3) if has_2x3 else (9.6, 2.75)
     fig, axes = plt.subplots(nrows, ncols, figsize=figsize, sharex=True, sharey=True)
     axes = axes.ravel()
     if has_2x3 and len(configs) < 6:
@@ -371,8 +372,9 @@ def plot_fig4(kl_mode: str = "auto") -> Path:
 
         ax.legend(
             loc="lower right", frameon=True, framealpha=0.92,
-            edgecolor="#dddddd", fontsize=7.0, handlelength=1.4,
-            borderpad=0.35, labelspacing=0.3,
+            edgecolor="#dddddd", fontsize=7.0 if has_2x3 else 6.3,
+            handlelength=1.4 if has_2x3 else 1.0,
+            borderpad=0.35 if has_2x3 else 0.25, labelspacing=0.3 if has_2x3 else 0.2,
         )
 
         ax.set_title(title, fontweight="bold", color=INK, pad=6)
@@ -390,10 +392,10 @@ def plot_fig4(kl_mode: str = "auto") -> Path:
         axes[0].set_ylabel("Average episode return")
         axes[3].set_ylabel("Average episode return")
     else:
-        axes[2].set_xlabel("Environment steps (millions)")
-        axes[3].set_xlabel("Environment steps (millions)")
+        for ax in axes:
+            ax.set_xlabel("Env.\\ steps (M)")
+            ax.set_xticks([0, 5, 10, 15, 20])
         axes[0].set_ylabel("Average episode return")
-        axes[2].set_ylabel("Average episode return")
 
     from matplotlib.lines import Line2D
     top_handles = [
@@ -408,9 +410,12 @@ def plot_fig4(kl_mode: str = "auto") -> Path:
     fig.legend(
         top_handles, top_labels,
         loc="upper center", ncol=2, frameon=False,
-        bbox_to_anchor=(0.5, 1.01), fontsize=8.5
+        bbox_to_anchor=(0.5, 1.01 if has_2x3 else 1.06), fontsize=8.5
     )
-    fig.tight_layout(rect=[0, 0, 1, 0.96])
+    if has_2x3:
+        fig.tight_layout(rect=[0, 0, 1, 0.96])
+    else:
+        fig.tight_layout(rect=[0, 0, 1, 0.97], w_pad=0.6)
 
     out_path = FIG_DIR / "kl_stopping.pdf"
     fig.savefig(out_path, bbox_inches="tight", pad_inches=0.08)
