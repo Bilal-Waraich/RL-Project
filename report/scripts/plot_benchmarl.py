@@ -31,13 +31,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-plt.rcParams.update({
-    "text.usetex": True,
-    "font.family": "serif",
-    "text.latex.preamble": r"\usepackage{lmodern}",
-    "pdf.fonttype": 42,
-    "ps.fonttype": 42,
-})
+import fig_style as fs
+
+fs.apply()
 
 
 REPORT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -165,22 +161,8 @@ def smooth_ema(y, alpha=0.25):
 
 
 def main():
-    plt.rcParams.update(
-        {
-            "font.size": 9.5,
-            "axes.titlesize": 10.5,
-            "axes.labelsize": 9.5,
-            "legend.fontsize": 8.0,
-            "xtick.labelsize": 8.5,
-            "ytick.labelsize": 8.5,
-            "axes.spines.top": False,
-            "axes.spines.right": False,
-            "pdf.fonttype": 42,
-            "ps.fonttype": 42,
-        }
-    )
 
-    fig, (ax_left, ax_right) = plt.subplots(1, 2, figsize=(11.5, 4.2))
+    fig, (ax_left, ax_right) = plt.subplots(1, 2, figsize=(fs.TEXT_W, 2.7))
     paper_data = load_paper_curves()
 
     # --- Left Panel: final return per setting ---
@@ -221,19 +203,18 @@ def main():
         [o[0] for o in orig],
         yerr=[o[1] for o in orig],
         fmt="D",
-        markersize=4.5,
-        color="#1f77b4",
-        markeredgewidth=1.4,
-        capsize=3.5,
-        elinewidth=1.4,
+        markersize=3,
+        color=fs.PAIR[0],
+        capsize=2,
+        elinewidth=0.9,
         linewidth=0,
         label="Original code, our runs (Tanh, 3 seeds)",
         zorder=4,
     )
 
     series_left = [
-        (r"BenchMARL MAPPO (3 seeds)", bm_means, bm_stds, "#ff7f0e", "s", offsets[1]),
-        (r"BenchMARL No-Norm (3 seeds)", nn_means, nn_stds, "#7f7f7f", "^", offsets[2]),
+        (r"BenchMARL MAPPO (3 seeds)", bm_means, bm_stds, fs.PAIR[1], "s", offsets[1]),
+        (r"BenchMARL, no normalization (3 seeds)", nn_means, nn_stds, fs.NEUTRAL, "^", offsets[2]),
     ]
 
     for label, means, stds, color, marker, off in series_left:
@@ -243,9 +224,9 @@ def main():
             yerr=stds,
             fmt=marker,
             color=color,
-            markersize=4.5,
-            capsize=3.5,
-            elinewidth=1.4,
+            markersize=3,
+            capsize=2,
+            elinewidth=0.9,
             linewidth=0,
             label=label,
             zorder=3,
@@ -253,13 +234,13 @@ def main():
 
 
     ax_left.set_xticks(x)
-    ax_left.set_xticklabels([lbl for _, _, lbl in CONFIGS])
-    ax_left.set_ylabel("Final Episode Return (team sum)")
-    ax_left.set_xlabel(r"PPO Configuration (Epochs $\times$ Mini-batches)")
-    ax_left.set_title(r"MAPPO Reimplementation \& Value-Norm Ablation (Comm)")
+    ax_left.set_xticklabels([c.replace("x", r"$\times$") for c, _, _ in CONFIGS], fontsize=fs.TINY_PT)
+    ax_left.set_ylabel("Final return (team sum)")
+    ax_left.set_xlabel(r"Configuration (epochs $\times$ mini-batches)")
+    ax_left.set_title("MAPPO: original code vs.\\ BenchMARL")
     ax_left.set_ylim(-25.5, -10.5)
-    ax_left.grid(axis="y", linestyle="--", alpha=0.4)
-    ax_left.legend(loc="lower left", frameon=True, framealpha=0.9, fontsize=7.6)
+    ax_left.grid(axis="x", visible=False)
+    ax_left.legend(loc="lower left", fontsize=fs.TINY_PT)
 
     # --- Right Panel: Off-policy baselines vs MAPPO (0-2M steps) ---
     grid = np.linspace(16000.0, 1987200.0, 125)
@@ -269,10 +250,10 @@ def main():
     ax_right.plot(
         p_c_pts[:, 0] / 1e6,
         p_c_pts[:, 1],
-        color="#1f77b4",
-        linestyle="--",
-        linewidth=2.0,
-        label=r"Paper MAPPO ($15\times 1$, Yu et al.)",
+        color=fs.PAPER,
+        linestyle=fs.PAPER_LS,
+        linewidth=fs.LW_REF,
+        label=r"Yu et al. (2022), $15\times 1$, digitized",
         zorder=4,
     )
     p_c_fin = float(paper_data["fig6a_comm_epochs"]["summary"]["15_epochs"]["last_10pct_mean"])
@@ -283,45 +264,45 @@ def main():
             load_benchmarl_csv_runs(
                 os.path.join(BENCHMARL_COMM, "benchmarl_rmappo_tanh", "C_ep15_mb1")
             ),
-            "#ff7f0e",
+            fs.PAIR[1],
             "-",
-            2.0,
+            fs.LW,
         ),
         (
             "QMIX Double-Q (3s)",
             load_benchmarl_csv_runs(
                 os.path.join(BENCHMARL_COMM, "compare_tanh_same", "qmix_doubleq_fix")
             ),
-            "#2ca02c",
+            "#009E73",
             "-",
-            1.7,
+            fs.LW,
         ),
         (
-            "QMIX Authors' Preset (3s)",
+            "QMIX, authors' preset (3s)",
             load_benchmarl_csv_runs(
                 os.path.join(BENCHMARL_COMM, "compare_tanh_same", "qmix_authors_fix")
             ),
-            "#17becf",
+            "#56B4E9",
             "-",
-            1.7,
+            fs.LW,
         ),
         (
             "MADDPG Gumbel (3s)",
             load_benchmarl_csv_runs(
                 os.path.join(BENCHMARL_COMM, "compare_tanh_same", "maddpg_discrete")
             ),
-            "#d62728",
+            "#CC79A7",
             "-",
-            1.7,
+            fs.LW,
         ),
         (
-            "MADDPG Gumbel Authors (3s)",
+            "MADDPG Gumbel, authors' preset (3s)",
             load_benchmarl_csv_runs(
                 os.path.join(BENCHMARL_COMM, "compare_tanh_same", "maddpg_authors")
             ),
-            "#9467bd",
+            "#7570B3",
             "-",
-            1.8,
+            fs.LW,
         ),
     ]
 
@@ -331,7 +312,7 @@ def main():
         mean_s = smooth_ema(mean_c, alpha=0.35)
         ax_right.plot(grid_m, mean_s, color=color, linestyle=ls, linewidth=lw, label=label)
         ax_right.fill_between(
-            grid_m, mean_s - std_c, mean_s + std_c, color=color, alpha=0.14
+            grid_m, mean_s - std_c, mean_s + std_c, color=color, alpha=fs.BAND_ALPHA * 0.8
         )
         m_fin, sd_fin, _ = final_ten_percent_stats(runs)
         summary_rows.append((label, m_fin, sd_fin))
@@ -344,24 +325,24 @@ def main():
 
     ax_right.set_xlim(0.0, 2.0)
     ax_right.set_ylim(-48.0, -9.0)
-    ax_right.set_xlabel("Environment Steps (Millions)")
-    ax_right.set_ylabel("Episode Return (team sum)")
-    ax_right.set_title("Comm (Tanh): MAPPO vs. Off-Policy Baselines")
-    ax_right.grid(True, linestyle="--", alpha=0.4)
-    ax_right.legend(loc="lower right", frameon=True, framealpha=0.9, ncol=1, fontsize=7.3)
+    ax_right.set_xlabel(fs.STEPS_LABEL)
+    ax_right.set_ylabel("Episode return (team sum)")
+    ax_right.set_title("MAPPO vs.\\ off-policy baselines")
+    ax_right.legend(loc="lower right", ncol=1, fontsize=fs.TINY_PT)
     ax_right.text(
-        0.02,
         0.03,
+        0.97,
         f"Plain QMIX diverges:\n{pq_m:.1f} $\\pm$ {pq_sd:.1f}",
         transform=ax_right.transAxes,
-        fontsize=7.2,
+        va="top",
+        fontsize=fs.TINY_PT,
         color="#444444",
-        bbox=dict(boxstyle="round,pad=0.25", facecolor="white", edgecolor="#cccccc", alpha=0.88),
+        bbox=dict(boxstyle="square,pad=0.25", facecolor="white", edgecolor="#cccccc", alpha=0.9),
     )
 
-    fig.tight_layout(w_pad=2.2)
+    fig.tight_layout(w_pad=1.0)
     os.makedirs(os.path.dirname(OUT_PDF), exist_ok=True)
-    fig.savefig(OUT_PDF, bbox_inches="tight")
+    fs.save(fig, OUT_PDF)
     plt.close(fig)
 
     print(f"Saved: {OUT_PDF} ({os.path.getsize(OUT_PDF)} bytes)")

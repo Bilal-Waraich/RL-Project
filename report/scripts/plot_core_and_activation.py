@@ -12,27 +12,9 @@ from matplotlib.lines import Line2D
 import numpy as np
 import pandas as pd
 
-# Publication-quality matplotlib configuration
-mpl.rcParams.update({
-    "text.usetex": True,
-    "font.family": "serif",
-    "text.latex.preamble": r"\usepackage{lmodern}",
-    "font.size": 9.5,
-    "axes.titlesize": 10.5,
-    "axes.titleweight": "bold",
-    "axes.labelsize": 9.5,
-    "xtick.labelsize": 8.5,
-    "ytick.labelsize": 8.5,
-    "legend.fontsize": 8.5,
-    "axes.spines.top": False,
-    "axes.spines.right": False,
-    "axes.grid": True,
-    "grid.alpha": 0.25,
-    "grid.linestyle": "--",
-    "lines.linewidth": 1.8,
-    "pdf.fonttype": 42,
-    "ps.fonttype": 42,
-})
+import fig_style as fs
+
+fs.apply()
 
 REPORT_DIR = Path(__file__).resolve().parent.parent
 REPO_DIR = REPORT_DIR.parent
@@ -51,13 +33,8 @@ def load_paper_curves():
 T_CRIT_95 = 2.262157
 
 CONFIG_META = {
-    "5x1": {"label": r"$5\times 1$", "color": "#0072B2"},
-    "10x1": {"label": r"$10\times 1$", "color": "#009E73"},
-    "15x1": {"label": r"$15\times 1$", "color": "#D55E00"},
-    "10x2": {"label": r"$10\times 2$", "color": "#CC79A7"},
-    "10x4": {"label": r"$10\times 4$", "color": "#E69F00"},
-    "15x2": {"label": r"$15\times 2$", "color": "#CC79A7"},
-    "15x4": {"label": r"$15\times 4$", "color": "#E69F00"},
+    c: {"label": fs.cfg_label(c), "color": fs.cfg_color(c)}
+    for c in ["5x1", "10x1", "15x1", "10x2", "10x4", "15x2", "15x4"]
 }
 
 
@@ -130,7 +107,7 @@ def plot_fig1():
             "ylim": (-30, -6.5),
         },
         {
-            "title": "Comm [ReLU] (2 agents)",
+            "title": "Comm, ReLU (2 agents)",
             "subdir": "comm/relu",
             "prefix": "comm",
             "paper_env": "comm",
@@ -142,36 +119,32 @@ def plot_fig1():
 
     rows = [
         {
-            "row_label": "Varying PPO Epochs",
+            "row_label": "Varying epochs",
             "configs": {
                 "spread": ["5x1", "10x1", "15x1"],
                 "reference": ["5x1", "10x1", "15x1"],
                 "comm": ["5x1", "10x1", "15x1"],
             },
-            "labels": [r"$5\times 1$", r"$10\times 1$", r"$15\times 1$"],
-            "colors": ["#0072B2", "#009E73", "#D55E00"],
-            "legend_title": r"1 mini-batch",
+            "legend_cols": [0],
             "paper_prefix": "fig6a",
             "paper_suffix": "epochs",
             "paper_keys": ["5_epochs", "10_epochs", "15_epochs"],
         },
         {
-            "row_label": "Varying Mini-Batches",
+            "row_label": "Varying mini-batches",
             "configs": {
                 "spread": ["10x1", "10x2", "10x4"],
                 "reference": ["15x1", "15x2", "15x4"],
                 "comm": ["15x1", "15x2", "15x4"],
             },
-            "labels": ["1 mini-batch", "2 mini-batches", "4 mini-batches"],
-            "colors": ["#009E73", "#CC79A7", "#E69F00"],
-            "legend_title": "Spread: 10 epochs\nRef./Comm: 15 epochs",
+            "legend_cols": [0, 2],
             "paper_prefix": "fig6b",
             "paper_suffix": "mb",
             "paper_keys": ["1_minibatch", "2_minibatches", "4_minibatches"],
         },
     ]
 
-    fig, axes = plt.subplots(2, 3, figsize=(10.5, 5.6), constrained_layout=False)
+    fig, axes = plt.subplots(2, 3, figsize=(fs.TEXT_W, 3.9), constrained_layout=False)
 
     stats_summary = []
 
@@ -182,16 +155,15 @@ def plot_fig1():
             paper_curves = paper_data[paper_key]["curves"]
             env_cfgs = row_info["configs"][env["paper_env"]]
 
-            for cfg, label, color, p_key in zip(
-                env_cfgs, row_info["labels"], row_info["colors"], row_info["paper_keys"]
-            ):
+            for cfg, p_key in zip(env_cfgs, row_info["paper_keys"]):
+                label, color = fs.cfg_label(cfg), fs.cfg_color(cfg)
                 steps, curves, finals = load_curves(env["subdir"], env["prefix"], cfg)
                 smoothed = smooth_curves(curves, env["smooth"])
                 mean, ci95 = mean_and_ci95(smoothed)
                 x_m = steps / 1e6
 
                 ax.plot(x_m, mean, color=color, label=label, zorder=4)
-                ax.fill_between(x_m, mean - ci95, mean + ci95, color=color, alpha=0.18, linewidth=0, zorder=2)
+                ax.fill_between(x_m, mean - ci95, mean + ci95, color=color, alpha=fs.BAND_ALPHA, linewidth=0, zorder=2)
 
                 # Overlay digitized original paper curve in matching color (dashed)
                 p_pts = np.array(paper_curves[p_key], dtype=float)
@@ -199,8 +171,8 @@ def plot_fig1():
                     p_pts[:, 0] / 1e6,
                     p_pts[:, 1],
                     color=color,
-                    linestyle="--",
-                    linewidth=1.35,
+                    linestyle=fs.PAPER_LS,
+                    linewidth=fs.LW_REF,
                     alpha=0.85,
                     zorder=3,
                 )
@@ -210,56 +182,35 @@ def plot_fig1():
             ax.set_xlim(env["xlim"])
             ax.set_ylim(env["ylim"])
             if r_idx == 0:
-                ax.set_title(env["title"], pad=8)
+                ax.set_title(env["title"])
             if r_idx == 1:
-                ax.set_xlabel("Environment Steps (M)")
+                ax.set_xlabel(fs.STEPS_LABEL)
             if c_idx == 0:
-                ax.set_ylabel(f"{row_info['row_label']}\nEpisode Return")
+                ax.set_ylabel(f"{row_info['row_label']}\n{fs.RETURN_LABEL}")
 
-            if c_idx == 2:
-                handles, labels = ax.get_legend_handles_labels()
-                ax.legend(
-                    handles,
-                    labels,
-                    title=row_info["legend_title"],
-                    title_fontsize=7.8,
-                    loc="center left",
-                    bbox_to_anchor=(1.03, 0.5),
-                    frameon=True,
-                    framealpha=0.9,
-                    edgecolor="#CCCCCC",
-                    fontsize=8.2,
-                )
+            if c_idx in row_info["legend_cols"]:
+                ax.legend(loc="lower right")
 
     style_handles = [
-        Line2D([0], [0], color="#333333", linestyle="-", linewidth=1.6),
-        Line2D([0], [0], color="#333333", linestyle="--", linewidth=1.35),
+        Line2D([0], [0], color=fs.PAPER, linestyle="-", linewidth=fs.LW),
+        Line2D([0], [0], color=fs.PAPER, linestyle=fs.PAPER_LS, linewidth=fs.LW_REF),
     ]
     style_labels = [
         r"Ours (mean $\pm$ 95\% CI, $n = 10$)",
-        r"Original paper (Yu et al., 2022)",
+        r"Yu et al. (2022), digitized",
     ]
     fig.legend(
         style_handles,
         style_labels,
         loc="upper center",
-        bbox_to_anchor=(0.47, 0.945),
+        bbox_to_anchor=(0.5, 1.0),
         ncol=2,
-        frameon=True,
-        framealpha=0.9,
-        edgecolor="#CCCCCC",
-        fontsize=8.5,
+        frameon=False,
     )
-    fig.suptitle(
-        "Core MAPPO Reproduction vs. Original Paper",
-        fontsize=11.0,
-        fontweight="bold",
-        y=0.985,
-    )
-    fig.tight_layout(rect=[0.0, 0.0, 0.90, 0.89])
+    fig.tight_layout(rect=[0.0, 0.0, 1.0, 0.95], h_pad=0.6, w_pad=0.6)
 
     out_path = OUT_DIR / "core_reproduction.pdf"
-    fig.savefig(out_path, bbox_inches="tight", dpi=300)
+    fs.save(fig, out_path)
     plt.close(fig)
     return out_path, stats_summary
 
@@ -278,11 +229,10 @@ def plot_fig2():
         "15x4": ("fig6b_comm_mb", "4_minibatches"),
     }
     configs = ["5x1", "10x1", "15x1", "15x2", "15x4"]
-    fig, axes = plt.subplots(2, 3, figsize=(10.5, 5.5), constrained_layout=False)
+    fig, axes = plt.subplots(2, 3, figsize=(fs.TEXT_W, 3.7), constrained_layout=False)
     axes_flat = axes.flatten()
 
-    relu_color = "#0072B2"
-    tanh_color = "#D55E00"
+    relu_color, tanh_color = fs.PAIR
     outlier_color = "#8B0000"
 
     threshold = -14.0
@@ -305,10 +255,10 @@ def plot_fig2():
         x_t = steps_t / 1e6
 
         ax.plot(x_r, mean_r, color=relu_color, label=r"ReLU (mean $\pm$ 95\% CI)")
-        ax.fill_between(x_r, mean_r - ci_r, mean_r + ci_r, color=relu_color, alpha=0.18, linewidth=0)
+        ax.fill_between(x_r, mean_r - ci_r, mean_r + ci_r, color=relu_color, alpha=fs.BAND_ALPHA, linewidth=0)
 
         ax.plot(x_t, mean_t, color=tanh_color, label=r"Tanh (mean $\pm$ 95\% CI)")
-        ax.fill_between(x_t, mean_t - ci_t, mean_t + ci_t, color=tanh_color, alpha=0.18, linewidth=0)
+        ax.fill_between(x_t, mean_t - ci_t, mean_t + ci_t, color=tanh_color, alpha=fs.BAND_ALPHA, linewidth=0)
 
         # Highlight non-converging Tanh 5x1 seed (seed 8, index 7)
         if cfg == "5x1":
@@ -317,18 +267,17 @@ def plot_fig2():
                 x_t,
                 seed8,
                 color=outlier_color,
-                linestyle="--",
-                linewidth=1.3,
+                linestyle=":",
+                linewidth=fs.LW,
                 label="Tanh seed 8 (non-conv.)",
             )
             ax.annotate(
                 f"Tanh seed 8\n(final {finals_t[7]:.2f})",
                 xy=(1.75, seed8[-1]),
                 xytext=(1.12, -31.0),
-                fontsize=7.5,
+                fontsize=fs.TINY_PT,
                 color=outlier_color,
-                fontweight="bold",
-                arrowprops=dict(arrowstyle="->", color=outlier_color, lw=1.0),
+                arrowprops=dict(arrowstyle="->", color=outlier_color, lw=0.7),
             )
 
         p_grp, p_key = comm_paper_map[cfg]
@@ -336,21 +285,21 @@ def plot_fig2():
         ax.plot(
             p_pts[:, 0] / 1e6,
             p_pts[:, 1],
-            color="#333333",
-            linestyle="--",
-            linewidth=1.3,
+            color=fs.PAPER,
+            linestyle=fs.PAPER_LS,
+            linewidth=fs.LW_REF,
             alpha=0.85,
             label="Paper MAPPO (Yu et al.)",
             zorder=3,
         )
 
-        ax.set_title(CONFIG_META[cfg]["label"], pad=6)
+        ax.set_title(CONFIG_META[cfg]["label"])
         ax.set_xlim(0, 2.0)
         ax.set_ylim(-40, -8.5)
         if idx >= 3:
-            ax.set_xlabel("Environment Steps (M)")
+            ax.set_xlabel(fs.STEPS_LABEL)
         if idx % 3 == 0:
-            ax.set_ylabel("Episode Return")
+            ax.set_ylabel(fs.RETURN_LABEL)
 
         # Compute steps to reach threshold on unsmoothed mean
         raw_mean_r = curves_r.mean(axis=0)
@@ -366,57 +315,41 @@ def plot_fig2():
     ax6 = axes_flat[5]
     x_pos = np.arange(len(configs))
     width = 0.36
-    bars_r = ax6.bar(x_pos - width / 2, steps_to_thresh["ReLU"], width, color=relu_color, alpha=0.88, label="ReLU")
-    bars_t = ax6.bar(x_pos + width / 2, steps_to_thresh["Tanh"], width, color=tanh_color, alpha=0.88, label="Tanh")
+    ax6.bar(x_pos - width / 2, steps_to_thresh["ReLU"], width, color=relu_color, alpha=0.88, label="ReLU")
+    ax6.bar(x_pos + width / 2, steps_to_thresh["Tanh"], width, color=tanh_color, alpha=0.88, label="Tanh")
 
-    for bar in bars_r:
-        h = bar.get_height()
-        ax6.text(bar.get_x() + bar.get_width() / 2 - 0.02, h + 0.04, f"{h:.2f}", ha="center", va="bottom", fontsize=6.6, color=relu_color, fontweight="bold")
-    for bar in bars_t:
-        h = bar.get_height()
-        ax6.text(bar.get_x() + bar.get_width() / 2 + 0.02, h + 0.04, f"{h:.2f}", ha="center", va="bottom", fontsize=6.6, color=tanh_color, fontweight="bold")
-
-    ax6.set_title(r"Convergence Speed (Steps to Return $\ge -14$)", pad=6)
+    ax6.set_title(r"Steps to return $\ge -14$")
     ax6.set_xticks(x_pos)
-    ax6.set_xticklabels([CONFIG_META[c]["label"] for c in configs], fontsize=8.0)
-    ax6.set_ylabel("Environment Steps (M)")
+    ax6.set_xticklabels([c.replace("x", r"$\times$") for c in configs], fontsize=fs.TINY_PT)
+    ax6.set_ylabel(fs.STEPS_LABEL)
     ax6.set_xlabel("Configuration")
+    ax6.grid(axis="x", visible=False)
     ax6.set_ylim(0, 2.05)
 
     shared_handles = [
-        Line2D([0], [0], color=relu_color, linestyle="-", linewidth=1.8),
-        Line2D([0], [0], color=tanh_color, linestyle="-", linewidth=1.8),
-        Line2D([0], [0], color=outlier_color, linestyle="--", linewidth=1.3),
-        Line2D([0], [0], color="#333333", linestyle="--", linewidth=1.35),
+        Line2D([0], [0], color=relu_color, linestyle="-", linewidth=fs.LW),
+        Line2D([0], [0], color=tanh_color, linestyle="-", linewidth=fs.LW),
+        Line2D([0], [0], color=outlier_color, linestyle=":", linewidth=fs.LW),
+        Line2D([0], [0], color=fs.PAPER, linestyle=fs.PAPER_LS, linewidth=fs.LW_REF),
     ]
     shared_labels = [
         r"ReLU (mean $\pm$ 95\% CI)",
         r"Tanh (mean $\pm$ 95\% CI)",
         r"Tanh seed 8 ($5\times 1$)",
-        r"Paper MAPPO (Yu et al.)",
+        r"Yu et al. (2022), digitized",
     ]
     fig.legend(
         shared_handles,
         shared_labels,
         loc="upper center",
-        bbox_to_anchor=(0.5, 0.945),
+        bbox_to_anchor=(0.5, 1.0),
         ncol=4,
-        frameon=True,
-        framealpha=0.9,
-        edgecolor="#CCCCCC",
-        fontsize=8.2,
+        frameon=False,
     )
-
-    fig.suptitle(
-        r"Comm (simple\_speaker\_listener): ReLU vs. Tanh Activation in the Five Comm Settings of the Paper's Fig.~6 ($n = 10$ seeds)",
-        fontsize=11.0,
-        fontweight="bold",
-        y=0.985,
-    )
-    fig.tight_layout(rect=[0.0, 0.0, 1.0, 0.89])
+    fig.tight_layout(rect=[0.0, 0.0, 1.0, 0.95], h_pad=0.6, w_pad=0.6)
 
     out_path = OUT_DIR / "comm_activation.pdf"
-    fig.savefig(out_path, bbox_inches="tight", dpi=300)
+    fs.save(fig, out_path)
     plt.close(fig)
     return out_path, summary_rows
 
