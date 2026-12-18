@@ -22,22 +22,9 @@ import matplotlib.patches as mpatches
 import numpy as np
 import pandas as pd
 
-# Publication styling
-plt.rcParams.update({
-    "text.usetex": True,
-    "font.family": "serif",
-    "text.latex.preamble": r"\usepackage{lmodern}",
-    "pdf.fonttype": 42,
-    "ps.fonttype": 42,
-    "font.size": 8.5,
-    "axes.titlesize": 9.5,
-    "axes.labelsize": 8.5,
-    "xtick.labelsize": 8,
-    "ytick.labelsize": 8,
-    "legend.fontsize": 7.5,
-    "axes.spines.top": False,
-    "axes.spines.right": False,
-})
+import fig_style as fs
+
+fs.apply()
 
 REPORT_DIR = Path(__file__).resolve().parent.parent
 REPO_DIR = REPORT_DIR.parent
@@ -50,7 +37,7 @@ FIG_DIR.mkdir(parents=True, exist_ok=True)
 
 INK = "#1a1a1a"
 MUTED = "#555555"
-GRID_COLOR = "#e5e5e5"
+GRID_COLOR = fs.GRID
 
 # 3x3 grid mapping: (epochs, minibatches) -> config name
 GRID_CFG = {
@@ -77,17 +64,7 @@ CFG_LABEL = {
     "15x2": r"$15\times 2$",
     "15x4": r"$15\times 4$",
 }
-CFG_COLOR = {
-    "A": "#2b6cb0",
-    "5x2": "#805ad5",
-    "B": "#38a169",
-    "C": "#d69e2e",
-    "5x4": "#00b5d8",
-    "D": "#dd6b20",
-    "15x2": "#e53e3e",
-    "E": "#d53f8c",
-    "15x4": "#4a5568",
-}
+CFG_COLOR = {c: fs.cfg_color(c) for c in CFG_ORDER}
 
 
 def load_data_csv(rel_path: str) -> pd.DataFrame:
@@ -104,13 +81,16 @@ def plot_fig3() -> Path:
     cells = load_data_csv("cross_env/cells.csv")
     per_seed = load_data_csv("cross_env/coop_per_seed.csv")
 
-    fig = plt.figure(figsize=(11.2, 6.2))
-    gs = fig.add_gridspec(2, 6, height_ratios=[1.12, 1.0], hspace=0.42, wspace=0.45)
+    fig = plt.figure(figsize=(fs.TEXT_W, 4.5))
+    fig.subplots_adjust(left=0.075, right=0.995, top=0.95, bottom=0.12)
+    outer = fig.add_gridspec(2, 1, height_ratios=[1.12, 1.0], hspace=0.42)
+    gs_top = outer[0].subgridspec(1, 3, wspace=0.08)
+    gs_bot = outer[1].subgridspec(1, 2, wspace=0.08)
 
     envs = [
-        ("spread", "Spread (20M steps, thr = -120)", 1),
-        ("reference", "Reference (3M steps, thr = -11)", 2),
-        ("comm", "Comm ReLU (2M steps, thr = -14)", 2),
+        ("spread", r"Spread (20M steps, thr.\ $-120$)", 1),
+        ("reference", r"Reference (3M steps, thr.\ $-11$)", 2),
+        ("comm", r"Comm, ReLU (2M steps, thr.\ $-14$)", 2),
     ]
     epochs_list = [5, 10, 15]
     mb_list = [1, 2, 4]
@@ -118,7 +98,7 @@ def plot_fig3() -> Path:
     cmap = plt.get_cmap("YlGnBu")
 
     for idx, (env, title, dec) in enumerate(envs):
-        ax = fig.add_subplot(gs[0, 2 * idx : 2 * idx + 2])
+        ax = fig.add_subplot(gs_top[0, idx])
         sub = cells[cells["env"] == env].set_index("config")
 
         mat = np.full((3, 3), np.nan)
@@ -143,7 +123,7 @@ def plot_fig3() -> Path:
                         facecolor="#f0f0f0", edgecolor="#cccccc", hatch="///", lw=0.8
                     )
                     ax.add_patch(rect)
-                    ax.text(c, r, "not run", ha="center", va="center", fontsize=7.5, color="#777777")
+                    ax.text(c, r, "not run", ha="center", va="center", fontsize=fs.TINY_PT, color="#777777")
                     continue
 
                 row = sub.loc[cfg]
@@ -167,48 +147,49 @@ def plot_fig3() -> Path:
                 if pd.isna(steps):
                     spd_str = f"never ({never}/10)"
                 else:
-                    spd_str = f"thr: {steps / 1e6:.1f}M"
+                    spd_str = f"{steps / 1e6:.1f}M"
                     if never > 0:
                         spd_str += f" ({10 - never}/10)"
 
                 cfg_tag = CFG_LABEL[cfg]
-                ax.text(c, r - 0.27, cfg_tag, ha="center", va="center", fontsize=6.6, color=sub_color)
+                ax.text(c, r - 0.28, cfg_tag, ha="center", va="center", fontsize=5.2, color=sub_color)
                 ax.text(
                     c, r + 0.02,
-                    f"{val:.{dec}f} $\\pm$ {sd:.{dec}f}",
-                    ha="center", va="center", fontsize=7.2, fontweight="bold", color=txt_color
+                    f"${val:.{dec}f}{{\\pm}}{sd:.{dec}f}$",
+                    ha="center", va="center", fontsize=fs.TINY_PT, color=txt_color
                 )
-                ax.text(c, r + 0.29, spd_str, ha="center", va="center", fontsize=6.4, color=sub_color)
+                ax.text(c, r + 0.29, spd_str, ha="center", va="center", fontsize=5.2, color=sub_color)
 
         ax.set_xlim(-0.5, 2.5)
         ax.set_ylim(2.5, -0.5)
         ax.set_xticks(range(3))
         ax.set_xticklabels([str(m) for m in mb_list])
         ax.set_yticks(range(3))
-        ax.set_yticklabels([str(e) for e in epochs_list])
+        ax.set_yticklabels([str(e) for e in epochs_list] if idx == 0 else [])
         ax.set_xlabel("Mini-batches per epoch")
         if idx == 0:
             ax.set_ylabel("PPO epochs")
-        ax.set_title(title, pad=8, fontweight="bold", color=INK)
+        ax.set_title(title, color=INK)
+        ax.grid(False)
         for spine in ax.spines.values():
             spine.set_visible(False)
         ax.tick_params(length=0)
 
     # Panel (d): |ratio - 1| vs final return on Spread
     sp = per_seed[per_seed["env"] == "spread"].copy()
-    ax_mov = fig.add_subplot(gs[1, 0:3])
-    ax_ent = fig.add_subplot(gs[1, 3:6], sharey=ax_mov)
+    ax_mov = fig.add_subplot(gs_bot[0, 0])
+    ax_ent = fig.add_subplot(gs_bot[0, 1], sharey=ax_mov)
 
     for cfg in CFG_ORDER:
         g = sp[sp["config"] == cfg]
         ax_mov.scatter(
             g["movement"] * 1e3, g["score"],
-            s=30, color=CFG_COLOR[cfg], edgecolor="white", linewidth=0.7,
+            s=12, color=CFG_COLOR[cfg], edgecolor="white", linewidth=0.4,
             label=CFG_LABEL[cfg], zorder=3, alpha=0.92
         )
         ax_ent.scatter(
             g["entropy_final"], g["score"],
-            s=30, color=CFG_COLOR[cfg], edgecolor="white", linewidth=0.7,
+            s=12, color=CFG_COLOR[cfg], edgecolor="white", linewidth=0.4,
             label=CFG_LABEL[cfg], zorder=3, alpha=0.92
         )
 
@@ -218,13 +199,13 @@ def plot_fig3() -> Path:
     ax_mov.set_xscale("log")
     ax_mov.set_xlabel(r"Policy movement, mean $|\mathrm{ratio} - 1| \times 10^3$ (log scale)")
     ax_mov.set_ylabel("Final return (Spread)")
-    ax_mov.set_title(f"Spread: Policy movement vs. return (Spearman $\\rho = {rho_mov:+.2f}$)", fontweight="bold", color=INK)
+    ax_mov.set_title(f"Policy movement vs.\\ return (Spearman $\\rho = {rho_mov:+.2f}$)", color=INK)
     ax_mov.grid(True, which="major", color=GRID_COLOR, lw=0.7)
     ax_mov.set_axisbelow(True)
 
     ax_ent.set_xlabel(r"Final policy entropy (last 10\% mean)")
     plt.setp(ax_ent.get_yticklabels(), visible=False)
-    ax_ent.set_title(f"Spread: Policy entropy vs. return (Spearman $\\rho = {rho_ent:+.2f}$)", fontweight="bold", color=INK)
+    ax_ent.set_title(f"Policy entropy vs.\\ return (Spearman $\\rho = {rho_ent:+.2f}$)", color=INK)
     ax_ent.grid(True, color=GRID_COLOR, lw=0.7)
     ax_ent.set_axisbelow(True)
 
@@ -234,19 +215,19 @@ def plot_fig3() -> Path:
         r"$15\times 4$ collapse" + "\n(entropy 0.15)",
         xy=(g15x4["entropy_final"].mean(), g15x4["score"].mean()),
         xytext=(0.20, -130.5),
-        fontsize=7.5, color=CFG_COLOR["15x4"],
-        arrowprops=dict(arrowstyle="->", color=CFG_COLOR["15x4"], lw=0.9),
+        fontsize=fs.TINY_PT, color=CFG_COLOR["15x4"],
+        arrowprops=dict(arrowstyle="->", color=CFG_COLOR["15x4"], lw=0.7),
     )
 
     handles, labels = ax_mov.get_legend_handles_labels()
     fig.legend(
         handles, labels,
         loc="lower center", ncol=9, frameon=False,
-        bbox_to_anchor=(0.5, -0.01), handletextpad=0.3, columnspacing=1.0
+        bbox_to_anchor=(0.5, -0.04), handletextpad=0.2, columnspacing=0.8
     )
 
     out_path = FIG_DIR / "ablation_mechanism.pdf"
-    fig.savefig(out_path, bbox_inches="tight", pad_inches=0.08)
+    fs.save(fig, out_path)
     plt.close(fig)
     return out_path
 
@@ -303,15 +284,14 @@ def plot_fig4(kl_mode: str = "auto") -> Path:
 
     # Four configurations go in one row so the figure stays short on the page.
     nrows, ncols = (2, 3) if has_2x3 else (1, 4)
-    figsize = (9.6, 4.3) if has_2x3 else (9.6, 2.75)
+    figsize = (fs.TEXT_W, 3.9) if has_2x3 else (fs.TEXT_W, 2.1)
     fig, axes = plt.subplots(nrows, ncols, figsize=figsize, sharex=True, sharey=True)
     axes = axes.ravel()
     if has_2x3 and len(configs) < 6:
         for extra_ax in axes[len(configs):]:
             extra_ax.axis("off")
 
-    c_p1 = "#d95f02"   # orange-red: uncapped baseline
-    c_p2 = "#1b7837"   # green/teal: KL early stop
+    c_p1, c_p2 = fs.PAIR  # uncapped baseline, KL early stop
     smooth_win = 60    # 60 * 3200 = 192k env steps rolling mean
 
     for ax, (cfg, ep, mb, title) in zip(axes, configs):
@@ -326,8 +306,8 @@ def plot_fig4(kl_mode: str = "auto") -> Path:
                 f"No cap: {finals_u.mean():.1f} $\\pm$ {finals_u.std(ddof=1):.1f} "
                 f"({ep * mb} upd)"
             )
-            ax.plot(steps_u, mean_u, color=c_p1, lw=1.6, ls="-", label=u_label, zorder=3)
-            ax.fill_between(steps_u, mean_u - std_u, mean_u + std_u, color=c_p1, alpha=0.18, lw=0, zorder=2)
+            ax.plot(steps_u, mean_u, color=c_p1, lw=fs.LW, ls="-", label=u_label, zorder=3)
+            ax.fill_between(steps_u, mean_u - std_u, mean_u + std_u, color=c_p1, alpha=fs.BAND_ALPHA, lw=0, zorder=2)
         else:
             s1 = summary[(summary["config"] == cfg) & (summary["phase"] == "phase1_kllog")]
             u_label = (
@@ -345,8 +325,8 @@ def plot_fig4(kl_mode: str = "auto") -> Path:
             arr_u = np.vstack(curves)
             mean_u = arr_u.mean(axis=0)
             std_u = arr_u.std(axis=0, ddof=1)
-            ax.plot(steps_u, mean_u, color=c_p1, lw=1.6, ls="-", label=u_label, zorder=3)
-            ax.fill_between(steps_u, mean_u - std_u, mean_u + std_u, color=c_p1, alpha=0.18, lw=0, zorder=2)
+            ax.plot(steps_u, mean_u, color=c_p1, lw=fs.LW, ls="-", label=u_label, zorder=3)
+            ax.fill_between(steps_u, mean_u - std_u, mean_u + std_u, color=c_p1, alpha=fs.BAND_ALPHA, lw=0, zorder=2)
 
         # KL early-stopped curve
         kl_seeds = sorted(int(s) for s in s2["seed"].unique())
@@ -367,40 +347,37 @@ def plot_fig4(kl_mode: str = "auto") -> Path:
             f"{k_prefix}: {s2['final_return'].mean():.1f} $\\pm$ {k_sd:.1f} "
             f"({s2['eff_updates_per_iter'].mean():.1f} upd)"
         )
-        ax.plot(steps_k, mean_k, color=c_p2, lw=1.6, ls="-", label=k_label, zorder=3)
-        ax.fill_between(steps_k, mean_k - std_k, mean_k + std_k, color=c_p2, alpha=0.18, lw=0, zorder=2)
+        ax.plot(steps_k, mean_k, color=c_p2, lw=fs.LW, ls="-", label=k_label, zorder=3)
+        ax.fill_between(steps_k, mean_k - std_k, mean_k + std_k, color=c_p2, alpha=fs.BAND_ALPHA, lw=0, zorder=2)
 
         ax.legend(
-            loc="lower right", frameon=True, framealpha=0.92,
-            edgecolor="#dddddd", fontsize=7.0 if has_2x3 else 6.3,
-            handlelength=1.4 if has_2x3 else 1.0,
-            borderpad=0.35 if has_2x3 else 0.25, labelspacing=0.3 if has_2x3 else 0.2,
+            loc="lower right", fontsize=fs.TINY_PT if has_2x3 else 5.6,
+            handlelength=1.4 if has_2x3 else 0.9, handletextpad=0.3,
+            borderpad=0.25, labelspacing=0.2,
         )
 
-        ax.set_title(title, fontweight="bold", color=INK, pad=6)
-        ax.grid(True, color=GRID_COLOR, lw=0.7)
-        ax.set_axisbelow(True)
+        ax.set_title(title, color=INK)
         ax.set_xlim(0, 20.0)
         ax.set_ylim(-158, -108)
 
     if has_2x3:
         for i in range(3, 6):
             if i < len(configs):
-                axes[i].set_xlabel("Environment steps (millions)")
+                axes[i].set_xlabel(fs.STEPS_LABEL)
             elif i - 3 < len(configs):
-                axes[i - 3].set_xlabel("Environment steps (millions)")
-        axes[0].set_ylabel("Average episode return")
-        axes[3].set_ylabel("Average episode return")
+                axes[i - 3].set_xlabel(fs.STEPS_LABEL)
+        axes[0].set_ylabel(fs.RETURN_LABEL)
+        axes[3].set_ylabel(fs.RETURN_LABEL)
     else:
         for ax in axes:
-            ax.set_xlabel("Env.\\ steps (M)")
+            ax.set_xlabel(fs.STEPS_LABEL)
             ax.set_xticks([0, 5, 10, 15, 20])
-        axes[0].set_ylabel("Average episode return")
+        axes[0].set_ylabel(fs.RETURN_LABEL)
 
     from matplotlib.lines import Line2D
     top_handles = [
-        Line2D([0], [0], color=c_p1, lw=1.8, ls="-"),
-        Line2D([0], [0], color=c_p2, lw=1.8, ls="-"),
+        Line2D([0], [0], color=c_p1, lw=fs.LW, ls="-"),
+        Line2D([0], [0], color=c_p2, lw=fs.LW, ls="-"),
     ]
     top_labels = (
         ["Uncapped reproduction (10 seeds)", r"KL stop (threshold $0.0078$, 3 seeds)"]
@@ -410,7 +387,7 @@ def plot_fig4(kl_mode: str = "auto") -> Path:
     fig.legend(
         top_handles, top_labels,
         loc="upper center", ncol=2, frameon=False,
-        bbox_to_anchor=(0.5, 1.01 if has_2x3 else 1.06), fontsize=8.5
+        bbox_to_anchor=(0.5, 1.0 if has_2x3 else 1.07),
     )
     if has_2x3:
         fig.tight_layout(rect=[0, 0, 1, 0.96])
@@ -418,7 +395,7 @@ def plot_fig4(kl_mode: str = "auto") -> Path:
         fig.tight_layout(rect=[0, 0, 1, 0.97], w_pad=0.6)
 
     out_path = FIG_DIR / "kl_stopping.pdf"
-    fig.savefig(out_path, bbox_inches="tight", pad_inches=0.08)
+    fs.save(fig, out_path)
     plt.close(fig)
     return out_path
 
