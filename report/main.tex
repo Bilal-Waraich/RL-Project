@@ -23,6 +23,7 @@
 \usepackage{hyperref}
 \usepackage{url}
 \usepackage{graphicx}   % \includegraphics for figures
+\usepackage{subcaption}
 \usepackage{booktabs}   % \toprule, \midrule, \bottomrule for tables
 \usepackage{array,tabularx}
 \usepackage{xcolor}
@@ -75,7 +76,7 @@
 \maketitle
 
 \begin{abstract}
-We reproduce key empirical findings of \citet{original}, who show that well-configured PPO with a centralized critic (MAPPO) is a strong baseline for cooperative multi-agent reinforcement learning. We test three claims: (1)~fewer PPO epochs and no mini-batch splitting improve performance on the harder \textit{Spread} task while having little effect on easier tasks, (2)~MAPPO is competitive with off-policy MADDPG and QMIX, and (3)~value normalization never hurts and often improves final performance. We evaluate the authors' code on the Multi-Agent Particle Environment (MPE) tasks \textit{Spread}, \textit{Reference}, and \textit{Comm} over 10 seeds per setting, test Claims~2 and~3 on \textit{Comm} in the BenchMARL library, and extend the study to the competitive \textit{Tag} task. Our results support Claim~1, as our final returns are consistent with the values digitized from the paper's plots. Claim~2 is partially supported: on \textit{Comm}, the only task where we evaluate the off-policy baselines, BenchMARL's MAPPO outperforms QMIX and Gumbel-Softmax MADDPG in training returns but is tied with the QMIX preset in greedy evaluation. Claim~3 is not supported on \textit{Comm}, where disabling value and advantage normalization produces no consistent effect. Beyond the original paper, we find on \textit{Spread} that epochs and mini-batches interact, that per-batch policy drift grows with the number of updates and predicts final return, and that KL early stopping lifts 15 epochs to the performance of 5 epochs. On \textit{Tag}, predators facing a frozen prey rank the configurations in the same order as on \textit{Spread}. We also find that the released \textit{Comm} script uses \texttt{ReLU} rather than the reported \texttt{Tanh}, and that the paper's \textit{Comm} curves align more closely with our \texttt{ReLU} runs. Our code is available at \texttt{\url{https://github.com/Bilal-Waraich/RL-Project}}.
+We reproduce key empirical findings of \citet{original}, who show that well-configured PPO with a centralized critic (MAPPO) is a strong baseline for cooperative multi-agent reinforcement learning. We test three claims: (1)~fewer PPO epochs and no mini-batch splitting improve performance on the harder \textit{Spread} task while having little effect on easier tasks, (2)~MAPPO is competitive with off-policy MADDPG and QMIX, and (3)~value normalization never hurts and often improves final performance. We evaluate the authors' code on the Multi-Agent Particle Environment (MPE) tasks \textit{Spread}, \textit{Reference}, and \textit{Comm} over 10 seeds per setting, test Claims~2 and~3 on \textit{Comm} in the BenchMARL library, and extend the study to the competitive \textit{Tag} task. Our results support Claim~1, as our final returns are consistent with the values digitized from the paper's plots. Claim~2 is supported on \textit{Comm}, the only task where we evaluate the off-policy baselines: BenchMARL's MAPPO outperforms QMIX and Gumbel-Softmax MADDPG in training returns and matches the QMIX preset in greedy evaluation. Claim~3 is not supported on \textit{Comm}, where disabling value and advantage normalization produces no consistent effect. Beyond the original paper, we find on \textit{Spread} that epochs and mini-batches interact, that per-batch policy drift grows with the number of updates and predicts final return, and that KL early stopping lifts 15 epochs to the performance of 5 epochs. On \textit{Tag}, predators facing a frozen prey rank the configurations in the same order as on \textit{Spread}. We also find that the released \textit{Comm} script uses \texttt{ReLU} rather than the reported \texttt{Tanh}, and that the paper's \textit{Comm} curves align more closely with our \texttt{ReLU} runs. Our code is available at \texttt{\url{https://github.com/Bilal-Waraich/RL-Project}}.
 \end{abstract}
 
 \begin{guidance}
@@ -116,7 +117,7 @@ The authors do not propose a novel algorithm, but instead demonstrate empiricall
 
 In this report, we evaluate the authors' code over 10 seeds per setting on the cooperative MPE tasks \textit{Spread}, \textit{Reference}, and \textit{Comm} across the full grid of 5, 10, or 15 epochs and 1, 2, or 4 mini-batches on Kaggle CPU notebooks. Beyond direct reproduction, we track per-batch policy drift across the grid and evaluate KL early stopping on \textit{Spread}. On \textit{Comm}, we evaluate MAPPO in a second library, BenchMARL \citep{bettini2024benchmarl}, with and without value and advantage normalization, and compare it against QMIX and MADDPG. We also extend the study to the competitive \textit{Tag} task with IPPO, addressing the competitive-game gap noted in the original conclusion.
 
-Overall, our experiments support Claim~1 on epochs and mini-batches, partially support Claim~2 on off-policy competitiveness, and do not support Claim~3 on value normalization on \textit{Comm}. Beyond the paper, we show that per-batch policy movement predicts degradation on \textit{Spread} and is mitigated by KL early stopping, and that the same sample-reuse sensitivity carries over to predators on competitive \textit{Tag}. We also document several paper--code discrepancies, most notably the \textit{Comm} activation function and a double-acceleration bug affecting \textit{Tag}.
+Overall, our experiments support Claim~1 on epochs and mini-batches, support Claim~2 on off-policy competitiveness on \textit{Comm} (the only task where we test it), and do not support Claim~3 on value normalization on \textit{Comm}. Beyond the paper, we show that per-batch policy movement predicts degradation on \textit{Spread} and is mitigated by KL early stopping, and that the same sample-reuse sensitivity carries over to predators on competitive \textit{Tag}. We also document several paper--code discrepancies, most notably the \textit{Comm} activation function and a double-acceleration bug affecting \textit{Tag}.
 
 
 \section{Scope of reproducibility}
@@ -167,75 +168,6 @@ Multi-Agent Proximal Policy Optimization (MAPPO) \citep{original, schulman2017pr
 \mathcal{L}^{\text{clip}}(\theta) = \mathbb{E}_t \left[ \min\!\left( r_t(\theta)\hat{A}_t,\; \operatorname{clip}\!\left(r_t(\theta), 1-\epsilon, 1+\epsilon\right)\hat{A}_t \right) + c_H \mathcal{H}\!\left(\pi_\theta(\cdot \mid o_t^i, h_t^i)\right) \right],
 \end{equation}
 where $\epsilon$ is the clip range, $c_H$ the entropy coefficient, and the advantages $\hat{A}_t$ are computed with Generalized Advantage Estimation (GAE). The critic minimizes a clipped Huber loss on the value targets. To stabilize training, MAPPO normalizes the value targets by their running mean and standard deviation (value normalization) and applies LayerNorm to the network inputs. Actor and critic are recurrent networks: fully connected layers followed by a GRU and a linear output head. Table~\ref{tab:hyperparameters} in Appendix~\ref{appx:hyperparameters} lists all values.
-
-% \begin{figure}[t]
-% \centering
-% \begin{tikzpicture}[
-%   >=Stealth,
-%   layer/.style={
-%     rectangle, rounded corners=2pt, draw=black!75, fill=white,
-%     minimum height=0.52cm, minimum width=3.5cm, align=center, font=\scriptsize
-%   },
-%   norm/.style={layer, fill=orange!10, draw=orange!60!black},
-%   gru/.style={layer, fill=blue!8, draw=blue!60!black},
-%   head/.style={layer, fill=green!8, draw=green!50!black},
-%   io/.style={rectangle, draw=none, fill=none, align=center, font=\scriptsize},
-%   panel/.style={
-%     rectangle, rounded corners=4pt, draw=black!35, dashed, fill=gray!4,
-%     inner sep=8pt
-%   }
-% ]
-% % --- Left column: Actor ---
-% \node[io] (a_in) {Local observation $o_t^i$};
-% \node[norm, below=0.28cm of a_in] (a_norm) {LayerNorm (feature norm.)};
-% \node[layer, below=0.25cm of a_norm] (a_fc1) {FC (64) + Act. (\texttt{Tanh}/\texttt{ReLU})};
-% \node[layer, below=0.22cm of a_fc1] (a_fc2) {FC (64) + Act. (\texttt{Tanh}/\texttt{ReLU})};
-% \node[gru, below=0.25cm of a_fc2] (a_gru) {GRU (64, chunk len.\ 10)};
-% \node[head, below=0.25cm of a_gru] (a_head) {Linear Head (orthog., gain $= 0.01$)};
-% \node[io, below=0.28cm of a_head] (a_out) {Policy $\pi_\theta(a_t^i \mid o_t^i, h_t^i)$};
-%
-% \draw[->] (a_in) -- (a_norm);
-% \draw[->] (a_norm) -- (a_fc1);
-% \draw[->] (a_fc1) -- (a_fc2);
-% \draw[->] (a_fc2) -- (a_gru);
-% \draw[->] (a_gru) -- (a_head);
-% \draw[->] (a_head) -- (a_out);
-%
-% % Actor recurrent hidden state
-% \node[io, right=0.35cm of a_gru] (a_h) {$h_{t-1}^i \to h_t^i$};
-% \draw[<->] (a_gru.east) -- (a_h.west);
-%
-% % --- Right column: Critic ---
-% \node[io, right=3.2cm of a_in] (c_in) {Global state $s_t = [o_t^1, \dots, o_t^N]$};
-% \node[norm] (c_norm) at (c_in |- a_norm) {LayerNorm (feature norm.)};
-% \node[layer] (c_fc1) at (c_in |- a_fc1) {FC (64) + Act. (\texttt{Tanh}/\texttt{ReLU})};
-% \node[layer] (c_fc2) at (c_in |- a_fc2) {FC (64) + Act. (\texttt{Tanh}/\texttt{ReLU})};
-% \node[gru] (c_gru) at (c_in |- a_gru) {GRU (64, chunk len.\ 10)};
-% \node[head] (c_head) at (c_in |- a_head) {Linear Head (orthog.)};
-% \node[io] (c_out) at (c_in |- a_out) {Value $V_\phi(s_t, h_{t,\text{critic}}^i)$};
-%
-% \draw[->] (c_in) -- (c_norm);
-% \draw[->] (c_norm) -- (c_fc1);
-% \draw[->] (c_fc1) -- (c_fc2);
-% \draw[->] (c_fc2) -- (c_gru);
-% \draw[->] (c_gru) -- (c_head);
-% \draw[->] (c_head) -- (c_out);
-%
-% % Critic recurrent hidden state
-% \node[io, right=0.35cm of c_gru] (c_h) {$h_{t-1,\text{c}}^i \to h_{t,\text{c}}^i$};
-% \draw[<->] (c_gru.east) -- (c_h.west);
-%
-% % Background panels for CTDE
-% \begin{scope}[on background layer]
-%   \node[panel, fit=(a_in)(a_norm)(a_fc1)(a_fc2)(a_gru)(a_head)(a_out)(a_h),
-%         label={[font=\scriptsize\bfseries, yshift=2pt]above:Actor (Decentralized Execution \& Training)}] {};
-%   \node[panel, fit=(c_in)(c_norm)(c_fc1)(c_fc2)(c_gru)(c_head)(c_out)(c_h),
-%         label={[font=\scriptsize\bfseries, yshift=2pt]above:Critic (Centralized Training Only)}] {};
-% \end{scope}
-% \end{tikzpicture}
-% \caption{MAPPO actor and critic network architecture \citep{original}. Both networks share the same layer stack---input LayerNorm, two 64-unit FC layers with environment-specific activation (\texttt{Tanh} or \texttt{ReLU}), a 64-unit GRU (chunk length $10$), and an orthogonally initialized linear head---but differ in their inputs ($o_t^i$ vs.\ $s_t$) and output head gain. Value targets are stabilized via running value normalization. For IPPO, the critic also takes $o_t^i$ instead of $s_t$.}
-% \label{fig:mappo-arch}
-% \end{figure}
 
 \paragraph{IPPO.}
 Independent PPO (IPPO) replaces the centralized critic $V_\phi(s_t, \cdot)$ with a decentralized critic $V_{\phi_i}(o_t^i, h_{t,\text{critic}}^i)$ that receives only agent $i$'s local observation. In our competitive \textit{Tag} IPPO runs, no parameters are shared across any of the four agents (three predators and one prey). Each agent maintains its own actor and decentralized critic using the same recurrent architecture and PPO update rule, and in the fixed-prey runs only the three predators are trained.
@@ -430,7 +362,7 @@ Section~\ref{sec:scope}. Report facts here and keep the interpretation for
 Section~\ref{sec:discussion}.
 \end{guidance}
 
-Our reproduction \emph{supports} Claim~1: final returns on all three tasks match the values digitized from Figure~6 of \citet{original}. Claim~2 is \emph{partially supported}, as MAPPO outperforms QMIX and MADDPG on \textit{Comm} in training returns but ties with the QMIX preset in greedy evaluation. Claim~3 is \emph{not supported} on \textit{Comm}, where removing normalization has no consistent effect (Section~\ref{sec:repro-results}). Beyond the paper, epochs and mini-batches interact on \textit{Spread}, per-batch policy drift predicts the final return, KL early stopping removes the penalty of extra updates, and predators on the competitive \textit{Tag} task rank the settings in the same order as \textit{Spread} (Section~\ref{sec:beyond}).
+Our reproduction \emph{supports} Claim~1: final returns on all three tasks match the values digitized from Figure~6 of \citet{original}. Claim~2 is \emph{supported} on \textit{Comm}, as MAPPO outperforms QMIX and MADDPG in training returns and matches the QMIX preset in greedy evaluation. Claim~3 is \emph{not supported} on \textit{Comm}, where removing normalization has no consistent effect (Section~\ref{sec:repro-results}). Beyond the paper, epochs and mini-batches interact on \textit{Spread}, per-batch policy drift predicts the final return, KL early stopping removes the penalty of extra updates, and predators on the competitive \textit{Tag} task rank the settings in the same order as \textit{Spread} (Section~\ref{sec:beyond}).
 
 \subsection{Results reproducing the original paper}
 \label{sec:repro-results}
@@ -472,7 +404,7 @@ $4$ mini-batches$^\dagger$         & $-117.55 \pm 0.52$ & $-118.0$ & $-10.14 \pm
 
 \emph{Mini-batches.} On \textit{Spread} ($10$ epochs), increasing mini-batches degrades both final return and learning speed monotonically (Figure~\ref{fig:core-reproduction}, bottom left, and Table~\ref{tab:repro-summary}). Moving from $1$ to $4$ mini-batches reduces final return by $4.66$ points and slows convergence by more than fourfold (Table~\ref{tab:appx-convergence}). On \textit{Reference} ($15$ epochs), splitting into $4$ mini-batches incurs a small but consistent penalty and more than doubles the steps to threshold, matching the paper's curve. On \textit{Comm} (\texttt{ReLU}, $15$ epochs), mini-batch splitting produces negligible differences in both final return ($p = 0.22$ between $15\times 1$ and $15\times 4$) and convergence speed, consistent with the paper's easier-environment regime. Both sweeps match the paper, so our results \emph{support} Claim~1. Sections~\ref{sec:beyond-grid} and~\ref{sec:beyond-kl} extend this to the full $3\times 3$ grid and test why extra updates hurt on \textit{Spread}.
 
-\paragraph{Claim 2 (competitive with off-policy methods): partially supported.}
+\paragraph{Claim 2 (competitive with off-policy methods): supported on \textit{Comm}.}
 We test Claims~2 and~3 in BenchMARL \citep{bettini2024benchmarl} (TorchRL), which provides QMIX and MADDPG alongside MAPPO. Two implementation differences require explicit alignment: (1)~BenchMARL logs per-agent mean reward rather than team-sum reward, so we multiply \textit{Comm} returns by $2$, and (2)~BenchMARL lacks value and advantage normalization by default, which we implement to match \citet{original}. We test both claims on \textit{Comm} (\textit{simple\_speaker\_listener}, \texttt{Tanh}, 3 seeds, 2M steps, Figure~\ref{fig:benchmarl}). As an independent implementation, BenchMARL MAPPO ends $1.0$--$1.8$ points below our runs of the authors' code (\texttt{Tanh}, same seeds) at all five core settings (Figure~\ref{fig:benchmarl}, left, and Table~\ref{tab:appx-benchmarl}).
 
 \begin{figure}[t]
@@ -483,7 +415,7 @@ We test Claims~2 and~3 in BenchMARL \citep{bettini2024benchmarl} (TorchRL), whic
 \label{fig:benchmarl}
 \end{figure}
 
-Comparing MAPPO with BenchMARL's off-policy baselines under matched \texttt{Tanh} networks, we evaluate both base configurations and presets following the authors' off-policy scripts (Section~\ref{sec:method}) so that the comparison is not confounded by suboptimal library defaults (Figure~\ref{fig:benchmarl}, right). Plain QMIX without double-Q diverges, whereas enabling double-Q and the authors' preset substantially improves both QMIX and Gumbel MADDPG. BenchMARL's continuous-action MADDPG achieves higher returns, but its continuous moves and messages make the task easier and are therefore not directly comparable. BenchMARL MAPPO ($15\times 1$) outperforms both discrete off-policy baselines on \textit{Comm} in training returns, even against their stronger presets, reproducing the ranking reported in Figure~1 of \citet{original}. Because training returns include exploration ($\epsilon$-greedy for QMIX, sampled actions for MADDPG and MAPPO), we also check BenchMARL's greedy evaluation episodes, where MAPPO and the QMIX preset are tied. We reproduce the ranking in training returns, but not in greedy evaluation, and only on \textit{Comm}, so Claim~2 is \emph{partially supported}.
+Comparing MAPPO with BenchMARL's off-policy baselines under matched \texttt{Tanh} networks, we evaluate both base configurations and presets following the authors' off-policy scripts (Section~\ref{sec:method}) so that the comparison is not confounded by suboptimal library defaults (Figure~\ref{fig:benchmarl}, right). Plain QMIX without double-Q diverges, whereas enabling double-Q and the authors' preset substantially improves both QMIX and Gumbel MADDPG. BenchMARL's continuous-action MADDPG achieves higher returns, but its continuous moves and messages make the task easier and are therefore not directly comparable. BenchMARL MAPPO ($15\times 1$) outperforms both discrete off-policy baselines on \textit{Comm} in training returns, even against their stronger presets, reproducing the ranking reported in Figure~1 of \citet{original}. Because training returns include exploration ($\epsilon$-greedy for QMIX, sampled actions for MADDPG and MAPPO), we also check BenchMARL's greedy evaluation episodes, where MAPPO and the QMIX preset are tied. We reproduce the ranking in training returns, and in greedy evaluation MAPPO matches QMIX. Since the claim is that MAPPO matches or beats both baselines, Claim~2 is \emph{supported} on \textit{Comm}, while we did not test it on \textit{Spread} or \textit{Reference}.
 
 \paragraph{Claim 3 (value normalization): not supported on \textit{Comm}.}
 We run BenchMARL MAPPO with and without value and advantage normalization at seven epoch $\times$ mini-batch settings. Unlike on \textit{Spread} and SMAC in Figure~2 of \citet{original}, removing normalization has no consistent effect on \textit{Comm} (Figure~\ref{fig:benchmarl}, left). Performance drops noticeably at $5\times 1$ (where one of three seeds fails) and slightly at $10\times 1$, but remains comparable or slightly higher across $15\times 1$, $15\times 2$, $10\times 2$, and $10\times 4$. Pooled over all seven settings, the difference is not statistically significant (Welch $p = 0.29$), so Claim~3 is \emph{not supported} on \textit{Comm}.
@@ -544,22 +476,24 @@ We then abort the PPO update loop whenever a mini-batch update exceeds $\text{KL
 Finally, we test whether epoch and mini-batch sensitivity generalizes to competitive MARL using \textit{Tag} (3 predators chasing 1 faster prey around 2 landmarks, with non-shared rewards of $\pm 10$ per contact reported as predator touches per episode). Inspecting the original repository revealed a physics discrepancy: \texttt{on-policy} multiplies actions by acceleration twice (in \texttt{environment.py} and \texttt{core.py}), giving $3\times$ force to predators and $4\times$ to prey, and places landmarks in $0.8 \cdot U(-1,1)$ rather than $U(-0.9,0.9)$. This does not affect \textit{Spread}, \textit{Reference}, or \textit{Comm} (which use no acceleration parameters), but directly affects \textit{Tag}. We therefore add a \texttt{-{}-standard\_mpe} flag restoring standard MPE physics for our main sweeps.
 
 \begin{figure}[t]
-\begin{center}
-\includegraphics[width=0.9\linewidth]{figures/simple_tag_selfplay_crossplay.pdf}
-\end{center}
-\caption{Competitive \textit{Tag} self-play and cross-play (IPPO, 2M steps, \texttt{-{}-standard\_mpe}). \textbf{Left:} Self-play predator touches per episode for $5\times 1$--$10\times 4$ (5 seeds, mean $\pm$ SD, smoothed over 48k steps). \textbf{Right:} Additive decomposition ($\text{touches} = \mu + \text{predator effect} + \text{prey effect}$) from the $25 \times 25$ cross-play ($2{,}000$ episodes per pairing, $\mu = 1.04$ touches/ep, mean $\pm$ SD over the 5 seeds of each configuration), showing that fewer updates primarily strengthen predators.}
+\centering
+\begin{subfigure}[t]{0.664\linewidth}
+\centering
+\includegraphics[width=\linewidth]{figures/simple_tag_selfplay_crossplay.pdf}
+\caption{Self-play (left) and cross-play additive model (right), 2M steps.}
 \label{fig:simple-tag-selfplay}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.332\linewidth}
+\centering
+\includegraphics[width=\linewidth]{figures/simple_tag_fixed_prey.pdf}
+\caption{Against frozen MADDPG prey.}
+\label{fig:simple-tag-fixed-prey}
+\end{subfigure}
+\caption{IPPO predators on the competitive \textit{Tag} task (\texttt{-{}-standard\_mpe}, configurations $5\times 1$--$10\times 4$, mean $\pm$ SD over seeds). \textbf{(a)} Left: self-play predator touches per episode (5 seeds, smoothed over 48k steps). Right: additive decomposition $\text{touches} = \mu + \text{predator effect} + \text{prey effect}$ from the $25 \times 25$ cross-play ($2{,}000$ episodes per pairing, $\mu = 1.04$ touches/ep), showing that fewer updates mainly strengthen predators. \textbf{(b)} Predators trained against EPyMARL's frozen MADDPG prey (3 seeds to 10M steps, and 5 seeds to 20M for $10\times 1$). Dashed and dash-dotted lines show EPyMARL's published IPPO \citep{papoudakis2021benchmarking} under per-predator ($1.85$) and 3-predator-sum ($0.62$) scaling, and the dotted line shows random predators ($0.05$).}
+\label{fig:simple-tag}
 \end{figure}
 
 In 2M-step self-play (5 seeds with \texttt{-{}-standard\_mpe}), predator touches decline substantially as updates per batch increase, from $5\times 1$ down to $10\times 2$ and $10\times 4$ (Figure~\ref{fig:simple-tag-selfplay}, left). Because self-play touches confound predator and prey strength, we evaluate all $25 \times 25$ predator--prey pairings and fit $\text{touches} = \mu + \text{predator effect} + \text{prey effect}$, which explains $91\%$ of the variance. This decomposition reveals a sharp asymmetry between the two sides (Figure~\ref{fig:simple-tag-selfplay}, right): predator strength drops strongly with higher sample reuse in the same direction as \textit{Spread}, whereas the strength of the single prey, which has no teammates to co-adapt with, varies much less.
-
-\begin{figure}[t]
-\begin{center}
-\includegraphics[width=0.85\linewidth]{figures/simple_tag_fixed_prey.pdf}
-\end{center}
-\caption{IPPO predators ($5\times 1$--$10\times 4$) trained against EPyMARL's frozen MADDPG prey on \textit{Tag} (3 seeds to 10M steps for $5\times 1$, $15\times 1$, $10\times 2$, and $10\times 4$, and 5 seeds to 20M steps for $10\times 1$). Dashed and dash-dotted lines show EPyMARL's published IPPO reference \citep{papoudakis2021benchmarking} under per-predator ($1.85$) and 3-predator-sum ($0.62$) scaling, and the dotted line shows random predators ($0.05$).}
-\label{fig:simple-tag-fixed-prey}
-\end{figure}
 
 To isolate predator learning from opponent non-stationarity, we train IPPO predators against EPyMARL's frozen pretrained MADDPG prey \citep{papoudakis2021benchmarking} (Figure~\ref{fig:simple-tag-fixed-prey} and Table~\ref{tab:appx-simple-tag}). Over the first 10M steps, average touches follow the exact \textit{Spread} ordering $5{\times}1 > 10{\times}1 > 15{\times}1 > 10{\times}2 > 10{\times}4$, dropping by more than threefold from $5\times 1$ to $10\times 4$ and yielding a perfect rank correlation with \textit{Spread} ($\rho = +1.0$). Training MAPPO predators with a centralized critic against the same frozen prey yields the identical configuration ordering with no significant algorithm $\times$ configuration interaction ($p = 0.915$).
 
@@ -568,7 +502,7 @@ Notably, freezing the prey policy turns \textit{Tag} into a 3-agent cooperative 
 \section{Discussion}
 \label{sec:discussion}
 
-Overall, our experiments support Claim~1 of \citet{original} on the cooperative MPE benchmarks (\textit{Spread}, \textit{Reference}, and \textit{Comm}), whereas Claim~2 is only partially supported and Claim~3 is not supported on \textit{Comm}.
+Overall, our experiments support Claim~1 of \citet{original} on the cooperative MPE benchmarks (\textit{Spread}, \textit{Reference}, and \textit{Comm}) and Claim~2 on \textit{Comm}, the only task where we test it, whereas Claim~3 is not supported on \textit{Comm}.
 Across 10 random seeds per configuration, our reproduction recovers final returns within $0.5$ return units of the paper's reported values on \textit{Spread} and closely matches converged performance on \textit{Reference} and \textit{Comm}.
 Suggestion~3 (using at most 10 epochs on harder tasks, up to 15 epochs on easier tasks, and avoiding mini-batch splitting) is also borne out.
 Increasing either epochs or mini-batches degrades final return on \textit{Spread}, except from $5\times 1$ to $5\times 2$, and combining both at $15\times 4$ causes training to collapse.
@@ -629,7 +563,7 @@ more time or compute. Do not introduce new results here.
 
 We evaluate three claims of \citet{original} on the cooperative MPE tasks with the authors' code and BenchMARL, and extend the epoch and mini-batch study to competitive \textit{Tag}.
 Claim~1 is supported: in the settings of Figure~6, fewer epochs and no mini-batch splitting perform best on \textit{Spread}, the easier \textit{Reference} and \textit{Comm} tasks are much less sensitive, and our final returns are consistent with the values digitized from the paper's plots.
-Claim~2 is partially supported: we test it only on \textit{Comm} in BenchMARL, where MAPPO outperforms the QMIX and MADDPG presets in training returns but is tied with the QMIX preset in greedy evaluation episodes.
+Claim~2 is supported on \textit{Comm}, the only task where we test it: in BenchMARL, MAPPO outperforms the QMIX and MADDPG presets in training returns and matches the QMIX preset in greedy evaluation episodes.
 Claim~3 is not supported on \textit{Comm}, where disabling value and advantage normalization together has no consistent effect, whereas the paper's evidence comes from \textit{Spread} and SMAC, where we did not evaluate it.
 Beyond the original paper, epochs and mini-batches compound on \textit{Spread}, where per-batch policy movement predicts final return and KL early stopping lifts 15 epochs to the performance of 5 epochs.
 On \textit{Tag}, predators facing a frozen prey rank the configurations in the same order as on \textit{Spread}.
