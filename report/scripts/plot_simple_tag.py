@@ -107,7 +107,7 @@ def plot_fig6() -> dict:
     ax1.set_ylabel("Predator Touches per Episode")
     ax1.set_xlim(0, 2.0)
     ax1.set_ylim(0, 1.75)
-    ax1.xaxis.set_major_formatter(ticker.FormatStrFormatter("%.1fM"))
+    ax1.xaxis.set_major_formatter(ticker.FormatStrFormatter("%gM"))
     ax1.legend(loc="upper right", frameon=True, framealpha=0.9)
 
     # --- Panel (b): Cross-play additive model ---
@@ -241,19 +241,19 @@ def plot_fig7() -> dict:
     ax.text(
         19.8,
         rand_val + 0.03,
-        f"Random predators ({rand_val:.3f} team / {rand_val/3:.3f} per-pred.)",
+        f"Random predators ({rand_val:.2f})",
         ha="right",
         va="bottom",
         fontsize=8.3,
         color="#666666",
     )
 
-    ax.set_title("IPPO Predators vs. Frozen EPyMARL MADDPG Prey (simple_tag)")
+    ax.set_title("IPPO Predators vs. Frozen EPyMARL MADDPG Prey (Tag)")
     ax.set_xlabel("Environment Steps (M)")
-    ax.set_ylabel("Predator Touches per Episode (200-ep stochastic eval)")
+    ax.set_ylabel("Predator Touches per Episode (100-ep stochastic eval)")
     ax.set_xlim(0, 20.3)
     ax.set_ylim(-0.02, 2.35)
-    ax.xaxis.set_major_formatter(ticker.FormatStrFormatter("%dM"))
+    ax.xaxis.set_major_formatter(ticker.FormatStrFormatter("%gM"))
     ax.legend(loc="upper left", frameon=True, framealpha=0.92, ncol=2)
 
     fig.tight_layout()

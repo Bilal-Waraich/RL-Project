@@ -31,7 +31,8 @@ from collections import defaultdict
 from pathlib import Path
 
 PHASES = {"kllog": "phase1_kllog", "klstop00078": "phase2_klstop00078"}
-CFG_ORDER = {"A": 0, "5x2": 1, "C": 2, "15x2": 3}
+CFG_RENAME = {"A": "5x1", "B": "10x1", "C": "15x1", "D": "10x2", "E": "10x4"}
+CFG_ORDER = {"5x1": 0, "5x2": 1, "15x1": 2, "10x4": 3, "15x2": 4, "15x4": 5}
 
 
 def pct(data, p):
@@ -73,9 +74,10 @@ def main():
         returns = read_returns(curve)
         kl, by_idx = read_kl(kl_file)
         n_iter = len(returns)
+        cfg = CFG_RENAME.get(meta["config"], meta["config"])
         rows.append({
             "run": stem,
-            "config": meta["config"],
+            "config": cfg,
             "epochs": meta["epochs"],
             "minibatches": meta["minibatches"],
             "updates_per_iter": meta["epochs"] * meta["minibatches"],

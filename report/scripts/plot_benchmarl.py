@@ -152,7 +152,7 @@ def log_only_finals(folder_path, seeds=("seed1", "seed2", "seed3")):
 def interpolate_curves(runs, grid):
     """Interpolate each (steps, vals) run onto a common step grid."""
     mat = np.array([np.interp(grid, steps, vals) for steps, vals in runs])
-    return np.mean(mat, axis=0), np.std(mat, axis=0)
+    return np.mean(mat, axis=0), np.std(mat, axis=0, ddof=1)  # sample SD, as in the left panel
 
 
 def smooth_ema(y, alpha=0.25):

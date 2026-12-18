@@ -8,7 +8,9 @@ Outputs:
 Run from the repository root with:
   MPLCONFIGDIR=/tmp/matplotlib on-policy/.venv/bin/python report/scripts/plot_ablation_and_kl.py
 """
+import argparse
 import io
+import json
 import os
 import subprocess
 from pathlib import Path
@@ -40,7 +42,9 @@ plt.rcParams.update({
 REPORT_DIR = Path(__file__).resolve().parent.parent
 REPO_DIR = REPORT_DIR.parent
 DATA_DIR = REPORT_DIR / "data"
+REPRO_DIR = REPO_DIR / "reproduction_runs"
 SPREAD_KL_DIR = REPO_DIR / "on-policy/onpolicy/scripts/results/spread_kl"
+SPREAD_KL_TANH_DIR = REPO_DIR / "on-policy/onpolicy/scripts/results/spread_kl_tanh"
 FIG_DIR = REPORT_DIR / "figures"
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -52,7 +56,7 @@ GRID_COLOR = "#e5e5e5"
 GRID_CFG = {
     (5, 1): "A",
     (5, 2): "5x2",
-    (5, 4): None,
+    (5, 4): "5x4",
     (10, 1): "B",
     (10, 2): "D",
     (10, 4): "E",
@@ -61,10 +65,11 @@ GRID_CFG = {
     (15, 4): "15x4",
 }
 
-CFG_ORDER = ["A", "5x2", "B", "C", "D", "15x2", "E", "15x4"]
+CFG_ORDER = ["A", "5x2", "B", "C", "5x4", "D", "15x2", "E", "15x4"]
 CFG_LABEL = {
     "A": r"$5\times 1$",
     "5x2": r"$5\times 2$",
+    "5x4": r"$5\times 4$",
     "B": r"$10\times 1$",
     "D": r"$10\times 2$",
     "E": r"$10\times 4$",
@@ -77,6 +82,7 @@ CFG_COLOR = {
     "5x2": "#805ad5",
     "B": "#38a169",
     "C": "#d69e2e",
+    "5x4": "#00b5d8",
     "D": "#dd6b20",
     "15x2": "#e53e3e",
     "E": "#d53f8c",
@@ -103,8 +109,8 @@ def plot_fig3() -> Path:
 
     envs = [
         ("spread", "Spread (20M steps, thr = -120)", 1),
-        ("reference", "Reference (10M steps, thr = -11)", 2),
-        ("comm", "Comm ReLU (10M steps, thr = -14)", 2),
+        ("reference", "Reference (3M steps, thr = -11)", 2),
+        ("comm", "Comm ReLU (2M steps, thr = -14)", 2),
     ]
     epochs_list = [5, 10, 15]
     mb_list = [1, 2, 4]
@@ -235,7 +241,7 @@ def plot_fig3() -> Path:
     handles, labels = ax_mov.get_legend_handles_labels()
     fig.legend(
         handles, labels,
-        loc="lower center", ncol=8, frameon=False,
+        loc="lower center", ncol=9, frameon=False,
         bbox_to_anchor=(0.5, -0.01), handletextpad=0.3, columnspacing=1.0
     )
 
@@ -245,61 +251,128 @@ def plot_fig3() -> Path:
     return out_path
 
 
-def plot_fig4() -> Path:
-    summary = pd.read_csv(SPREAD_KL_DIR / "summary.csv")
+def _load_repro_spread_tanh(repro_cfg: str, n_seeds: int = 10):
+    """Load uncapped Tanh Spread reproduction curves and final returns from reproduction_runs/spread/tanh/."""
+    curves = []
+    finals = []
+    steps = None
+    # summary.json logs every 16,000 env steps -> window=12 equals 192k env steps (matches 60*3200 in kl_curve).
+    smooth_win = 12
+    for seed in range(1, n_seeds + 1):
+        run_dir = REPRO_DIR / "spread" / "tanh" / f"spread_{repro_cfg}_seed{seed}"
+        summary = json.loads((run_dir / "summary.json").read_text())
+        key = sorted(k for k in summary if k.endswith("average_episode_rewards"))[0]
+        pts = summary[key]
+        cur_steps = np.array([p[1] for p in pts], dtype=float) / 1e6
+        cur_vals = np.array([p[2] for p in pts], dtype=float)
+        if steps is None:
+            steps = cur_steps
+        sm = pd.Series(cur_vals).rolling(smooth_win, min_periods=1).mean().to_numpy()
+        curves.append(sm)
+        done = json.loads((run_dir / "DONE.json").read_text())
+        finals.append(float(done["final_return"]))
+    return steps, np.vstack(curves), np.asarray(finals, dtype=float)
 
+
+def plot_fig4(kl_mode: str = "auto") -> Path:
+    if kl_mode == "auto":
+        kl_mode = "tanh" if (SPREAD_KL_TANH_DIR / "summary.csv").exists() else "relu"
+
+    kl_dir = SPREAD_KL_TANH_DIR if kl_mode == "tanh" else SPREAD_KL_DIR
+    summary = pd.read_csv(kl_dir / "summary.csv")
+
+    # (cfg, ep, mb, title)
     configs = [
-        ("A", 5, 1, r"$5\times 1$ (5 updates/iter)"),
-        ("5x2", 5, 2, r"$5\times 2$ (10 updates/iter)"),
-        ("C", 15, 1, r"$15\times 1$ (15 updates/iter)"),
-        ("15x2", 15, 2, r"$15\times 2$ (30 updates/iter)"),
+        ("5x1", 5, 1, r"$5\times 1$"),
+        ("5x2", 5, 2, r"$5\times 2$"),
+        ("15x1", 15, 1, r"$15\times 1$"),
+        ("15x2", 15, 2, r"$15\times 2$"),
     ]
+    present = set(summary["config"].unique())
+    has_2x3 = kl_mode == "tanh" and ("15x4" in present or "10x4" in present)
+    if has_2x3:
+        configs = [
+            ("5x1", 5, 1, r"$5\times 1$"),
+            ("5x2", 5, 2, r"$5\times 2$"),
+            ("15x1", 15, 1, r"$15\times 1$"),
+            ("10x4", 10, 4, r"$10\times 4$"),
+            ("15x2", 15, 2, r"$15\times 2$"),
+            ("15x4", 15, 4, r"$15\times 4$"),
+        ]
+        configs = [c for c in configs if c[0] in present]
 
-    fig, axes = plt.subplots(2, 2, figsize=(9.6, 6.2), sharex=True, sharey=True)
+    nrows, ncols = (2, 3) if has_2x3 else (2, 2)
+    figsize = (9.6, 4.3) if has_2x3 else (7.6, 4.3)
+    fig, axes = plt.subplots(nrows, ncols, figsize=figsize, sharex=True, sharey=True)
     axes = axes.ravel()
+    if has_2x3 and len(configs) < 6:
+        for extra_ax in axes[len(configs):]:
+            extra_ax.axis("off")
 
-    c_p1 = "#d95f02"   # orange-red: uncapped Phase 1
-    c_p2 = "#1b7837"   # green/teal: KL early stop Phase 2
+    c_p1 = "#d95f02"   # orange-red: uncapped baseline
+    c_p2 = "#1b7837"   # green/teal: KL early stop
     smooth_win = 60    # 60 * 3200 = 192k env steps rolling mean
 
     for ax, (cfg, ep, mb, title) in zip(axes, configs):
-        s1 = summary[(summary["config"] == cfg) & (summary["phase"] == "phase1_kllog")]
         s2 = summary[(summary["config"] == cfg) & (summary["phase"] == "phase2_klstop00078")]
-        phase_legends = {
-            "kllog": (
-                f"No cap: {s1['final_return'].mean():.1f} $\\pm$ {s1['final_return'].std(ddof=1):.1f} "
-                f"({s1['eff_updates_per_iter'].mean():.1f} upd, KL {s1['kl_median'].mean():.4f})"
-            ),
-            "klstop00078": (
-                f"KL cap: {s2['final_return'].mean():.1f} $\\pm$ {s2['final_return'].std(ddof=1):.1f} "
-                f"({s2['eff_updates_per_iter'].mean():.1f} upd, KL {s2['kl_median'].mean():.4f})"
-            ),
-        }
-        for phase_tag, label, color, ls in [
-            ("kllog", "Phase 1: No KL cap", c_p1, "-"),
-            ("klstop00078", r"Phase 2: KL stop ($\le 0.0078$)", c_p2, "-"),
-        ]:
-            curves = []
-            steps = None
-            for seed in (1, 2, 3):
-                p = SPREAD_KL_DIR / f"spr_{cfg}_ep{ep}_mb{mb}_seed{seed}_{phase_tag}.csv"
-                df = pd.read_csv(p)
-                if steps is None:
-                    steps = df["total_num_steps"].to_numpy() / 1e6
-                sm = df["average_episode_rewards"].rolling(smooth_win, min_periods=1).mean().to_numpy()
-                curves.append(sm)
-            arr = np.vstack(curves)
-            mean = arr.mean(axis=0)
-            std = arr.std(axis=0, ddof=1)
-            ax.plot(steps, mean, color=color, lw=1.6, ls=ls, label=phase_legends[phase_tag], zorder=3)
-            ax.fill_between(steps, mean - std, mean + std, color=color, alpha=0.18, lw=0, zorder=2)
 
-        ax.axhline(-112.0, color="#555555", lw=0.9, ls="--", zorder=1)
-        ax.text(0.4, -111.2, "Best Spread (-112.0)", fontsize=7.0, color="#555555")
+        # Uncapped baseline
+        if kl_mode == "tanh":
+            steps_u, arr_u, finals_u = _load_repro_spread_tanh(cfg, n_seeds=10)
+            mean_u = arr_u.mean(axis=0)
+            std_u = arr_u.std(axis=0, ddof=1)
+            u_label = (
+                f"No cap: {finals_u.mean():.1f} $\\pm$ {finals_u.std(ddof=1):.1f} "
+                f"({ep * mb} upd)"
+            )
+            ax.plot(steps_u, mean_u, color=c_p1, lw=1.6, ls="-", label=u_label, zorder=3)
+            ax.fill_between(steps_u, mean_u - std_u, mean_u + std_u, color=c_p1, alpha=0.18, lw=0, zorder=2)
+        else:
+            s1 = summary[(summary["config"] == cfg) & (summary["phase"] == "phase1_kllog")]
+            u_label = (
+                f"No cap: {s1['final_return'].mean():.1f} $\\pm$ {s1['final_return'].std(ddof=1):.1f} "
+                f"({s1['eff_updates_per_iter'].mean():.1f} upd)"
+            )
+            curves = []
+            steps_u = None
+            for seed in (1, 2, 3):
+                p = kl_dir / f"spr_{cfg}_ep{ep}_mb{mb}_seed{seed}_kllog.csv"
+                df = pd.read_csv(p)
+                if steps_u is None:
+                    steps_u = df["total_num_steps"].to_numpy() / 1e6
+                curves.append(df["average_episode_rewards"].rolling(smooth_win, min_periods=1).mean().to_numpy())
+            arr_u = np.vstack(curves)
+            mean_u = arr_u.mean(axis=0)
+            std_u = arr_u.std(axis=0, ddof=1)
+            ax.plot(steps_u, mean_u, color=c_p1, lw=1.6, ls="-", label=u_label, zorder=3)
+            ax.fill_between(steps_u, mean_u - std_u, mean_u + std_u, color=c_p1, alpha=0.18, lw=0, zorder=2)
+
+        # KL early-stopped curve
+        kl_seeds = sorted(int(s) for s in s2["seed"].unique())
+        curves_k = []
+        steps_k = None
+        for seed in kl_seeds:
+            p = kl_dir / f"spr_{cfg}_ep{ep}_mb{mb}_seed{seed}_klstop00078.csv"
+            df = pd.read_csv(p)
+            if steps_k is None:
+                steps_k = df["total_num_steps"].to_numpy() / 1e6
+            curves_k.append(df["average_episode_rewards"].rolling(smooth_win, min_periods=1).mean().to_numpy())
+        arr_k = np.vstack(curves_k)
+        mean_k = arr_k.mean(axis=0)
+        std_k = arr_k.std(axis=0, ddof=1) if len(kl_seeds) > 1 else np.zeros_like(mean_k)
+        k_sd = s2["final_return"].std(ddof=1) if len(s2) > 1 else 0.0
+        k_prefix = "KL cap"
+        k_label = (
+            f"{k_prefix}: {s2['final_return'].mean():.1f} $\\pm$ {k_sd:.1f} "
+            f"({s2['eff_updates_per_iter'].mean():.1f} upd)"
+        )
+        ax.plot(steps_k, mean_k, color=c_p2, lw=1.6, ls="-", label=k_label, zorder=3)
+        ax.fill_between(steps_k, mean_k - std_k, mean_k + std_k, color=c_p2, alpha=0.18, lw=0, zorder=2)
 
         ax.legend(
             loc="lower right", frameon=True, framealpha=0.92,
-            edgecolor="#dddddd", fontsize=7.0, handlelength=1.6,
+            edgecolor="#dddddd", fontsize=7.0, handlelength=1.4,
+            borderpad=0.35, labelspacing=0.3,
         )
 
         ax.set_title(title, fontweight="bold", color=INK, pad=6)
@@ -308,18 +381,32 @@ def plot_fig4() -> Path:
         ax.set_xlim(0, 20.0)
         ax.set_ylim(-158, -108)
 
-    axes[2].set_xlabel("Environment steps (millions)")
-    axes[3].set_xlabel("Environment steps (millions)")
-    axes[0].set_ylabel("Average episode return")
-    axes[2].set_ylabel("Average episode return")
+    if has_2x3:
+        for i in range(3, 6):
+            if i < len(configs):
+                axes[i].set_xlabel("Environment steps (millions)")
+            elif i - 3 < len(configs):
+                axes[i - 3].set_xlabel("Environment steps (millions)")
+        axes[0].set_ylabel("Average episode return")
+        axes[3].set_ylabel("Average episode return")
+    else:
+        axes[2].set_xlabel("Environment steps (millions)")
+        axes[3].set_xlabel("Environment steps (millions)")
+        axes[0].set_ylabel("Average episode return")
+        axes[2].set_ylabel("Average episode return")
 
     from matplotlib.lines import Line2D
     top_handles = [
         Line2D([0], [0], color=c_p1, lw=1.8, ls="-"),
         Line2D([0], [0], color=c_p2, lw=1.8, ls="-"),
     ]
+    top_labels = (
+        ["Uncapped reproduction (10 seeds)", r"KL stop (threshold $0.0078$, 3 seeds)"]
+        if kl_mode == "tanh"
+        else ["Phase 1: No KL cap", r"Phase 2: KL stop (threshold $0.0078$)"]
+    )
     fig.legend(
-        top_handles, ["Phase 1: No KL cap", r"Phase 2: KL stop ($\le 0.0078$)"],
+        top_handles, top_labels,
         loc="upper center", ncol=2, frameon=False,
         bbox_to_anchor=(0.5, 1.01), fontsize=8.5
     )
@@ -332,7 +419,10 @@ def plot_fig4() -> Path:
 
 
 if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--kl-mode", choices=["auto", "tanh", "relu"], default="auto")
+    args = ap.parse_args()
     p3 = plot_fig3()
-    p4 = plot_fig4()
+    p4 = plot_fig4(kl_mode=args.kl_mode)
     print(f"Saved {p3} ({p3.stat().st_size} bytes)")
-    print(f"Saved {p4} ({p4.stat().st_size} bytes)")
+    print(f"Saved {p4} ({p4.stat().st_size} bytes) [kl_mode={args.kl_mode}]")

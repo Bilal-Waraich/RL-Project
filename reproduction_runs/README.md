@@ -11,15 +11,15 @@ scenarios (Yu et al. 2022, Sec. 5.3, Fig. 6). Configs vary only `ppo_epoch` / `n
 | D | 10 | 2 |
 | E | 10 | 4 |
 
-Ablations (named `<epochs>x<mini-batches>`, in `<game>/ablation_epochs_x_minibatches/`):
+All runs are organized by `<env>/<activation>/<env>_<epochs>x<mini-batches>_seed<n>/` (former A–E labels correspond to `5x1`, `10x1`, `15x1`, `10x2`, `10x4`):
 - Mini-batch sweep at 15 epochs (`15x2`, `15x4`) for Reference and Comm, the paper's adopted epochs for these tasks
-  (our D/E use 10, which matches the paper only for Spread).
-- 5×4 (5 epochs, 4 mini-batches) on Spread, Reference, Comm Tanh and Comm ReLU (`<game>/.../ablation_epochs_x_minibatches/*_5x4_seed<n>`),
+  (our `10x2`/`10x4` match the paper only for Spread).
+- 5×4 (5 epochs, 4 mini-batches) on Spread, Reference, Comm Tanh and Comm ReLU (`<env>/<activation>/<env>_5x4_seed<n>`),
   added 2026-12-11 to complete the 3×3 epochs × mini-batches grid.
-- Comm with Tanh at 15 epochs (`comm/tanh/ablation_epochs_x_minibatches/comm_15x2_seed<n>`, `comm_15x4_seed<n>`), added
+- Comm with Tanh at 15 epochs (`comm/tanh/comm_15x2_seed<n>`, `comm/tanh/comm_15x4_seed<n>`), added
   2026-12-10 so the Comm mini-batch sweep also exists with the activation in Table 16.
-- Epoch sweep at 2 mini-batches (`5x2`, D = `10x2`, `15x2`) for all three games, to test whether epochs and
-  mini-batches interact; `5x2` has as many gradient updates per batch as B.
+- Epoch sweep at 2 mini-batches (`5x2`, `10x2`, `15x2`) for Spread, Reference, and Comm ReLU (Comm Tanh omits `5x2`),
+  to test whether epochs and mini-batches interact; `5x2` has as many gradient updates per batch as `10x1`.
 
 ## How these runs were produced
 - Code: `marlbenchmark/on-policy` at commit `de66d7a` + `setup/mappo_modern_python.patch`
@@ -28,13 +28,13 @@ Ablations (named `<epochs>x<mini-batches>`, in `<game>/ablation_epochs_x_minibat
 - Platform: Kaggle CPU notebooks, each a copy of `setup/mappo_launcher.ipynb` with only SCENARIOS / CONFIGS / SEEDS changed,
   all pinned to the same Kaggle image (Python 3.13, torch 2.11 CPU, NumPy 2.1). Links per run in `runs_index.csv`.
 - Settings (paper appendix, Table 16): recurrent MAPPO (`rmappo`), lr 7e-4, gain 0.01, episode length 25, 128 parallel envs.
-  Spread: 3 agents, 20M steps, Tanh. Reference: 2 agents, 3M steps, ReLU. Comm: 2 agents, 2M steps, separate policies,
+  Spread: 3 agents, 20M steps, Tanh (`spread/tanh/`). Reference: 2 agents, 3M steps, ReLU (`reference/relu/`). Comm: 2 agents, 2M steps, separate policies,
   run twice: Tanh as in Table 16 (`comm/tanh/`) and ReLU as in the authors' `train_mpe_comm.sh` (`comm/relu/`).
 - Metric: final return = mean of the last 10% of logged training `average_episode_rewards` (what the paper's figures plot).
 - `setup/` holds the executed code with comments condensed afterwards; the code itself is unchanged (verified by AST comparison).
 
 ## Folder contents
-- `spread/`, `reference/`, `comm/tanh/`, `comm/relu/`: one folder per run, `<scenario>_<config>_seed<n>/`, with `DONE.json` (result + exact command + versions), `summary.json` (learning curve),
+- `spread/tanh/`, `reference/relu/`, `comm/tanh/`, `comm/relu/`: one folder per run, `<env>_<epochs>x<mini-batches>_seed<n>/`, with `DONE.json` (result + exact command + versions), `summary.json` (learning curve),
   `train.log`, `models/` (actor/critic weights).
 - `runs_index.csv`: every planned run with status and Kaggle link. Planned: 10 seeds for every scenario (as in the paper).
 - Re-aggregate: `python setup/sweep_mpe.py --out reproduction_runs --summarize`
